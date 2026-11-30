@@ -61,4 +61,20 @@ Verified 2026-11-30:
 - The state of VRFs and networks is up/up.
 - Right after a change the first `check-routed` can lose a reply; run it again.
 
-Not in dorsi yet: server LAGs (validation refuses them), and BFD.
+## Server LAGs
+
+`ip-fabric-lag.xml` (`make check-lag`) adds server4 to web, on an all-active
+ESI-LAG of leaf2 and leaf3 (`ae3` on both, with LACP fast, the same system ID
+and ESI).
+
+Verified 2026-11-30: `make check-lag` passes and 900 pings lose none. Disabling the
+port of one leaf costs 0.8 to 2.7 s in some flows, enabling it none, without
+duplicates. The state of the LAG follows on each leaf. Removing server4 leaves
+nothing of it and the other servers lose no ping.
+
+Right after server4 starts to talk, `check-lag` can see duplicates for about 0.4 s;
+run it again. leaf1 floods an unknown unicast frame to both leaves, and the one
+that has the MAC locally forwards it as a known one: the transient duplicates of
+RFC 8365, section 8.3.3.
+
+Not in dorsi yet: BFD, and the state of the ethernet segment.
