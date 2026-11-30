@@ -536,3 +536,38 @@ actor _test_fabric_three_stage_mixed_n9kv_lag(t: testing.AsyncT):
     proc def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_n9kv_lag().to_gdata())
+
+# The fabric of the fabric-3stage-mixed-all lab: a leaf of each of SR Linux, Cisco
+# NX-OS and Juniper vJunos-switch, a spine of each of the last two, all servers in
+# web and db, routed
+def three_stage_mixed_all():
+    root = _empty_root()
+    f = root.ip_fabric.fabric.create("dc1")
+    add_switch(f, "leaf1", 1, "leaf")
+    add_switch(f, "leaf2", 2, "leaf", device_type=NXOS, management_address="172.31.43.12/24", management_gateway="172.31.43.1")
+    add_switch(f, "leaf3", 3, "leaf", device_type=VJUNOS, management_address="172.31.43.13/24", management_gateway="172.31.43.1")
+    add_switch(f, "spine1", 11, "spine", device_type=NXOS, management_address="172.31.43.21/24", management_gateway="172.31.43.1")
+    add_switch(f, "spine2", 12, "spine", device_type=VJUNOS, management_address="172.31.43.22/24", management_gateway="172.31.43.1")
+    add_link(f, "leaf1", "ethernet-1/49", "spine1", "eth1/1")
+    add_link(f, "leaf1", "ethernet-1/50", "spine2", "ge-0/0/0")
+    add_link(f, "leaf2", "eth1/1", "spine1", "eth1/2")
+    add_link(f, "leaf2", "eth1/2", "spine2", "ge-0/0/1")
+    add_link(f, "leaf3", "ge-0/0/48", "spine1", "eth1/3")
+    add_link(f, "leaf3", "ge-0/0/49", "spine2", "ge-0/0/2")
+    tenant = f.tenant.create("t1")
+    tenant.vrf.create("main")
+    for name, gateway in [("web", "10.10.10.1/24"), ("db", "10.20.20.1/24")]:
+        network = tenant.network.create(name)
+        network.vrf = "main"
+        network.gateway = gateway
+    for n, port in [(1, "ethernet-1/1"), (2, "eth1/3"), (3, "ge-0/0/2")]:
+        add_server(f, "server{n}", "single-homed", [("leaf{n}", port, "eth1")])
+        f.server.get("server{n}")!.attachment.create(("t1", "web"), vlan=30, ipv4_address="10.10.10.1{n}/24")
+        add_server(f, "dbserver{n}", "single-homed", [("leaf{n}", {1: "ethernet-1/2", 2: "eth1/4", 3: "ge-0/0/3"}[n], "eth1")])
+        f.server.get("dbserver{n}")!.attachment.create(("t1", "db"), vlan=40, ipv4_address="10.20.20.1{n}/24")
+    return root
+
+actor _test_fabric_three_stage_mixed_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_all().to_gdata())

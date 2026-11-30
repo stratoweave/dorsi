@@ -459,6 +459,19 @@ class FabricBaseConfig(base.FabricBaseConfig):
                     nh = _nxos_route_map(dev, _NXOS_EVPN_NEXT_HOP_POLICY)
                     nh.nhpa_items.v4Unchange = "enabled"
                     template_evpn.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+
+                    if len(i.overlay_peer) > 0:
+                        # EVPN only, between the loopbacks, with the leaves
+                        # that need it (Junos)
+                        overlay = dom.peercont_items.PeerCont_list.create(_OVERLAY_GROUP, srcIf=_NXOS_LOOPBACK, ttl=u64(_OVERLAY_MAX_HOPS))
+                        overlay_af = overlay.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
+                        overlay_af.sendComExt = "enabled"
+                        overlay_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+                        for peer in i.overlay_peer:
+                            overlay_peer = dom.peer_items.Peer_list.create(peer.address)
+                            overlay_peer.asn = str(peer.asn)
+                            overlay_peer.name = _overlay_description(peer.device)
+                            overlay_peer.peerImp = _OVERLAY_GROUP
                 else:
                     # The VTEP on the loopback, flooding by ingress
                     # replication with EVPN routes of type 3

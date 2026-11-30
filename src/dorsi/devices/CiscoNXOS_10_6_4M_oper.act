@@ -37,6 +37,8 @@ SRC_DNODE_CHILD_8: DLeaf = DLeaf(module='Cisco-NX-OS-device', namespace='http://
 SRC_DNODE_CHILD_9: DContainer = DContainer(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='peercont-items', config=True, description='Peer Container: parameters pertaining to peer templates', presence=False, adata_name='peercont_items', children=[
     DList(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='PeerCont-list', key=['name'], config=True, description='Peer Container: parameters pertaining to peer templates list', min_elements=0, ordered_by='system', adata_name='PeerCont_list', children=[
         DLeaf(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='name', config=True, description='Name', is_key=True, mandatory=False, type=DTypeString(name='naming_Name256', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=Ranges([(0, 128)]), patterns=[YangPattern(yang_regex='.*[a-zA-Z0-9_\\.:-]*.*', pcre='^(.*[a-zA-Z0-9_\\.:-]*.*)$', invert=False), YangPattern(yang_regex='.*[!-~]{{1,80}}.*', pcre='^(.*[!-~]{{1,80}}.*)$', invert=False)]), adata_name='name'),
+        DLeaf(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='srcIf', config=True, description='Source Interface', is_key=False, mandatory=False, type=DTypeString(name='nw_IfId', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='srcIf'),
+        DLeaf(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='ttl', config=True, description='eBGP Multihop', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='bgp_TtlVal', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 255)])), adata_name='ttl'),
         DLeaf(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='kaIntvl', config=True, description='Keepalive Interval', default='60', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='bgp_KaIntvl', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default='60', ranges=Ranges([(1, 3600)])), adata_name='kaIntvl'),
         DLeaf(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='holdIntvl', config=True, description='Hold Interval', default='180', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='bgp_HoldIntvl', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default='180', ranges=Ranges([(3, 3600)])), adata_name='holdIntvl'),
         DContainer(module='Cisco-NX-OS-device', namespace='http://cisco.com/ns/yang/cisco-nx-os-device', prefix='top', name='af-items', config=True, description='Peer Address Family', presence=False, adata_name='af_items', children=[
@@ -230771,6 +230773,7 @@ _ID_Cisco_NX_OS_device__sendComExt: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device,
 _ID_Cisco_NX_OS_device__source: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'source')
 _ID_Cisco_NX_OS_device__source_interface: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'source-interface')
 _ID_Cisco_NX_OS_device__sourceInterface: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'sourceInterface')
+_ID_Cisco_NX_OS_device__srcIf: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'srcIf')
 _ID_Cisco_NX_OS_device__src_core: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_core')
 _ID_Cisco_NX_OS_device__src_local: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_local')
 _ID_Cisco_NX_OS_device__src_remote: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_remote')
@@ -230783,6 +230786,7 @@ _ID_Cisco_NX_OS_device__target: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'ta
 _ID_Cisco_NX_OS_device__toPfxLen: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'toPfxLen')
 _ID_Cisco_NX_OS_device__trunkVlans: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'trunkVlans')
 _ID_Cisco_NX_OS_device__trustpoint: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'trustpoint')
+_ID_Cisco_NX_OS_device__ttl: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'ttl')
 _ID_Cisco_NX_OS_device__type: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'type')
 _ID_Cisco_NX_OS_device__upgrade: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'upgrade')
 _ID_Cisco_NX_OS_device__userCfgdFlags: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'userCfgdFlags')
@@ -230946,12 +230950,16 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 _breaker7: None = None
 class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(yadata.MNode):
     name: str
+    srcIf: ?str
+    ttl: ?u64
     kaIntvl: ?u64
     holdIntvl: ?u64
     af_items: Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items
 
-    mut def __init__(self, name: str, kaIntvl: ?u64=None, holdIntvl: ?u64=None, af_items: ?Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items=None) -> None:
+    mut def __init__(self, name: str, srcIf: ?str=None, ttl: ?u64=None, kaIntvl: ?u64=None, holdIntvl: ?u64=None, af_items: ?Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items=None) -> None:
         self.name = name
+        self.srcIf = srcIf
+        self.ttl = ttl
         self.kaIntvl = kaIntvl
         self.holdIntvl = holdIntvl
         self.af_items = af_items if af_items is not None else Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items()
@@ -230961,7 +230969,7 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
-        return Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=n.get_str(_ID_Cisco_NX_OS_device__name), kaIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__kaIntvl), holdIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__holdIntvl), af_items=Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__af_items)))
+        return Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=n.get_str(_ID_Cisco_NX_OS_device__name), srcIf=n.get_opt_str(_ID_Cisco_NX_OS_device__srcIf), ttl=n.get_opt_u64(_ID_Cisco_NX_OS_device__ttl), kaIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__kaIntvl), holdIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__holdIntvl), af_items=Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__af_items)))
 
     mut def copy(self) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
         """Create a deep copy of this adata object"""
@@ -230972,16 +230980,20 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
     mut def __init__(self, elements: list[Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, kaIntvl: ?u64=None, holdIntvl: ?u64=None) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
+    mut def create(self, key: str, srcIf: ?str=None, ttl: ?u64=None, kaIntvl: ?u64=None, holdIntvl: ?u64=None) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
         e = self.get(key)
         if e is not None:
+            if srcIf is not None:
+                e.srcIf = srcIf
+            if ttl is not None:
+                e.ttl = ttl
             if kaIntvl is not None:
                 e.kaIntvl = kaIntvl
             if holdIntvl is not None:
                 e.holdIntvl = holdIntvl
             return e
         name = key
-        res = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=name, kaIntvl=kaIntvl, holdIntvl=holdIntvl)
+        res = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=name, srcIf=srcIf, ttl=ttl, kaIntvl=kaIntvl, holdIntvl=holdIntvl)
         self._append(res)
         return res
 
@@ -235062,6 +235074,8 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 _breaker157: None = None
 class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry_subs(SubscriptionNode):
     name: SubscriptionNode
+    srcIf: SubscriptionNode
+    ttl: SubscriptionNode
     kaIntvl: SubscriptionNode
     holdIntvl: SubscriptionNode
     af_items: Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items_subs
@@ -235069,12 +235083,14 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__name, parent=path))
+        self.srcIf = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__srcIf, parent=path))
+        self.ttl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__ttl, parent=path))
         self.kaIntvl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__kaIntvl, parent=path))
         self.holdIntvl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__holdIntvl, parent=path))
         self.af_items = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items_subs(SubscriptionPath(_ID_Cisco_NX_OS_device__af_items, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.kaIntvl, self.holdIntvl, self.af_items]
+        direct: list[SubscriptionNode] = [self.name, self.srcIf, self.ttl, self.kaIntvl, self.holdIntvl, self.af_items]
         return direct
 
 _breaker158: None = None
@@ -235105,12 +235121,16 @@ actor Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 
 class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_subs(SubscriptionNode):
     name: SubscriptionNode
+    srcIf: SubscriptionNode
+    ttl: SubscriptionNode
     kaIntvl: SubscriptionNode
     holdIntvl: SubscriptionNode
     af_items: Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__name, parent=path))
+        self.srcIf = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__srcIf, parent=path))
+        self.ttl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__ttl, parent=path))
         self.kaIntvl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__kaIntvl, parent=path))
         self.holdIntvl = SubscriptionNode(SubscriptionPath(_ID_Cisco_NX_OS_device__holdIntvl, parent=path))
         self.af_items = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items_subs(SubscriptionPath(_ID_Cisco_NX_OS_device__af_items, parent=path))
@@ -235130,7 +235150,7 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.kaIntvl, self.holdIntvl, self.af_items]
+        direct: list[SubscriptionNode] = [self.name, self.srcIf, self.ttl, self.kaIntvl, self.holdIntvl, self.af_items]
         return direct
 
 _breaker159: None = None

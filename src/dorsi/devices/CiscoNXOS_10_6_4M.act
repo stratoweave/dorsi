@@ -196,6 +196,7 @@ _ID_Cisco_NX_OS_device__sendComExt: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device,
 _ID_Cisco_NX_OS_device__source: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'source')
 _ID_Cisco_NX_OS_device__source_interface: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'source-interface')
 _ID_Cisco_NX_OS_device__sourceInterface: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'sourceInterface')
+_ID_Cisco_NX_OS_device__srcIf: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'srcIf')
 _ID_Cisco_NX_OS_device__src_core: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_core')
 _ID_Cisco_NX_OS_device__src_local: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_local')
 _ID_Cisco_NX_OS_device__src_remote: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'src_remote')
@@ -208,6 +209,7 @@ _ID_Cisco_NX_OS_device__target: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'ta
 _ID_Cisco_NX_OS_device__toPfxLen: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'toPfxLen')
 _ID_Cisco_NX_OS_device__trunkVlans: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'trunkVlans')
 _ID_Cisco_NX_OS_device__trustpoint: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'trustpoint')
+_ID_Cisco_NX_OS_device__ttl: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'ttl')
 _ID_Cisco_NX_OS_device__type: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'type')
 _ID_Cisco_NX_OS_device__upgrade: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'upgrade')
 _ID_Cisco_NX_OS_device__userCfgdFlags: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'userCfgdFlags')
@@ -371,12 +373,16 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 _breaker7: None = None
 class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(yadata.MNode):
     name: str
+    srcIf: ?str
+    ttl: ?u64
     kaIntvl: ?u64
     holdIntvl: ?u64
     af_items: Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items
 
-    mut def __init__(self, name: str, kaIntvl: ?u64=None, holdIntvl: ?u64=None, af_items: ?Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items=None) -> None:
+    mut def __init__(self, name: str, srcIf: ?str=None, ttl: ?u64=None, kaIntvl: ?u64=None, holdIntvl: ?u64=None, af_items: ?Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items=None) -> None:
         self.name = name
+        self.srcIf = srcIf
+        self.ttl = ttl
         self.kaIntvl = kaIntvl
         self.holdIntvl = holdIntvl
         self.af_items = af_items if af_items is not None else Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items()
@@ -386,7 +392,7 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
-        return Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=n.get_str(_ID_Cisco_NX_OS_device__name), kaIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__kaIntvl), holdIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__holdIntvl), af_items=Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__af_items)))
+        return Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=n.get_str(_ID_Cisco_NX_OS_device__name), srcIf=n.get_opt_str(_ID_Cisco_NX_OS_device__srcIf), ttl=n.get_opt_u64(_ID_Cisco_NX_OS_device__ttl), kaIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__kaIntvl), holdIntvl=n.get_opt_u64(_ID_Cisco_NX_OS_device__holdIntvl), af_items=Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list__af_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__af_items)))
 
     mut def copy(self) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
         """Create a deep copy of this adata object"""
@@ -397,16 +403,20 @@ class Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__pe
     mut def __init__(self, elements: list[Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, kaIntvl: ?u64=None, holdIntvl: ?u64=None) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
+    mut def create(self, key: str, srcIf: ?str=None, ttl: ?u64=None, kaIntvl: ?u64=None, holdIntvl: ?u64=None) -> Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry:
         e = self.get(key)
         if e is not None:
+            if srcIf is not None:
+                e.srcIf = srcIf
+            if ttl is not None:
+                e.ttl = ttl
             if kaIntvl is not None:
                 e.kaIntvl = kaIntvl
             if holdIntvl is not None:
                 e.holdIntvl = holdIntvl
             return e
         name = key
-        res = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=name, kaIntvl=kaIntvl, holdIntvl=holdIntvl)
+        res = Cisco_NX_OS_device__System__bgp_items__inst_items__dom_items__Dom_list__peercont_items__PeerCont_list_entry(name=name, srcIf=srcIf, ttl=ttl, kaIntvl=kaIntvl, holdIntvl=holdIntvl)
         self._append(res)
         return res
 
