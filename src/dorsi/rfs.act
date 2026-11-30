@@ -1036,6 +1036,20 @@ def crpd_evpn_instance_status(reply: xml.Node) -> ?str:
     return None
 
 
+def vjunos_evpn_status(reply: xml.Node, vni: u64) -> ?str:
+    """The state of EVPN in a MAC-VRF of vJunos-switch, from the same reply: up
+    while the instance has its VTEP and bridges the VNI, whether or not another
+    leaf has the network. None while the instance does not run."""
+    instance = _xml_find(reply, "evpn-instance")
+    if instance is not None:
+        if _xml_text(instance, "evpn-source-vtep-ipaddr") is not None:
+            for bd in _xml_find_all(instance, "bridge-domain"):
+                if _xml_text(bd, "domain-id") == str(vni):
+                    return "up"
+        return "down"
+    return None
+
+
 def crpd_bgp_status(reply: xml.Node) -> ?str:
     """The state of the BGP session from get-bgp-neighbor-information of one
     neighbor; None while the neighbor or BGP is not configured."""
@@ -2181,8 +2195,8 @@ def _crpd_vxlan_device(vni: u64) -> str:
     return "vxlan{vni}"
 
 
-actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
-    """Polls the state of a MAC-VRF on a cRPD with Junos RPCs, as
+actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None, vjunos: bool):
+    """On vJunos-switch the EVPN instance tells both states. On cRPD it polls the state of a MAC-VRF on a cRPD with Junos RPCs, as
     _CrpdPortPoll does for a port: the EVPN instance, and its VXLAN device
     as rpd sees it. That device stays down while another VXLAN device holds
     UDP port 4789, such as the irb rpd makes at start. Each reply passes on the
@@ -2222,6 +2236,9 @@ actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->No
             _failed(err)
         elif reply is not None:
             _oper_status = crpd_evpn_instance_status(reply)
+            vni = _vni
+            if vjunos and vni is not None:
+                _evpn_status = vjunos_evpn_status(reply, vni)
             _publish()
 
     def on_vxlan(reply: ?xml.Node, err: ?Exception, device: str):
@@ -2240,7 +2257,8 @@ actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->No
             device = _crpd_vxlan_device(vni)
             # extensive: the brief reply lists no interfaces
             dev.rpc_xml(on_instance, xml.Node("get-evpn-instance-information", children=[xml.Node("instance-name", text=name), xml.Node("extensive")]))
-            dev.rpc_xml(lambda r, e: on_vxlan(r, e, device), _crpd_rpc("get-interfaces-routing", "interface-name", device))
+            if not vjunos:
+                dev.rpc_xml(lambda r, e: on_vxlan(r, e, device), _crpd_rpc("get-interfaces-routing", "interface-name", device))
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
@@ -2392,12 +2410,12 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
         vlan = conf.vlan
         eos_subs = _eos_vlan_subscriptions(vlan) if vlan is not None else set()
         _poll.declare(_srl_network_instance_subscriptions(conf.name), eos_subs)
-        if _CRPD_MODULE in dev.get_modules().0 and _VJUNOS_MODULE not in dev.get_modules().0:
+        if _CRPD_MODULE in dev.get_modules().0:
             poll = _crpd_poll
             if poll is not None:
                 poll.watch(conf.name, conf.vni)
             else:
-                new_poll = _CrpdMacVrfPoll(path, dev, publish)
+                new_poll = _CrpdMacVrfPoll(path, dev, publish, _VJUNOS_MODULE in dev.get_modules().0)
                 new_poll.watch(conf.name, conf.vni)
                 _crpd_poll = new_poll
         elif _NXOS_MODULE in dev.get_modules().0 and vlan is not None:
