@@ -140,7 +140,7 @@ _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
 _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
-# Junos: no untagged server, server LAG or routed network yet, and EVPN
+# Junos: no untagged server or server LAG yet, and EVPN
 # sessions of its own between the loopbacks
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
 # Device types that take the EVPN-VXLAN overlay
@@ -165,6 +165,8 @@ def irb_interface(switch_type: str, evi: int, vlan: int) -> str:
         return "Vlan{vlan}"
     if switch_type == _NXOS:
         return "vlan{vlan}"
+    if switch_type == _VJUNOS:
+        return "irb.{vlan}"
     return "irb0.{irb_index(evi)}"
 
 
@@ -520,11 +522,12 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                 irb = irb_index(overlay_evi(vni))
                 for leaf in leaves:
                     sw = switches.get(leaf)
-                    if sw is not None and sw.type in _JUNOS_TYPES:
+                    if sw is not None and sw.type == _CRPD:
                         errors.append("{what}: a routed network cannot be placed on {leaf} ({sw.type}) yet")
-                    elif sw is not None and (sw.type == _EOS or sw.type == _NXOS):
-                        # The gateway of EOS and NX-OS is on the VLAN
-                        # interface of the VLAN of the network, checked above
+                    elif sw is not None and (sw.type == _EOS or sw.type == _NXOS or sw.type == _VJUNOS):
+                        # The gateway of EOS, NX-OS and vJunos-switch is on
+                        # the interface of the VLAN of the network, checked
+                        # above
                         pass
                     else:
                         if leaf not in leaf_irbs:

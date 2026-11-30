@@ -1695,14 +1695,12 @@ class MacVrf(base.MacVrf):
         if _VJUNOS_MODULE in di.modules:
             if i.vlan is None:
                 raise ValueError("mac-vrf {i.name}: Juniper vJunos-switch needs the internal VLAN of the network")
-            if i.irb is not None:
-                raise ValueError("mac-vrf {i.name}: dorsi cannot route a network on Juniper vJunos-switch yet")
             dev = vjunos244.root()
             conf = dev.configuration
             # A vlan-based MAC-VRF with the VLAN of the network, EX style
             # (vlans, not bridge-domains), and its VTEP on the loopback
             inst = conf.routing_instances.instance.create(i.name, instance_type="mac-vrf", service_type="vlan-based")
-            inst.protocols.create_evpn(encapsulation="vxlan")
+            inst_evpn = inst.protocols.create_evpn(encapsulation="vxlan")
             inst.vtep_source_interface.interface_name = "{_VJUNOS_LOOPBACK}.0"
             inst.route_distinguisher.rd_type = i.route_distinguisher
             inst.vrf_target.community = i.route_target
@@ -1718,6 +1716,15 @@ class MacVrf(base.MacVrf):
                 port.unit.create(str(tag), vlan_id=str(tag), encapsulation="vlan-bridge")
                 inst.interface.create("{itf.name}.{tag}")
                 vlan.interface.create("{itf.name}.{tag}")
+
+            irb = i.irb
+            if irb is not None:
+                # The anycast gateway, the same address and MAC on every
+                # leaf, so no leaf advertises it
+                unit = conf.interfaces.interface.create("irb").unit.create(str(i.vlan), mac=_ANYCAST_GW_MAC)
+                unit.family.create_inet().address.create(irb.gateway)
+                vlan.l3_interface = "irb.{i.vlan}"
+                inst_evpn.default_gateway = "do-not-advertise"
             return dev
 
         if _NXOS_MODULE in di.modules:
@@ -1851,6 +1858,20 @@ class IpVrf(base.IpVrf):
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_IMPORT_POLICY
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            # Symmetric IRB: hosts by the MAC/IP routes and subnets by IP
+            # prefix routes, both over the layer 3 VNI
+            dev = vjunos244.root()
+            inst = dev.configuration.routing_instances.instance.create(i.name, instance_type="vrf")
+            inst.route_distinguisher.rd_type = i.route_distinguisher
+            inst.vrf_target.community = i.route_target
+            for irb_if in i.irb_interface:
+                inst.interface.create(irb_if)
+            evpn = inst.protocols.create_evpn()
+            evpn.create_irb_symmetric_routing(vni=i.vni)
+            evpn.create_ip_prefix_routes(advertise="direct-nexthop", encapsulation="vxlan", vni=i.vni)
             return dev
 
         raise UnsupportedDevice()
