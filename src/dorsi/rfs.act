@@ -1517,8 +1517,6 @@ class ServerPort(base.ServerPort):
             # of networks trunks their VLANs, the untagged one as its native
             # VLAN
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Cisco NX-OS", err=True)
-            if i.lag is not None:
-                raise ValueError("server-port {i.name}: dorsi cannot put a server port in a LAG on Cisco NX-OS yet")
             dev = nxos1064.root()
             phys = dev.System.intf_items.phys_items.PhysIf_list.create(i.name)
             phys.descr = if_description
@@ -1526,7 +1524,10 @@ class ServerPort(base.ServerPort):
                 # NX-OS takes the port down and up when its VLANs change.
                 # Without an edge port, spanning tree then blocks every VLAN
                 # of it for 30 s.
-                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+                # The port of a LAG has none of its own, the LAG is one
+                # (see ServerLag).
+                if i.lag is None:
+                    dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
                 phys.mode = "trunk"
                 phys.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
                 native = i.native_vlan
@@ -1979,6 +1980,27 @@ class ServerLag(base.ServerLag):
                 ae.esi.all_active = True
             return dev
 
+        if _NXOS_MODULE in di.modules:
+            # A port channel with LACP on one leaf. It trunks the VLANs of the
+            # networks of the server, as its ports do.
+            if i.esi is not None:
+                raise ValueError("server-lag {i.name}: Cisco NX-OS has no EVPN multihoming on Nexus 9300v")
+            dev = nxos1064.root()
+            po = dev.System.intf_items.aggr_items.AggrIf_list.create(i.name)
+            po.descr = "Server {i.server}"
+            po.layer = "Layer2"
+            po.pcMode = "active"
+            for member in i.member:
+                po.rsmbrIfs_items.RsMbrIfs_list.create("/System/intf-items/phys-items/PhysIf-list[id='{member}']", isMbrForce=True)
+            if len(i.trunk_vlan) > 0:
+                po.mode = "trunk"
+                po.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
+                native = i.native_vlan
+                if native is not None:
+                    po.nativeVlan = nxos_vlan(int(native))
+                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+            return dev
+
         raise UnsupportedDevice()
 
 
@@ -2354,6 +2376,14 @@ def nxos_vrf_request(name: str, vni: u64) -> xml.Node:
     return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
 
 
+def nxos_lag_request(name: str) -> xml.Node:
+    """The <get> of the state of a port channel on an NX-OS."""
+    lag = _nxos_path(["intf-items", "aggr-items"],
+        _nxos_entry("AggrIf-list", "id", name, [xml.Node("aggrif-items", children=[xml.Node("operSt")])]))
+    system = xml.Node("System", nsdefs=[(None, _NXOS_NAMESPACE)], children=[lag])
+    return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
+
+
 def _nxos_up_down(state: ?str) -> ?str:
     """up or down from an NX-OS state, which some objects spell Up and
     Down, unknown for any other."""
@@ -2377,6 +2407,9 @@ def nxos_network_status(reply: xml.Node) -> (?str, ?str):
     vrf = _xml_find(reply, "Inst-list")
     if vrf is not None:
         oper_status = _nxos_up_down(_xml_text(vrf, "operState"))
+    lag = _xml_find(reply, "AggrIf-list")
+    if lag is not None:
+        oper_status = _nxos_up_down(_xml_text(lag, "operSt"))
     nw = _xml_find(reply, "OperNw-list")
     if nw is not None:
         evpn_status = _nxos_up_down(_xml_text(nw, "state"))
@@ -2628,6 +2661,7 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
     _dynstate = dynstate
     var _running = True
     var _vjunos_poll: ?_CrpdPortPoll = None
+    var _nxos_poll: ?_NxosVniPoll = None
 
     def publish(oper_status: ?str, es_status: ?str):
         if not _running:
@@ -2681,6 +2715,14 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
                 new_poll = _CrpdPortPoll(path, dev, on_vjunos, True)
                 new_poll.watch(conf.name, None)
                 _vjunos_poll = new_poll
+        elif _NXOS_MODULE in dev.get_modules().0:
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(nxos_lag_request(conf.name))
+            else:
+                new_nxos_poll = _NxosVniPoll(path, dev, publish)
+                new_nxos_poll.watch(nxos_lag_request(conf.name))
+                _nxos_poll = new_nxos_poll
 
     def on_vjunos(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
         publish(oper_status, None)
@@ -2690,4 +2732,7 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
         poll = _vjunos_poll
         if poll is not None:
             poll.stop()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
         _poll.shutdown()

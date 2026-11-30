@@ -523,3 +523,16 @@ actor _test_fabric_three_stage_mixed_vjunos_lag(t: testing.AsyncT):
     proc def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_lag().to_gdata())
+
+# server4 on a LAG of two ports of leaf2
+def three_stage_mixed_n9kv_lag():
+    root = three_stage_mixed_n9kv_overlay()
+    f = root.ip_fabric.fabric.get("dc1")!
+    add_server(f, "server4", "single-homed", [("leaf2", "eth1/4", "eth1"), ("leaf2", "eth1/5", "eth2")])
+    f.server.get("server4")!.attachment.create(("t1", "web"), vlan=30, ipv4_address="10.10.10.14/24")
+    return root
+
+actor _test_fabric_three_stage_mixed_n9kv_lag(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_n9kv_lag().to_gdata())
