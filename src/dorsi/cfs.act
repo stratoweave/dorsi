@@ -143,6 +143,8 @@ _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
 # Junos: no untagged server or server LAG yet, and EVPN
 # sessions of its own between the loopbacks
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
+# Device types that run BFD on the eBGP sessions of the fabric links
+_BFD_TYPES = {"NokiaSRLinux_25_3_2"}
 # Device types that take the EVPN-VXLAN overlay
 _OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS, _VJUNOS}
 # Device types that bridge a network in an internal VLAN of the switch
@@ -727,6 +729,11 @@ class Fabric(base.Fabric):
             ui.remote.interface = link.lower_port
             ui.bgp.peer_address = lower_addr
             ui.bgp.peer_asn = u64(lower_asn)
+
+            # BFD needs both ends of the link
+            bfd = lower.type in _BFD_TYPES and upper.type in _BFD_TYPES
+            li.bgp.bfd = bfd
+            ui.bgp.bfd = bfd
 
             # A Juniper leaf sends its EVPN routes from its loopback to
             # the loopback of each of its spines (see overlay-peer)

@@ -1,5 +1,6 @@
 # device leaf1
 # YANG module (prefix) and namespace:
+#   srl_nokia-bfd (srl_nokia-bfd)                             urn:nokia.com:srlinux:bfd:bfd
 #   srl_nokia-bgp (srl_nokia-bgp)                             urn:nokia.com:srlinux:bgp:bgp
 #   srl_nokia-bgp-evpn (srl_nokia-bgp-evpn)                   urn:nokia.com:srlinux:net-inst:bgp-evpn
 #   srl_nokia-bgp-vpn (srl_nokia-bgp-vpn)                     urn:nokia.com:srlinux:bgp:bgp-vpn
@@ -153,6 +154,9 @@ neighbor_element = bgp.neighbor.create('10.100.0.227', admin_state='enable', des
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.229'
 neighbor_element = bgp.neighbor.create('10.100.0.229', admin_state='enable', description='Link to spine2 [ethernet-1/1]', peer_as=u64(4200100101), peer_group='fabric')
 
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.229']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
 # List /network-instance (srl_nokia-network-instance) element: 'mgmt'
 network_instance_element = leaf1.network_instance.create('mgmt', type=Identityref('ip-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst'), admin_state='enable', description='Management network instance')
 
@@ -268,6 +272,12 @@ statement_element.match.family = [Identityref('evpn', ns='urn:nokia.com:srlinux:
 
 # Container: /routing-policy/policy[name='export-loopbacks']/statement[name='20']/action
 statement_element.action_.policy_result = 'accept'
+
+# P-container: /bfd (srl_nokia-bfd)
+bfd = leaf1.create_bfd()
+
+# List /bfd/subinterface element: 'ethernet-1/50.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/50.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
 # device leaf2
 # YANG module (prefix) and namespace:
@@ -949,6 +959,7 @@ address_element = inet.address.create('10.0.0.11/32')
 
 # device spine2
 # YANG module (prefix) and namespace:
+#   srl_nokia-bfd (srl_nokia-bfd)                   urn:nokia.com:srlinux:bfd:bfd
 #   srl_nokia-bgp (srl_nokia-bgp)                   urn:nokia.com:srlinux:bgp:bgp
 #   srl_nokia-interfaces (srl_nokia-if)             urn:nokia.com:srlinux:chassis:interfaces
 #   srl_nokia-lldp (srl_nokia-lldp)                 urn:nokia.com:srlinux:lldp:lldp
@@ -1098,6 +1109,9 @@ neighbor_element = bgp.neighbor.create('10.0.0.3', admin_state='enable', descrip
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.228'
 neighbor_element = bgp.neighbor.create('10.100.0.228', admin_state='enable', description='Link to leaf1 [ethernet-1/50]', peer_as=u64(4200000001), peer_group='fabric')
 
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.228']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.226'
 neighbor_element = bgp.neighbor.create('10.100.1.226', admin_state='enable', description='Link to leaf3 [ge-0/0/49]', peer_as=u64(4200000003), peer_group='fabric')
 
@@ -1145,3 +1159,9 @@ statement_element.match.family = [Identityref('evpn', ns='urn:nokia.com:srlinux:
 
 # Container: /routing-policy/policy[name='export-loopbacks']/statement[name='20']/action
 statement_element.action_.policy_result = 'accept'
+
+# P-container: /bfd (srl_nokia-bfd)
+bfd = spine2.create_bfd()
+
+# List /bfd/subinterface element: 'ethernet-1/1.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/1.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
