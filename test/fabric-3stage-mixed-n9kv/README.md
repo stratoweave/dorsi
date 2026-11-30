@@ -92,4 +92,6 @@ Not possible on Nexus 9300v, as the switch itself says:
   refuses it. A vPC would need a link between the two leaves.
 - BFD: NX-OS takes the configuration, but every session stays down and it sends no
   BFD packet (`Hardware offload is not supported`). dorsi runs no BFD on links to
-  NX-OS. A hung spine1 (NX-OS, paused 110 s) cut flows for up to 80 s.
+  NX-OS. Its BGP sessions have short timers instead, 3 s and 9 s, which the other
+  end takes over. A hung spine1 (NX-OS, paused 45 s) cut flows for up to 8.2 s, 80 s
+  with the default timers. No session dropped in a quiet lab in 3 minutes.

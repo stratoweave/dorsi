@@ -77,7 +77,9 @@ run it again. leaf1 floods an unknown unicast frame to both leaves, and the one
 that has the MAC locally forwards it as a known one: the transient duplicates of
 RFC 8365, section 8.3.3.
 
-Not in dorsi yet: the state of the ethernet segment.
+The state of the ethernet segment is up, and down with the port of its leaf. A LAG
+to one leaf has no ethernet segment; it passed 150 pings with one of its two
+ports cabled.
 
 ## BFD
 
