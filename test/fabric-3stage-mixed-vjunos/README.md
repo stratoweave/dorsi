@@ -16,19 +16,30 @@ Verified 2026-11-30: `make check-underlay` passes, link, BGP and cabling state
 are up/up/ok on every link, dorsi logs no error, and removing and restoring a
 link, and restarting dorsi, leave the fabric whole.
 
-## Overlay: not in dorsi yet
+## Overlay
 
-Tried by hand 2026-11-30, between leaf2 and leaf3 through spine1: 50 pings
-between their IRB interfaces lose none, also with 1500 byte packets and DF.
-What it takes:
-- A `mac-vrf` with EX style `vlans` (not `bridge-domains`), `vtep-source-interface
-  lo0.0`, and the port unit (`flexible-ethernet-services`, `vlan-bridge`) both in
-  the instance and in its VLAN.
-- EVPN on sessions of its own between the loopbacks, `multihop` on both ends and
-  `no-nexthop-change` on the spine, like the `overlay-peer` of cRPD. On the
-  sessions of the links a leaf hides the routes: `Protocol nexthop is not on
-  the interface`, also with `accept-remote-nexthop`.
-- The commit also warns `requires 'VxLAN' license`; it works without.
+`ip-fabric-overlay.xml` (layer 2): network t1/web joins server1 (leaf1, SR Linux,
+VLAN 30), server2 (leaf2, VLAN 30) and server3 (leaf3, VLAN 31); t1/db joins
+server2 and server3 (VLAN 40).
 
-Not tried: server traffic, EVPN with an SR Linux leaf or spine, routed networks
-between leaves (type 5), and ESI-LAGs.
+dorsi makes a `mac-vrf` per network with EX style `vlans` and the VTEP on lo0.
+A server port has a `vlan-bridge` unit per VLAN tag, and Junos translates the tag
+to the internal VLAN of the network. A leaf has its EVPN sessions between the
+loopbacks, with every spine (`overlay-peer`, as on cRPD): on the sessions of the
+links Junos hides the routes, `Protocol nexthop is not on the interface`. The
+commit warns `requires 'VxLAN' license`; it works without.
+
+Verified 2026-11-30:
+- `make check-overlay` passes on the first deploy, with SR Linux and vJunos as
+  leaves and as spines, across VLAN tags 30 and 31, and with 1500 byte frames.
+- 300 pings per network lose none. dorsi makes one commit per switch on the first
+  deploy and none after it, and restarting it loses no ping.
+- The overlay works over each spine alone (the other paused for 100 s).
+- Taking db off server3 leaves nothing of it on leaf3, and web loses no ping.
+- Removing and restoring a link of a vJunos leaf.
+- The state of the networks, up, and down while the server port is disabled.
+  Taking the link of the server down in the lab does not show: the port of the
+  VM stays up.
+
+Not in dorsi yet: untagged servers, routed networks and server LAGs (validation
+refuses them).
