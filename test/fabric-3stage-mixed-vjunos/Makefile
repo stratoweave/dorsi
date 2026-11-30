@@ -25,3 +25,18 @@ check-underlay:
 		done; \
 	done
 
+# The overlay of ip-fabric-overlay.xml (CONFIG=ip-fabric-overlay.xml), layer 2:
+# network t1/web joins server1 (leaf1, SR Linux), server2 and server3 (leaf2 and
+# leaf3, vJunos-switch), server3 with VLAN 31 instead of 30; t1/db server2 and
+# server3.
+.PHONY: check-overlay
+check-overlay:
+	@$(call overlay_ping,server1,10.10.10.12)
+	@$(call overlay_ping,server1,10.10.10.13)
+	@$(call overlay_ping,server2,10.10.10.11)
+	@$(call overlay_ping,server2,10.10.10.13)
+	@$(call overlay_ping,server3,10.10.10.11)
+	@$(call overlay_ping,server2,10.20.20.13)
+	@$(call overlay_ping_mtu,server1,10.10.10.12)
+	@$(call overlay_ping_mtu,server2,10.10.10.13)
+	@$(call overlay_ping_mtu,server3,10.10.10.11)

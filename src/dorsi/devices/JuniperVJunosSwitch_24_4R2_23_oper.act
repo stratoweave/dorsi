@@ -33,36 +33,76 @@ SRC_DNODE_CHILD_2: DContainer = DContainer(module='junos-conf-routing-options', 
     ])
 ])
 
-SRC_DNODE_CHILD_3: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='routing-instances', config=True, description='Routing instance configuration', presence=False, adata_name='routing_instances', children=[
-    DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='instance', key=['name'], config=True, min_elements=0, ordered_by='system', adata_name='instance', children=[
-        DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, description='Routing instance name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
-        DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='routing-options', config=True, description='Protocol-independent routing option configuration', presence=False, adata_name='routing_options', children=[
-            DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='static', config=True, description='Static routes', presence=False, adata_name='static', children=[
-                DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='route', key=['name'], config=True, description='Static route', min_elements=0, ordered_by='system', adata_name='route', children=[
-                    DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='jt:ipprefix', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
-                    DLeafList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='next-hop', config=True, description='Next hop to destination', min_elements=0, ordered_by='user', type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='jt:ipaddr-or-interface', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)])]), adata_name='next_hop')
-                ])
-            ])
+SRC_DNODE_CHILD_5: DLeaf = DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, description='Routing instance name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+
+SRC_DNODE_CHILD_6: DLeaf = DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='instance-type', config=True, description='Type of routing instance', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'virtual-switch':0, 'layer2-control':1, 'mac-vrf':2, 'forwarding':3, 'no-forwarding':4, 'l2vpn':5, 'vpls':6, 'virtual-router':7, 'l2backhaul-vpn':8, 'mpls-internet-multicast':9, 'evpn':10, 'mpls-forwarding':11, 'evpn-vpws':12, 'vrf':13}), adata_name='instance_type')
+
+SRC_DNODE_CHILD_7: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='routing-options', config=True, description='Protocol-independent routing option configuration', presence=False, adata_name='routing_options', children=[
+    DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='static', config=True, description='Static routes', presence=False, adata_name='static', children=[
+        DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='route', key=['name'], config=True, description='Static route', min_elements=0, ordered_by='system', adata_name='route', children=[
+            DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='jt:ipprefix', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
+            DLeafList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='next-hop', config=True, description='Next hop to destination', min_elements=0, ordered_by='user', type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='jt:ipaddr-or-interface', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)])]), adata_name='next_hop')
         ])
     ])
 ])
 
-SRC_DNODE_CHILD_7: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='name', config=True, description='Group name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+SRC_DNODE_CHILD_8: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='protocols', config=True, description='Routing protocol configuration', presence=False, adata_name='protocols', children=[
+    DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='evpn', config=True, description='EVPN configuration', presence=True, adata_name='evpn', children=[
+        DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='encapsulation', config=True, description='Encapsulation type for EVPN', default='mpls', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'mpls':0, 'vxlan':1, 'mpls-inet6':2, 'srv6':3}), adata_name='encapsulation')
+    ])
+])
 
-SRC_DNODE_CHILD_8: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='type', config=True, description='Type of peer group', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'internal':0, 'external':1}), adata_name='type')
+SRC_DNODE_CHILD_9: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vtep-source-interface', config=True, description='Source layer-3 IFL for VXLAN', presence=False, adata_name='vtep_source_interface', children=[
+    DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='interface-name', config=True, is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='jt:interface-name', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)])]), adata_name='interface_name')
+])
 
-SRC_DNODE_CHILD_9: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multihop', config=True, description='Configure an EBGP multihop session', presence=True, adata_name='multihop', children=[
+SRC_DNODE_CHILD_10: DLeaf = DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='service-type', config=True, description='Sevice type', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'vlan-based':0, 'vlan-bundle':1, 'vlan-aware':2}), adata_name='service_type')
+
+SRC_DNODE_CHILD_11: DList = DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='interface', key=['name'], config=True, description='Interface name for this routing instance', min_elements=0, ordered_by='system', adata_name='interface', children=[
+    DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+])
+
+SRC_DNODE_CHILD_12: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='route-distinguisher', config=True, description='Route distinguisher for this instance', presence=False, adata_name='route_distinguisher', children=[
+    DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='rd-type', config=True, description="Number in (16 bit:32 bit) or (32 bit 'L':16 bit) or (IP address:16 bit) format", is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='rd_type')
+])
+
+SRC_DNODE_CHILD_13: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vrf-target', config=True, description='VRF target community configuration', presence=False, adata_name='vrf_target', children=[
+    DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='community', config=True, description='Target community to use in import and export', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='community')
+])
+
+SRC_DNODE_CHILD_14: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vlans', config=True, description='VLAN configuration', presence=False, adata_name='vlans', children=[
+    DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vlan', key=['name'], config=True, description='Virtual LAN', min_elements=0, ordered_by='system', adata_name='vlan', children=[
+        DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, description='VLAN name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=Ranges([(2, 64)]), patterns=[]), adata_name='name'),
+        DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vlan-id', config=True, description='IEEE 802.1q VLAN identifier for VLAN', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='vlan_id'),
+        DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='interface', key=['name'], config=True, description='Interface name for this VLAN', min_elements=0, ordered_by='system', adata_name='interface', children=[
+            DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+        ]),
+        DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vxlan', config=True, presence=False, adata_name='vxlan', children=[
+            DLeaf(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='vni', config=True, description='VXLAN identifier', is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)]), DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 16777214)]))]), adata_name='vni')
+        ])
+    ])
+])
+
+SRC_DNODE_CHILD_4: DList = DList(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='instance', key=['name'], config=True, min_elements=0, ordered_by='system', adata_name='instance', children=[SRC_DNODE_CHILD_5, SRC_DNODE_CHILD_6, SRC_DNODE_CHILD_7, SRC_DNODE_CHILD_8, SRC_DNODE_CHILD_9, SRC_DNODE_CHILD_10, SRC_DNODE_CHILD_11, SRC_DNODE_CHILD_12, SRC_DNODE_CHILD_13, SRC_DNODE_CHILD_14])
+
+SRC_DNODE_CHILD_3: DContainer = DContainer(module='junos-conf-routing-instances', namespace='http://yang.juniper.net/junos/conf/routing-instances', prefix='jc-routing-instances', name='routing-instances', config=True, description='Routing instance configuration', presence=False, adata_name='routing_instances', children=[SRC_DNODE_CHILD_4])
+
+SRC_DNODE_CHILD_18: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='name', config=True, description='Group name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+
+SRC_DNODE_CHILD_19: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='type', config=True, description='Type of peer group', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'internal':0, 'external':1}), adata_name='type')
+
+SRC_DNODE_CHILD_20: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multihop', config=True, description='Configure an EBGP multihop session', presence=True, adata_name='multihop', children=[
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='ttl', config=True, description='TTL value for the session', is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)]), DTypeIntegerUnsigned(name='uint8', description=None, reference=None, units=None, exts=[], builtin_type='uint8', default=None, ranges=Ranges([(1, 255)]))]), adata_name='ttl'),
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='no-nexthop-change', config=True, description='Do not change next hop to self in advertisements', is_key=False, mandatory=False, type=DTypeEmpty(name='empty', description=None, reference=None, units=None, exts=[], builtin_type='empty', default=None), adata_name='no_nexthop_change')
 ])
 
-SRC_DNODE_CHILD_10: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='accept-remote-nexthop', config=True, description='Allow import policy to specify a non-directly connected next-hop', is_key=False, mandatory=False, type=DTypeEmpty(name='empty', description=None, reference=None, units=None, exts=[], builtin_type='empty', default=None), adata_name='accept_remote_nexthop')
+SRC_DNODE_CHILD_21: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='accept-remote-nexthop', config=True, description='Allow import policy to specify a non-directly connected next-hop', is_key=False, mandatory=False, type=DTypeEmpty(name='empty', description=None, reference=None, units=None, exts=[], builtin_type='empty', default=None), adata_name='accept_remote_nexthop')
 
-SRC_DNODE_CHILD_11: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='local-address', config=True, description='Address of local end of BGP session', is_key=False, mandatory=False, type=DTypeString(name='jt:ipaddr', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='local_address')
+SRC_DNODE_CHILD_22: DLeaf = DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='local-address', config=True, description='Address of local end of BGP session', is_key=False, mandatory=False, type=DTypeString(name='jt:ipaddr', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='local_address')
 
-SRC_DNODE_CHILD_12: DLeafList = DLeafList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='import', config=True, description='Import policy', min_elements=0, ordered_by='user', type=DTypeString(name='jt:policy-algebra', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='import')
+SRC_DNODE_CHILD_23: DLeafList = DLeafList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='import', config=True, description='Import policy', min_elements=0, ordered_by='user', type=DTypeString(name='jt:policy-algebra', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='import')
 
-SRC_DNODE_CHILD_13: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='family', config=True, description='Protocol family for NLRIs in updates', presence=False, adata_name='family', children=[
+SRC_DNODE_CHILD_24: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='family', config=True, description='Protocol family for NLRIs in updates', presence=False, adata_name='family', children=[
     DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='inet', config=True, description='IPv4 NLRI parameters', presence=False, adata_name='inet', children=[
         DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='unicast', config=True, description='Include unicast NLRI', presence=True, adata_name='unicast')
     ]),
@@ -71,32 +111,32 @@ SRC_DNODE_CHILD_13: DContainer = DContainer(module='junos-conf-protocols', names
     ])
 ])
 
-SRC_DNODE_CHILD_14: DLeafList = DLeafList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='export', config=True, description='Export policy', min_elements=0, ordered_by='user', type=DTypeString(name='jt:policy-algebra', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='export')
+SRC_DNODE_CHILD_25: DLeafList = DLeafList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='export', config=True, description='Export policy', min_elements=0, ordered_by='user', type=DTypeString(name='jt:policy-algebra', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='export')
 
-SRC_DNODE_CHILD_15: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multipath', config=True, description='Allow load sharing among multiple BGP paths', presence=True, adata_name='multipath', children=[
+SRC_DNODE_CHILD_26: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multipath', config=True, description='Allow load sharing among multiple BGP paths', presence=True, adata_name='multipath', children=[
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multiple-as', config=True, description='Use paths received from different ASs', is_key=False, mandatory=False, type=DTypeEmpty(name='empty', description=None, reference=None, units=None, exts=[], builtin_type='empty', default=None), adata_name='multiple_as')
 ])
 
-SRC_DNODE_CHILD_16: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='neighbor', key=['name'], config=True, description='Configure a neighbor', min_elements=0, ordered_by='system', adata_name='neighbor', children=[
+SRC_DNODE_CHILD_27: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='neighbor', key=['name'], config=True, description='Configure a neighbor', min_elements=0, ordered_by='system', adata_name='neighbor', children=[
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='jt:ipaddr-scoped', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='description', config=True, description='Text description', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=Ranges([(1, 255)]), patterns=[]), adata_name='description'),
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='peer-as', config=True, description=" Autonomous system number in plain number or 'higher 16bits'.'Lower 16 bits' (asdot notation) format", is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='peer_as')
 ])
 
-SRC_DNODE_CHILD_6: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='group', key=['name'], config=True, description='Define a peer group', min_elements=0, ordered_by='system', adata_name='group', children=[SRC_DNODE_CHILD_7, SRC_DNODE_CHILD_8, SRC_DNODE_CHILD_9, SRC_DNODE_CHILD_10, SRC_DNODE_CHILD_11, SRC_DNODE_CHILD_12, SRC_DNODE_CHILD_13, SRC_DNODE_CHILD_14, SRC_DNODE_CHILD_15, SRC_DNODE_CHILD_16])
+SRC_DNODE_CHILD_17: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='group', key=['name'], config=True, description='Define a peer group', min_elements=0, ordered_by='system', adata_name='group', children=[SRC_DNODE_CHILD_18, SRC_DNODE_CHILD_19, SRC_DNODE_CHILD_20, SRC_DNODE_CHILD_21, SRC_DNODE_CHILD_22, SRC_DNODE_CHILD_23, SRC_DNODE_CHILD_24, SRC_DNODE_CHILD_25, SRC_DNODE_CHILD_26, SRC_DNODE_CHILD_27])
 
-SRC_DNODE_CHILD_5: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='bgp', config=True, description='BGP options', presence=False, adata_name='bgp', children=[SRC_DNODE_CHILD_6])
+SRC_DNODE_CHILD_16: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='bgp', config=True, description='BGP options', presence=False, adata_name='bgp', children=[SRC_DNODE_CHILD_17])
 
-SRC_DNODE_CHILD_17: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='lldp', config=True, description='Link Layer Detection Protocol', presence=False, adata_name='lldp', children=[
+SRC_DNODE_CHILD_28: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='lldp', config=True, description='Link Layer Detection Protocol', presence=False, adata_name='lldp', children=[
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='port-id-subtype', config=True, description='Sub-type to be used for Port ID TLV generation', default='locally-assigned', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'locally-assigned':0, 'interface-name':1}), adata_name='port_id_subtype'),
     DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='interface', key=['name'], config=True, description='Interface configuration', min_elements=0, ordered_by='system', adata_name='interface', children=[
         DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
     ])
 ])
 
-SRC_DNODE_CHILD_4: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='protocols', config=True, description='Routing protocol configuration', presence=False, adata_name='protocols', children=[SRC_DNODE_CHILD_5, SRC_DNODE_CHILD_17])
+SRC_DNODE_CHILD_15: DContainer = DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='protocols', config=True, description='Routing protocol configuration', presence=False, adata_name='protocols', children=[SRC_DNODE_CHILD_16, SRC_DNODE_CHILD_28])
 
-SRC_DNODE_CHILD_18: DContainer = DContainer(module='junos-conf-policy-options', namespace='http://yang.juniper.net/junos/conf/policy-options', prefix='jc-policy-options', name='policy-options', config=True, description='Policy option configuration', presence=False, adata_name='policy_options', children=[
+SRC_DNODE_CHILD_29: DContainer = DContainer(module='junos-conf-policy-options', namespace='http://yang.juniper.net/junos/conf/policy-options', prefix='jc-policy-options', name='policy-options', config=True, description='Policy option configuration', presence=False, adata_name='policy_options', children=[
     DList(module='junos-conf-policy-options', namespace='http://yang.juniper.net/junos/conf/policy-options', prefix='jc-policy-options', name='policy-statement', key=['name'], config=True, description='Routing policy', min_elements=0, ordered_by='system', adata_name='policy_statement', children=[
         DLeaf(module='junos-conf-policy-options', namespace='http://yang.juniper.net/junos/conf/policy-options', prefix='jc-policy-options', name='name', config=True, description='Name to identify a policy filter', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
         DList(module='junos-conf-policy-options', namespace='http://yang.juniper.net/junos/conf/policy-options', prefix='jc-policy-options', name='term', key=['name'], config=True, description='Policy term', min_elements=0, ordered_by='system', adata_name='term', children=[
@@ -127,11 +167,13 @@ SRC_DNODE_CHILD_18: DContainer = DContainer(module='junos-conf-policy-options', 
     ])
 ])
 
-SRC_DNODE_CHILD_19: DContainer = DContainer(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='interfaces', config=True, description='Interface configuration', presence=False, adata_name='interfaces', children=[
+SRC_DNODE_CHILD_30: DContainer = DContainer(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='interfaces', config=True, description='Interface configuration', presence=False, adata_name='interfaces', children=[
     DList(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='interface', key=['name'], config=True, min_elements=0, ordered_by='system', adata_name='interface', children=[
         DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
         DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='description', config=True, description='Text description of interface', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='description'),
+        DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='flexible-vlan-tagging', config=True, description='Support for no tagging, or single and double 802.1q VLAN tagging', is_key=False, mandatory=False, type=DTypeEmpty(name='empty', description=None, reference=None, units=None, exts=[], builtin_type='empty', default=None), adata_name='flexible_vlan_tagging'),
         DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='mtu', config=True, description='Maximum transmit packet size', is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)]), DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)]))]), adata_name='mtu'),
+        DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='encapsulation', config=True, description='Physical link-layer encapsulation', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'ethernet':0, 'fddi':1, 'token-ring':2, 'ppp':3, 'ppp-ccc':4, 'ppp-tcc':5, 'ether-vpls-ppp':6, 'frame-relay':7, 'frame-relay-ccc':8, 'frame-relay-tcc':9, 'extended-frame-relay-ccc':10, 'extended-frame-relay-tcc':11, 'flexible-frame-relay':12, 'frame-relay-port-ccc':13, 'frame-relay-ether-type':14, 'frame-relay-ether-type-tcc':15, 'extended-frame-relay-ether-type-tcc':16, 'cisco-hdlc':17, 'cisco-hdlc-ccc':18, 'cisco-hdlc-tcc':19, 'vlan-ccc':20, 'extended-vlan-ccc':21, 'ethernet-ccc':22, 'flexible-ethernet-services':23, 'smds-dxi':24, 'atm-pvc':25, 'atm-ccc-cell-relay':26, 'ethernet-over-atm':27, 'ethernet-tcc':28, 'extended-vlan-tcc':29, 'multilink-frame-relay-uni-nni':30, 'satop':31, 'cesopsn':32, 'ima':33, 'ethernet-vpls':34, 'ethernet-bridge':35, 'vlan-vpls':36, 'vlan-vci-ccc':37, 'extended-vlan-vpls':38, 'extended-vlan-bridge':39, 'multilink-ppp':40, 'generic-services':41}), adata_name='encapsulation'),
         DList(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='unit', key=['name'], config=True, description='Logical interface', min_elements=0, ordered_by='system', adata_name='unit', children=[
             DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
             DLeaf(module='junos-conf-interfaces', namespace='http://yang.juniper.net/junos/conf/interfaces', prefix='jc-interfaces', name='description', config=True, description='Text description of interface', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='description'),
@@ -148,7 +190,7 @@ SRC_DNODE_CHILD_19: DContainer = DContainer(module='junos-conf-interfaces', name
     ])
 ])
 
-SRC_DNODE_CHILD_0: DContainer = DContainer(module='junos-conf-root', namespace='http://yang.juniper.net/junos/conf/root', prefix='jc', name='configuration', config=True, presence=False, adata_name='configuration', children=[SRC_DNODE_CHILD_1, SRC_DNODE_CHILD_2, SRC_DNODE_CHILD_3, SRC_DNODE_CHILD_4, SRC_DNODE_CHILD_18, SRC_DNODE_CHILD_19])
+SRC_DNODE_CHILD_0: DContainer = DContainer(module='junos-conf-root', namespace='http://yang.juniper.net/junos/conf/root', prefix='jc', name='configuration', config=True, presence=False, adata_name='configuration', children=[SRC_DNODE_CHILD_1, SRC_DNODE_CHILD_2, SRC_DNODE_CHILD_3, SRC_DNODE_CHILD_15, SRC_DNODE_CHILD_29, SRC_DNODE_CHILD_30])
 
 SRC_DNODE: DRoot = DRoot(
     children=[SRC_DNODE_CHILD_0],
@@ -329112,6 +329154,7 @@ _ID_junos_conf_interfaces__address: ygdata.Id = ygdata.Id(NS_junos_conf_interfac
 _ID_junos_conf_interfaces__description: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'description')
 _ID_junos_conf_interfaces__encapsulation: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'encapsulation')
 _ID_junos_conf_interfaces__family: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'family')
+_ID_junos_conf_interfaces__flexible_vlan_tagging: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'flexible-vlan-tagging')
 _ID_junos_conf_interfaces__inet: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'inet')
 _ID_junos_conf_interfaces__interface: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'interface')
 _ID_junos_conf_interfaces__interfaces: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'interfaces')
@@ -329162,13 +329205,30 @@ _ID_junos_conf_protocols__ttl: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 't
 _ID_junos_conf_protocols__type: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'type')
 _ID_junos_conf_protocols__unicast: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'unicast')
 _ID_junos_conf_root__configuration: ygdata.Id = ygdata.Id(NS_junos_conf_root, 'configuration')
+_ID_junos_conf_routing_instances__community: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'community')
+_ID_junos_conf_routing_instances__encapsulation: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'encapsulation')
+_ID_junos_conf_routing_instances__evpn: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'evpn')
 _ID_junos_conf_routing_instances__instance: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'instance')
+_ID_junos_conf_routing_instances__instance_type: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'instance-type')
+_ID_junos_conf_routing_instances__interface: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'interface')
+_ID_junos_conf_routing_instances__interface_name: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'interface-name')
 _ID_junos_conf_routing_instances__name: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'name')
 _ID_junos_conf_routing_instances__next_hop: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'next-hop')
+_ID_junos_conf_routing_instances__protocols: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'protocols')
+_ID_junos_conf_routing_instances__rd_type: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'rd-type')
 _ID_junos_conf_routing_instances__route: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'route')
+_ID_junos_conf_routing_instances__route_distinguisher: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'route-distinguisher')
 _ID_junos_conf_routing_instances__routing_instances: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'routing-instances')
 _ID_junos_conf_routing_instances__routing_options: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'routing-options')
+_ID_junos_conf_routing_instances__service_type: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'service-type')
 _ID_junos_conf_routing_instances__static: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'static')
+_ID_junos_conf_routing_instances__vlan: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vlan')
+_ID_junos_conf_routing_instances__vlan_id: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vlan-id')
+_ID_junos_conf_routing_instances__vlans: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vlans')
+_ID_junos_conf_routing_instances__vni: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vni')
+_ID_junos_conf_routing_instances__vrf_target: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vrf-target')
+_ID_junos_conf_routing_instances__vtep_source_interface: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vtep-source-interface')
+_ID_junos_conf_routing_instances__vxlan: ygdata.Id = ygdata.Id(NS_junos_conf_routing_instances, 'vxlan')
 _ID_junos_conf_routing_options__as_number: ygdata.Id = ygdata.Id(NS_junos_conf_routing_options, 'as-number')
 _ID_junos_conf_routing_options__autonomous_system: ygdata.Id = ygdata.Id(NS_junos_conf_routing_options, 'autonomous-system')
 _ID_junos_conf_routing_options__export: ygdata.Id = ygdata.Id(NS_junos_conf_routing_options, 'export')
@@ -329361,36 +329421,371 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
 
 
 _breaker9: None = None
+class junos_conf_root__configuration__routing_instances__instance__protocols__evpn(yadata.MNode):
+    encapsulation: ?str
+
+    mut def __init__(self, encapsulation: ?str=None) -> None:
+        self.encapsulation = encapsulation
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'protocols', 'evpn'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__protocols__evpn(encapsulation=n.get_opt_str(_ID_junos_conf_routing_instances__encapsulation))
+        return None
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__protocols__evpn:
+        """Create a deep copy of this adata object"""
+        ad = junos_conf_root__configuration__routing_instances__instance__protocols__evpn.from_gdata(self.to_gdata())
+        if ad is not None:
+            return ad
+        raise Exception('Unreachable in junos_conf_root__configuration__routing_instances__instance__protocols__evpn.copy()')
+
+
+_breaker10: None = None
+class junos_conf_root__configuration__routing_instances__instance__protocols(yadata.MNode):
+    evpn: ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn
+
+    mut def __init__(self, evpn: ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn=None) -> None:
+        self.evpn = evpn
+
+    mut def create_evpn(self, encapsulation: ?str=None) -> junos_conf_root__configuration__routing_instances__instance__protocols__evpn:
+        existing = self.evpn
+        if existing is not None:
+            if encapsulation is not None:
+                existing.encapsulation = encapsulation
+            return existing
+        res = junos_conf_root__configuration__routing_instances__instance__protocols__evpn(encapsulation=encapsulation)
+        self.evpn = res
+        return res
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'protocols'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__protocols:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__protocols(evpn=junos_conf_root__configuration__routing_instances__instance__protocols__evpn.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__evpn)))
+        return junos_conf_root__configuration__routing_instances__instance__protocols()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__protocols:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__protocols.from_gdata(self.to_gdata())
+
+
+_breaker11: None = None
+class junos_conf_root__configuration__routing_instances__instance__vtep_source_interface(yadata.MNode):
+    interface_name: ?str
+
+    mut def __init__(self, interface_name: ?str=None) -> None:
+        self.interface_name = interface_name
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vtep-source-interface'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vtep_source_interface:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__vtep_source_interface(interface_name=n.get_opt_str(_ID_junos_conf_routing_instances__interface_name))
+        return junos_conf_root__configuration__routing_instances__instance__vtep_source_interface()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vtep_source_interface:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vtep_source_interface.from_gdata(self.to_gdata())
+
+
+_breaker12: None = None
+class junos_conf_root__configuration__routing_instances__instance__interface_entry(yadata.MNode):
+    name: str
+
+    mut def __init__(self, name: str) -> None:
+        self.name = name
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'interface'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__interface_entry:
+        return junos_conf_root__configuration__routing_instances__instance__interface_entry(name=n.get_str(_ID_junos_conf_routing_instances__name))
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__interface_entry:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__interface_entry.from_gdata(self.to_gdata())
+
+_breaker13: None = None
+class junos_conf_root__configuration__routing_instances__instance__interface(yadata.MKeyedList[str, junos_conf_root__configuration__routing_instances__instance__interface_entry]):
+    mut def __init__(self, elements: list[junos_conf_root__configuration__routing_instances__instance__interface_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
+
+    mut def create(self, key: str) -> junos_conf_root__configuration__routing_instances__instance__interface_entry:
+        e = self.get(key)
+        if e is not None:
+            return e
+        name = key
+        res = junos_conf_root__configuration__routing_instances__instance__interface_entry(name=name)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[junos_conf_root__configuration__routing_instances__instance__interface_entry]:
+        if n is not None:
+            return [junos_conf_root__configuration__routing_instances__instance__interface_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__interface:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return junos_conf_root__configuration__routing_instances__instance__interface(elements=copied_elements)
+
+
+_breaker14: None = None
+class junos_conf_root__configuration__routing_instances__instance__route_distinguisher(yadata.MNode):
+    rd_type: ?str
+
+    mut def __init__(self, rd_type: ?str=None) -> None:
+        self.rd_type = rd_type
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'route-distinguisher'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__route_distinguisher:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__route_distinguisher(rd_type=n.get_opt_str(_ID_junos_conf_routing_instances__rd_type))
+        return junos_conf_root__configuration__routing_instances__instance__route_distinguisher()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__route_distinguisher:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__route_distinguisher.from_gdata(self.to_gdata())
+
+
+_breaker15: None = None
+class junos_conf_root__configuration__routing_instances__instance__vrf_target(yadata.MNode):
+    community: ?str
+
+    mut def __init__(self, community: ?str=None) -> None:
+        self.community = community
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vrf-target'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vrf_target:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__vrf_target(community=n.get_opt_str(_ID_junos_conf_routing_instances__community))
+        return junos_conf_root__configuration__routing_instances__instance__vrf_target()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vrf_target:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vrf_target.from_gdata(self.to_gdata())
+
+
+_breaker16: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry(yadata.MNode):
+    name: str
+
+    mut def __init__(self, name: str) -> None:
+        self.name = name
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vlans', 'vlan', 'interface'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry:
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry(name=n.get_str(_ID_junos_conf_routing_instances__name))
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry.from_gdata(self.to_gdata())
+
+_breaker17: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface(yadata.MKeyedList[str, junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry]):
+    mut def __init__(self, elements: list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
+
+    mut def create(self, key: str) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry:
+        e = self.get(key)
+        if e is not None:
+            return e
+        name = key
+        res = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry(name=name)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry]:
+        if n is not None:
+            return [junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface(elements=copied_elements)
+
+
+_breaker18: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan(yadata.MNode):
+    vni: ?atom
+
+    mut def __init__(self, vni: ?atom=None) -> None:
+        self.vni = vni
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vlans', 'vlan', 'vxlan'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan(vni=n.get_opt_atom(_ID_junos_conf_routing_instances__vni))
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan.from_gdata(self.to_gdata())
+
+
+_breaker19: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry(yadata.MNode):
+    name: str
+    vlan_id: ?str
+    interface: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface
+    vxlan: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan
+
+    mut def __init__(self, name: str, vlan_id: ?str=None, interface: list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry]=[], vxlan: ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan=None) -> None:
+        self.name = name
+        self.vlan_id = vlan_id
+        self.interface = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface(elements=interface)
+        self.vxlan = vxlan if vxlan is not None else junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vlans', 'vlan'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry:
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry(name=n.get_str(_ID_junos_conf_routing_instances__name), vlan_id=n.get_opt_str(_ID_junos_conf_routing_instances__vlan_id), interface=junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface.from_gdata(n.get_opt_list(_ID_junos_conf_routing_instances__interface)), vxlan=junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__vxlan)))
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry.from_gdata(self.to_gdata())
+
+_breaker20: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan(yadata.MKeyedList[str, junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry]):
+    mut def __init__(self, elements: list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
+
+    mut def create(self, key: str, vlan_id: ?str=None) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry:
+        e = self.get(key)
+        if e is not None:
+            if vlan_id is not None:
+                e.vlan_id = vlan_id
+            return e
+        name = key
+        res = junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry(name=name, vlan_id=vlan_id)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry]:
+        if n is not None:
+            return [junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan(elements=copied_elements)
+
+
+_breaker21: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans(yadata.MNode):
+    vlan: junos_conf_root__configuration__routing_instances__instance__vlans__vlan
+
+    mut def __init__(self, vlan: list[junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry]=[]) -> None:
+        self.vlan = junos_conf_root__configuration__routing_instances__instance__vlans__vlan(elements=vlan)
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance', 'vlans'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance__vlans:
+        if n is not None:
+            return junos_conf_root__configuration__routing_instances__instance__vlans(vlan=junos_conf_root__configuration__routing_instances__instance__vlans__vlan.from_gdata(n.get_opt_list(_ID_junos_conf_routing_instances__vlan)))
+        return junos_conf_root__configuration__routing_instances__instance__vlans()
+
+    mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance__vlans:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__routing_instances__instance__vlans.from_gdata(self.to_gdata())
+
+
+_breaker22: None = None
 class junos_conf_root__configuration__routing_instances__instance_entry(yadata.MNode):
     name: str
+    instance_type: ?str
     routing_options: junos_conf_root__configuration__routing_instances__instance__routing_options
+    protocols: junos_conf_root__configuration__routing_instances__instance__protocols
+    vtep_source_interface: junos_conf_root__configuration__routing_instances__instance__vtep_source_interface
+    service_type: ?str
+    interface: junos_conf_root__configuration__routing_instances__instance__interface
+    route_distinguisher: junos_conf_root__configuration__routing_instances__instance__route_distinguisher
+    vrf_target: junos_conf_root__configuration__routing_instances__instance__vrf_target
+    vlans: junos_conf_root__configuration__routing_instances__instance__vlans
 
-    mut def __init__(self, name: str, routing_options: ?junos_conf_root__configuration__routing_instances__instance__routing_options=None) -> None:
+    mut def __init__(self, name: str, instance_type: ?str=None, routing_options: ?junos_conf_root__configuration__routing_instances__instance__routing_options=None, protocols: ?junos_conf_root__configuration__routing_instances__instance__protocols=None, vtep_source_interface: ?junos_conf_root__configuration__routing_instances__instance__vtep_source_interface=None, service_type: ?str=None, interface: list[junos_conf_root__configuration__routing_instances__instance__interface_entry]=[], route_distinguisher: ?junos_conf_root__configuration__routing_instances__instance__route_distinguisher=None, vrf_target: ?junos_conf_root__configuration__routing_instances__instance__vrf_target=None, vlans: ?junos_conf_root__configuration__routing_instances__instance__vlans=None) -> None:
         self.name = name
+        self.instance_type = instance_type
         self.routing_options = routing_options if routing_options is not None else junos_conf_root__configuration__routing_instances__instance__routing_options()
+        self.protocols = protocols if protocols is not None else junos_conf_root__configuration__routing_instances__instance__protocols()
+        self.vtep_source_interface = vtep_source_interface if vtep_source_interface is not None else junos_conf_root__configuration__routing_instances__instance__vtep_source_interface()
+        self.service_type = service_type
+        self.interface = junos_conf_root__configuration__routing_instances__instance__interface(elements=interface)
+        self.route_distinguisher = route_distinguisher if route_distinguisher is not None else junos_conf_root__configuration__routing_instances__instance__route_distinguisher()
+        self.vrf_target = vrf_target if vrf_target is not None else junos_conf_root__configuration__routing_instances__instance__vrf_target()
+        self.vlans = vlans if vlans is not None else junos_conf_root__configuration__routing_instances__instance__vlans()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-routing-instances:routing-instances', 'instance'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__routing_instances__instance_entry:
-        return junos_conf_root__configuration__routing_instances__instance_entry(name=n.get_str(_ID_junos_conf_routing_instances__name), routing_options=junos_conf_root__configuration__routing_instances__instance__routing_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__routing_options)))
+        return junos_conf_root__configuration__routing_instances__instance_entry(name=n.get_str(_ID_junos_conf_routing_instances__name), instance_type=n.get_opt_str(_ID_junos_conf_routing_instances__instance_type), routing_options=junos_conf_root__configuration__routing_instances__instance__routing_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__routing_options)), protocols=junos_conf_root__configuration__routing_instances__instance__protocols.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__protocols)), vtep_source_interface=junos_conf_root__configuration__routing_instances__instance__vtep_source_interface.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__vtep_source_interface)), service_type=n.get_opt_str(_ID_junos_conf_routing_instances__service_type), interface=junos_conf_root__configuration__routing_instances__instance__interface.from_gdata(n.get_opt_list(_ID_junos_conf_routing_instances__interface)), route_distinguisher=junos_conf_root__configuration__routing_instances__instance__route_distinguisher.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__route_distinguisher)), vrf_target=junos_conf_root__configuration__routing_instances__instance__vrf_target.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__vrf_target)), vlans=junos_conf_root__configuration__routing_instances__instance__vlans.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__vlans)))
 
     mut def copy(self) -> junos_conf_root__configuration__routing_instances__instance_entry:
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__routing_instances__instance_entry.from_gdata(self.to_gdata())
 
-_breaker10: None = None
+_breaker23: None = None
 class junos_conf_root__configuration__routing_instances__instance(yadata.MKeyedList[str, junos_conf_root__configuration__routing_instances__instance_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__routing_instances__instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str) -> junos_conf_root__configuration__routing_instances__instance_entry:
+    mut def create(self, key: str, instance_type: ?str=None, service_type: ?str=None) -> junos_conf_root__configuration__routing_instances__instance_entry:
         e = self.get(key)
         if e is not None:
+            if instance_type is not None:
+                e.instance_type = instance_type
+            if service_type is not None:
+                e.service_type = service_type
             return e
         name = key
-        res = junos_conf_root__configuration__routing_instances__instance_entry(name=name)
+        res = junos_conf_root__configuration__routing_instances__instance_entry(name=name, instance_type=instance_type, service_type=service_type)
         self._append(res)
         return res
 
@@ -329411,7 +329806,7 @@ class junos_conf_root__configuration__routing_instances__instance(yadata.MKeyedL
         return junos_conf_root__configuration__routing_instances__instance(elements=copied_elements)
 
 
-_breaker11: None = None
+_breaker24: None = None
 class junos_conf_root__configuration__routing_instances(yadata.MNode):
     instance: junos_conf_root__configuration__routing_instances__instance
 
@@ -329432,7 +329827,7 @@ class junos_conf_root__configuration__routing_instances(yadata.MNode):
         return junos_conf_root__configuration__routing_instances.from_gdata(self.to_gdata())
 
 
-_breaker12: None = None
+_breaker25: None = None
 class junos_conf_root__configuration__protocols__bgp__group__multihop(yadata.MNode):
     ttl: ?atom
     no_nexthop_change: ?bool
@@ -329458,7 +329853,7 @@ class junos_conf_root__configuration__protocols__bgp__group__multihop(yadata.MNo
         raise Exception('Unreachable in junos_conf_root__configuration__protocols__bgp__group__multihop.copy()')
 
 
-_breaker13: None = None
+_breaker26: None = None
 class junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast(yadata.MNode):
 
     mut def __init__(self) -> None:
@@ -329481,7 +329876,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet__unica
         raise Exception('Unreachable in junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast.copy()')
 
 
-_breaker14: None = None
+_breaker27: None = None
 class junos_conf_root__configuration__protocols__bgp__group__family__inet(yadata.MNode):
     unicast: ?junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast
 
@@ -329510,7 +329905,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet(yadata
         return junos_conf_root__configuration__protocols__bgp__group__family__inet.from_gdata(self.to_gdata())
 
 
-_breaker15: None = None
+_breaker28: None = None
 class junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling(yadata.MNode):
 
     mut def __init__(self) -> None:
@@ -329533,7 +329928,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn__signa
         raise Exception('Unreachable in junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling.copy()')
 
 
-_breaker16: None = None
+_breaker29: None = None
 class junos_conf_root__configuration__protocols__bgp__group__family__evpn(yadata.MNode):
     signaling: ?junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling
 
@@ -329562,7 +329957,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn(yadata
         return junos_conf_root__configuration__protocols__bgp__group__family__evpn.from_gdata(self.to_gdata())
 
 
-_breaker17: None = None
+_breaker30: None = None
 class junos_conf_root__configuration__protocols__bgp__group__family(yadata.MNode):
     inet: junos_conf_root__configuration__protocols__bgp__group__family__inet
     evpn: junos_conf_root__configuration__protocols__bgp__group__family__evpn
@@ -329585,7 +329980,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family(yadata.MNode
         return junos_conf_root__configuration__protocols__bgp__group__family.from_gdata(self.to_gdata())
 
 
-_breaker18: None = None
+_breaker31: None = None
 class junos_conf_root__configuration__protocols__bgp__group__multipath(yadata.MNode):
     multiple_as: ?bool
 
@@ -329609,7 +330004,7 @@ class junos_conf_root__configuration__protocols__bgp__group__multipath(yadata.MN
         raise Exception('Unreachable in junos_conf_root__configuration__protocols__bgp__group__multipath.copy()')
 
 
-_breaker19: None = None
+_breaker32: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(yadata.MNode):
     name: str
     description: ?str
@@ -329631,7 +330026,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(yada
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker20: None = None
+_breaker33: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -329666,7 +330061,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKe
         return junos_conf_root__configuration__protocols__bgp__group__neighbor(elements=copied_elements)
 
 
-_breaker21: None = None
+_breaker34: None = None
 class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
     name: str
     type: ?str
@@ -329724,7 +330119,7 @@ class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group_entry.from_gdata(self.to_gdata())
 
-_breaker22: None = None
+_breaker35: None = None
 class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -329761,7 +330156,7 @@ class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[st
         return junos_conf_root__configuration__protocols__bgp__group(elements=copied_elements)
 
 
-_breaker23: None = None
+_breaker36: None = None
 class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
     group: junos_conf_root__configuration__protocols__bgp__group
 
@@ -329782,7 +330177,7 @@ class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
         return junos_conf_root__configuration__protocols__bgp.from_gdata(self.to_gdata())
 
 
-_breaker24: None = None
+_breaker37: None = None
 class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MNode):
     name: str
 
@@ -329800,7 +330195,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MN
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__lldp__interface_entry.from_gdata(self.to_gdata())
 
-_breaker25: None = None
+_breaker38: None = None
 class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__lldp__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__lldp__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -329831,7 +330226,7 @@ class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedLi
         return junos_conf_root__configuration__protocols__lldp__interface(elements=copied_elements)
 
 
-_breaker26: None = None
+_breaker39: None = None
 class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
     port_id_subtype: ?str
     interface: junos_conf_root__configuration__protocols__lldp__interface
@@ -329854,7 +330249,7 @@ class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
         return junos_conf_root__configuration__protocols__lldp.from_gdata(self.to_gdata())
 
 
-_breaker27: None = None
+_breaker40: None = None
 class junos_conf_root__configuration__protocols(yadata.MNode):
     bgp: junos_conf_root__configuration__protocols__bgp
     lldp: junos_conf_root__configuration__protocols__lldp
@@ -329877,7 +330272,7 @@ class junos_conf_root__configuration__protocols(yadata.MNode):
         return junos_conf_root__configuration__protocols.from_gdata(self.to_gdata())
 
 
-_breaker28: None = None
+_breaker41: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry(yadata.MNode):
     address: str
     choice_ident: str
@@ -329899,7 +330294,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry.from_gdata(self.to_gdata())
 
-_breaker29: None = None
+_breaker42: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(yadata.MKeyedList[(address: str, choice_ident: str, choice_value: str), junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (address=e.address, choice_ident=e.choice_ident, choice_value=e.choice_value), elements)
@@ -329930,7 +330325,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(elements=copied_elements)
 
 
-_breaker30: None = None
+_breaker43: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from(yadata.MNode):
     family: ?str
     route_filter: junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter
@@ -329953,7 +330348,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from.from_gdata(self.to_gdata())
 
 
-_breaker31: None = None
+_breaker44: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop(yadata.MNode):
     self_: ?bool
 
@@ -329974,7 +330369,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop.from_gdata(self.to_gdata())
 
 
-_breaker32: None = None
+_breaker45: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance(yadata.MNode):
     per_packet: ?bool
 
@@ -329995,7 +330390,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance.from_gdata(self.to_gdata())
 
 
-_breaker33: None = None
+_breaker46: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then(yadata.MNode):
     next_hop: junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop
     load_balance: junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance
@@ -330022,7 +330417,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then.from_gdata(self.to_gdata())
 
 
-_breaker34: None = None
+_breaker47: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term_entry(yadata.MNode):
     name: str
     from: junos_conf_root__configuration__policy_options__policy_statement__term__from
@@ -330044,7 +330439,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_ent
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term_entry.from_gdata(self.to_gdata())
 
-_breaker35: None = None
+_breaker48: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement__term_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -330075,7 +330470,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term(yad
         return junos_conf_root__configuration__policy_options__policy_statement__term(elements=copied_elements)
 
 
-_breaker36: None = None
+_breaker49: None = None
 class junos_conf_root__configuration__policy_options__policy_statement_entry(yadata.MNode):
     name: str
     term: junos_conf_root__configuration__policy_options__policy_statement__term
@@ -330095,7 +330490,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_entry(yad
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement_entry.from_gdata(self.to_gdata())
 
-_breaker37: None = None
+_breaker50: None = None
 class junos_conf_root__configuration__policy_options__policy_statement(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -330126,7 +330521,7 @@ class junos_conf_root__configuration__policy_options__policy_statement(yadata.MK
         return junos_conf_root__configuration__policy_options__policy_statement(elements=copied_elements)
 
 
-_breaker38: None = None
+_breaker51: None = None
 class junos_conf_root__configuration__policy_options(yadata.MNode):
     policy_statement: junos_conf_root__configuration__policy_options__policy_statement
 
@@ -330147,7 +330542,7 @@ class junos_conf_root__configuration__policy_options(yadata.MNode):
         return junos_conf_root__configuration__policy_options.from_gdata(self.to_gdata())
 
 
-_breaker39: None = None
+_breaker52: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry(yadata.MNode):
     name: str
 
@@ -330165,7 +330560,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry.from_gdata(self.to_gdata())
 
-_breaker40: None = None
+_breaker53: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -330196,7 +330591,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(elements=copied_elements)
 
 
-_breaker41: None = None
+_breaker54: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet(yadata.MNode):
     address: junos_conf_root__configuration__interfaces__interface__unit__family__inet__address
 
@@ -330220,7 +330615,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet(
         raise Exception('Unreachable in junos_conf_root__configuration__interfaces__interface__unit__family__inet.copy()')
 
 
-_breaker42: None = None
+_breaker55: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family(yadata.MNode):
     inet: ?junos_conf_root__configuration__interfaces__interface__unit__family__inet
 
@@ -330249,7 +330644,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family(yadata
         return junos_conf_root__configuration__interfaces__interface__unit__family.from_gdata(self.to_gdata())
 
 
-_breaker43: None = None
+_breaker56: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.MNode):
     name: str
     description: ?str
@@ -330275,7 +330670,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.M
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit_entry.from_gdata(self.to_gdata())
 
-_breaker44: None = None
+_breaker57: None = None
 class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -330312,17 +330707,21 @@ class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedL
         return junos_conf_root__configuration__interfaces__interface__unit(elements=copied_elements)
 
 
-_breaker45: None = None
+_breaker58: None = None
 class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     name: str
     description: ?str
+    flexible_vlan_tagging: ?bool
     mtu: ?atom
+    encapsulation: ?str
     unit: junos_conf_root__configuration__interfaces__interface__unit
 
-    mut def __init__(self, name: str, description: ?str=None, mtu: ?atom=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
+    mut def __init__(self, name: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, mtu: ?atom=None, encapsulation: ?str=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         self.name = name
         self.description = description
+        self.flexible_vlan_tagging = flexible_vlan_tagging
         self.mtu = mtu
+        self.encapsulation = encapsulation
         self.unit = junos_conf_root__configuration__interfaces__interface__unit(elements=unit)
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
@@ -330330,27 +330729,31 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__interfaces__interface_entry:
-        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
+        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), flexible_vlan_tagging=n.get_opt_empty(_ID_junos_conf_interfaces__flexible_vlan_tagging), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), encapsulation=n.get_opt_str(_ID_junos_conf_interfaces__encapsulation), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
 
     mut def copy(self) -> junos_conf_root__configuration__interfaces__interface_entry:
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker46: None = None
+_breaker59: None = None
 class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, description: ?str=None, mtu: ?atom=None) -> junos_conf_root__configuration__interfaces__interface_entry:
+    mut def create(self, key: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, mtu: ?atom=None, encapsulation: ?str=None) -> junos_conf_root__configuration__interfaces__interface_entry:
         e = self.get(key)
         if e is not None:
             if description is not None:
                 e.description = description
+            if flexible_vlan_tagging is not None:
+                e.flexible_vlan_tagging = flexible_vlan_tagging
             if mtu is not None:
                 e.mtu = mtu
+            if encapsulation is not None:
+                e.encapsulation = encapsulation
             return e
         name = key
-        res = junos_conf_root__configuration__interfaces__interface_entry(name=name, description=description, mtu=mtu)
+        res = junos_conf_root__configuration__interfaces__interface_entry(name=name, description=description, flexible_vlan_tagging=flexible_vlan_tagging, mtu=mtu, encapsulation=encapsulation)
         self._append(res)
         return res
 
@@ -330371,7 +330774,7 @@ class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[st
         return junos_conf_root__configuration__interfaces__interface(elements=copied_elements)
 
 
-_breaker47: None = None
+_breaker60: None = None
 class junos_conf_root__configuration__interfaces(yadata.MNode):
     interface: junos_conf_root__configuration__interfaces__interface
 
@@ -330392,7 +330795,7 @@ class junos_conf_root__configuration__interfaces(yadata.MNode):
         return junos_conf_root__configuration__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker48: None = None
+_breaker61: None = None
 class junos_conf_root__configuration(yadata.MNode):
     system: junos_conf_root__configuration__system
     routing_options: junos_conf_root__configuration__routing_options
@@ -330423,7 +330826,7 @@ class junos_conf_root__configuration(yadata.MNode):
         return junos_conf_root__configuration.from_gdata(self.to_gdata())
 
 
-_breaker49: None = None
+_breaker62: None = None
 class root(yadata.MNode):
     configuration: junos_conf_root__configuration
 
@@ -330470,7 +330873,7 @@ def _present(n: ?ygdata.Node) -> ?ygdata.Node:
             return n
     return None
 
-_breaker50: None = None
+_breaker63: None = None
 actor junos_conf_root__configuration__system_dst(cb: action(?junos_conf_root__configuration__system, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__system = None
@@ -330507,7 +330910,7 @@ class junos_conf_root__configuration__system_subs(SubscriptionNode):
         a = junos_conf_root__configuration__system_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker51: None = None
+_breaker64: None = None
 actor junos_conf_root__configuration__routing_options__autonomous_system_dst(cb: action(?junos_conf_root__configuration__routing_options__autonomous_system, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options__autonomous_system = None
@@ -330545,7 +330948,7 @@ class junos_conf_root__configuration__routing_options__autonomous_system_subs(Su
         a = junos_conf_root__configuration__routing_options__autonomous_system_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker52: None = None
+_breaker65: None = None
 actor junos_conf_root__configuration__routing_options__forwarding_table_dst(cb: action(?junos_conf_root__configuration__routing_options__forwarding_table, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options__forwarding_table = None
@@ -330583,7 +330986,7 @@ class junos_conf_root__configuration__routing_options__forwarding_table_subs(Sub
         a = junos_conf_root__configuration__routing_options__forwarding_table_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker53: None = None
+_breaker66: None = None
 actor junos_conf_root__configuration__routing_options_dst(cb: action(?junos_conf_root__configuration__routing_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options = None
@@ -330624,7 +331027,7 @@ class junos_conf_root__configuration__routing_options_subs(SubscriptionNode):
         a = junos_conf_root__configuration__routing_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker54: None = None
+_breaker67: None = None
 class junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     next_hop: SubscriptionNode
@@ -330638,7 +331041,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         direct: list[SubscriptionNode] = [self.name, self.next_hop]
         return direct
 
-_breaker55: None = None
+_breaker68: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_dst(cb: action(?(instance_name: str, route_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, route_name: str) = None
@@ -330689,7 +331092,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         direct: list[SubscriptionNode] = [self.name, self.next_hop]
         return direct
 
-_breaker56: None = None
+_breaker69: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options__static_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options__static, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -330731,7 +331134,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         a = junos_conf_root__configuration__routing_instances__instance__routing_options__static_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker57: None = None
+_breaker70: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -330772,21 +331175,519 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         a = junos_conf_root__configuration__routing_instances__instance__routing_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker58: None = None
-class junos_conf_root__configuration__routing_instances__instance_entry_subs(SubscriptionNode):
+_breaker71: None = None
+actor junos_conf_root__configuration__routing_instances__instance__protocols__evpn_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__protocols)
+                c5 = _at(c4, _ID_junos_conf_routing_instances__evpn)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c5)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__protocols__evpn.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__protocols__evpn_subs(SubscriptionNode):
+    encapsulation: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.encapsulation = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__encapsulation, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.encapsulation]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__protocols__evpn_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker72: None = None
+actor junos_conf_root__configuration__routing_instances__instance__protocols_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__protocols = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__protocols)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__protocols.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__protocols_subs(SubscriptionNode):
+    evpn: junos_conf_root__configuration__routing_instances__instance__protocols__evpn_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.evpn = junos_conf_root__configuration__routing_instances__instance__protocols__evpn_subs(SubscriptionPath(_ID_junos_conf_routing_instances__evpn, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.evpn]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__protocols_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker73: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vtep_source_interface, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vtep_source_interface = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vtep_source_interface)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vtep_source_interface.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_subs(SubscriptionNode):
+    interface_name: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.interface_name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__interface_name, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.interface_name]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vtep_source_interface, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker74: None = None
+class junos_conf_root__configuration__routing_instances__instance__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
-    routing_options: junos_conf_root__configuration__routing_instances__instance__routing_options_subs
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
-        self.routing_options = junos_conf_root__configuration__routing_instances__instance__routing_options_subs(SubscriptionPath(_ID_junos_conf_routing_instances__routing_options, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.routing_options]
+        direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker59: None = None
+_breaker75: None = None
+actor junos_conf_root__configuration__routing_instances__instance__interface_dst(cb: action(?(instance_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__interface_entry, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str, interface_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__interface_entry = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                e4 = _one(_at(e3, _ID_junos_conf_routing_instances__interface), 'interface')
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name), interface_name=e4.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(e4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__interface_entry.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__interface_subs(SubscriptionNode):
+    name: SubscriptionNode
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+
+    pure def entry(self, name: str) -> junos_conf_root__configuration__routing_instances__instance__interface_entry_subs:
+        predicates = [
+            ygdata.FNode(_ID_junos_conf_routing_instances__name, value_match=name),
+        ]
+        base_path = self._path!.parent
+        return junos_conf_root__configuration__routing_instances__instance__interface_entry_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, predicates=predicates, parent=base_path))
+
+    proc def dst(self, cb: action(?(instance_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__interface_entry, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this entry as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__interface_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name]
+        return direct
+
+_breaker76: None = None
+actor junos_conf_root__configuration__routing_instances__instance__route_distinguisher_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__route_distinguisher, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__route_distinguisher = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__route_distinguisher)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__route_distinguisher.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__route_distinguisher_subs(SubscriptionNode):
+    rd_type: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.rd_type = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__rd_type, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.rd_type]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__route_distinguisher, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__route_distinguisher_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker77: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vrf_target_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vrf_target, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vrf_target = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vrf_target)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vrf_target.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vrf_target_subs(SubscriptionNode):
+    community: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.community = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__community, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.community]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vrf_target, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vrf_target_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker78: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry_subs(SubscriptionNode):
+    name: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name]
+        return direct
+
+_breaker79: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_dst(cb: action(?(instance_name: str, vlan_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str, vlan_name: str, interface_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vlans)
+                e5 = _one(_at(c4, _ID_junos_conf_routing_instances__vlan), 'vlan')
+                e6 = _one(_at(e5, _ID_junos_conf_routing_instances__interface), 'interface')
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name), vlan_name=e5.get_str(_ID_junos_conf_routing_instances__name), interface_name=e6.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(e6)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_subs(SubscriptionNode):
+    name: SubscriptionNode
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+
+    pure def entry(self, name: str) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry_subs:
+        predicates = [
+            ygdata.FNode(_ID_junos_conf_routing_instances__name, value_match=name),
+        ]
+        base_path = self._path!.parent
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, predicates=predicates, parent=base_path))
+
+    proc def dst(self, cb: action(?(instance_name: str, vlan_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this entry as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name]
+        return direct
+
+_breaker80: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_dst(cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str, vlan_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vlans)
+                e5 = _one(_at(c4, _ID_junos_conf_routing_instances__vlan), 'vlan')
+                c6 = _at(e5, _ID_junos_conf_routing_instances__vxlan)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name), vlan_name=e5.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c6)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_subs(SubscriptionNode):
+    vni: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.vni = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__vni, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.vni]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker81: None = None
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry_subs(SubscriptionNode):
+    name: SubscriptionNode
+    vlan_id: SubscriptionNode
+    interface: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_subs
+    vxlan: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+        self.vlan_id = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__vlan_id, parent=path))
+        self.interface = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, parent=path))
+        self.vxlan = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vxlan, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name, self.vlan_id, self.interface, self.vxlan]
+        return direct
+
+_breaker82: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan_dst(cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str, vlan_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vlans)
+                e5 = _one(_at(c4, _ID_junos_conf_routing_instances__vlan), 'vlan')
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name), vlan_name=e5.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(e5)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_subs(SubscriptionNode):
+    name: SubscriptionNode
+    vlan_id: SubscriptionNode
+    interface: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_subs
+    vxlan: junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_subs
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+        self.vlan_id = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__vlan_id, parent=path))
+        self.interface = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, parent=path))
+        self.vxlan = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vxlan, parent=path))
+
+    pure def entry(self, name: str) -> junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry_subs:
+        predicates = [
+            ygdata.FNode(_ID_junos_conf_routing_instances__name, value_match=name),
+        ]
+        base_path = self._path!.parent
+        return junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vlan, predicates=predicates, parent=base_path))
+
+    proc def dst(self, cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this entry as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vlans__vlan_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name, self.vlan_id, self.interface, self.vxlan]
+        return direct
+
+_breaker83: None = None
+actor junos_conf_root__configuration__routing_instances__instance__vlans_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(instance_name: str) = None
+        inst: ?junos_conf_root__configuration__routing_instances__instance__vlans = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_routing_instances__routing_instances)
+                e3 = _one(_at(c2, _ID_junos_conf_routing_instances__instance), 'instance')
+                c4 = _at(e3, _ID_junos_conf_routing_instances__vlans)
+                keys = (instance_name=e3.get_str(_ID_junos_conf_routing_instances__name))
+                here = _present(c4)
+                if here is not None:
+                    inst = junos_conf_root__configuration__routing_instances__instance__vlans.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__routing_instances__instance__vlans_subs(SubscriptionNode):
+    vlan: junos_conf_root__configuration__routing_instances__instance__vlans__vlan_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.vlan = junos_conf_root__configuration__routing_instances__instance__vlans__vlan_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vlan, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.vlan]
+        return direct
+
+    proc def dst(self, cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__routing_instances__instance__vlans_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker84: None = None
+class junos_conf_root__configuration__routing_instances__instance_entry_subs(SubscriptionNode):
+    name: SubscriptionNode
+    instance_type: SubscriptionNode
+    routing_options: junos_conf_root__configuration__routing_instances__instance__routing_options_subs
+    protocols: junos_conf_root__configuration__routing_instances__instance__protocols_subs
+    vtep_source_interface: junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_subs
+    service_type: SubscriptionNode
+    interface: junos_conf_root__configuration__routing_instances__instance__interface_subs
+    route_distinguisher: junos_conf_root__configuration__routing_instances__instance__route_distinguisher_subs
+    vrf_target: junos_conf_root__configuration__routing_instances__instance__vrf_target_subs
+    vlans: junos_conf_root__configuration__routing_instances__instance__vlans_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+        self.instance_type = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__instance_type, parent=path))
+        self.routing_options = junos_conf_root__configuration__routing_instances__instance__routing_options_subs(SubscriptionPath(_ID_junos_conf_routing_instances__routing_options, parent=path))
+        self.protocols = junos_conf_root__configuration__routing_instances__instance__protocols_subs(SubscriptionPath(_ID_junos_conf_routing_instances__protocols, parent=path))
+        self.vtep_source_interface = junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vtep_source_interface, parent=path))
+        self.service_type = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__service_type, parent=path))
+        self.interface = junos_conf_root__configuration__routing_instances__instance__interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, parent=path))
+        self.route_distinguisher = junos_conf_root__configuration__routing_instances__instance__route_distinguisher_subs(SubscriptionPath(_ID_junos_conf_routing_instances__route_distinguisher, parent=path))
+        self.vrf_target = junos_conf_root__configuration__routing_instances__instance__vrf_target_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vrf_target, parent=path))
+        self.vlans = junos_conf_root__configuration__routing_instances__instance__vlans_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vlans, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name, self.instance_type, self.routing_options, self.protocols, self.vtep_source_interface, self.service_type, self.interface, self.route_distinguisher, self.vrf_target, self.vlans]
+        return direct
+
+_breaker85: None = None
 actor junos_conf_root__configuration__routing_instances__instance_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -330810,11 +331711,27 @@ actor junos_conf_root__configuration__routing_instances__instance_dst(cb: action
 
 class junos_conf_root__configuration__routing_instances__instance_subs(SubscriptionNode):
     name: SubscriptionNode
+    instance_type: SubscriptionNode
     routing_options: junos_conf_root__configuration__routing_instances__instance__routing_options_subs
+    protocols: junos_conf_root__configuration__routing_instances__instance__protocols_subs
+    vtep_source_interface: junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_subs
+    service_type: SubscriptionNode
+    interface: junos_conf_root__configuration__routing_instances__instance__interface_subs
+    route_distinguisher: junos_conf_root__configuration__routing_instances__instance__route_distinguisher_subs
+    vrf_target: junos_conf_root__configuration__routing_instances__instance__vrf_target_subs
+    vlans: junos_conf_root__configuration__routing_instances__instance__vlans_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__name, parent=path))
+        self.instance_type = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__instance_type, parent=path))
         self.routing_options = junos_conf_root__configuration__routing_instances__instance__routing_options_subs(SubscriptionPath(_ID_junos_conf_routing_instances__routing_options, parent=path))
+        self.protocols = junos_conf_root__configuration__routing_instances__instance__protocols_subs(SubscriptionPath(_ID_junos_conf_routing_instances__protocols, parent=path))
+        self.vtep_source_interface = junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vtep_source_interface, parent=path))
+        self.service_type = SubscriptionNode(SubscriptionPath(_ID_junos_conf_routing_instances__service_type, parent=path))
+        self.interface = junos_conf_root__configuration__routing_instances__instance__interface_subs(SubscriptionPath(_ID_junos_conf_routing_instances__interface, parent=path))
+        self.route_distinguisher = junos_conf_root__configuration__routing_instances__instance__route_distinguisher_subs(SubscriptionPath(_ID_junos_conf_routing_instances__route_distinguisher, parent=path))
+        self.vrf_target = junos_conf_root__configuration__routing_instances__instance__vrf_target_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vrf_target, parent=path))
+        self.vlans = junos_conf_root__configuration__routing_instances__instance__vlans_subs(SubscriptionPath(_ID_junos_conf_routing_instances__vlans, parent=path))
 
     pure def entry(self, name: str) -> junos_conf_root__configuration__routing_instances__instance_entry_subs:
         predicates = [
@@ -330831,10 +331748,10 @@ class junos_conf_root__configuration__routing_instances__instance_subs(Subscript
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.routing_options]
+        direct: list[SubscriptionNode] = [self.name, self.instance_type, self.routing_options, self.protocols, self.vtep_source_interface, self.service_type, self.interface, self.route_distinguisher, self.vrf_target, self.vlans]
         return direct
 
-_breaker60: None = None
+_breaker86: None = None
 actor junos_conf_root__configuration__routing_instances_dst(cb: action(?junos_conf_root__configuration__routing_instances, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_instances = None
@@ -330871,7 +331788,7 @@ class junos_conf_root__configuration__routing_instances_subs(SubscriptionNode):
         a = junos_conf_root__configuration__routing_instances_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker61: None = None
+_breaker87: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__multihop_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__multihop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -330915,7 +331832,7 @@ class junos_conf_root__configuration__protocols__bgp__group__multihop_subs(Subsc
         a = junos_conf_root__configuration__protocols__bgp__group__multihop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker62: None = None
+_breaker88: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -330957,7 +331874,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet__unica
         a = junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker63: None = None
+_breaker89: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__inet_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__inet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331000,7 +331917,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet_subs(S
         a = junos_conf_root__configuration__protocols__bgp__group__family__inet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker64: None = None
+_breaker90: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331042,7 +331959,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn__signa
         a = junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker65: None = None
+_breaker91: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__evpn_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__evpn, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331085,7 +332002,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn_subs(S
         a = junos_conf_root__configuration__protocols__bgp__group__family__evpn_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker66: None = None
+_breaker92: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331129,7 +332046,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family_subs(Subscri
         a = junos_conf_root__configuration__protocols__bgp__group__family_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker67: None = None
+_breaker93: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__multipath_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__multipath, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331171,7 +332088,7 @@ class junos_conf_root__configuration__protocols__bgp__group__multipath_subs(Subs
         a = junos_conf_root__configuration__protocols__bgp__group__multipath_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker68: None = None
+_breaker94: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
@@ -331187,7 +332104,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry_subs
         direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as]
         return direct
 
-_breaker69: None = None
+_breaker95: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__neighbor_dst(cb: action(?(group_name: str, neighbor_name: str), ?junos_conf_root__configuration__protocols__bgp__group__neighbor_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str, neighbor_name: str) = None
@@ -331239,7 +332156,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor_subs(Subsc
         direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as]
         return direct
 
-_breaker70: None = None
+_breaker96: None = None
 class junos_conf_root__configuration__protocols__bgp__group_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     type: SubscriptionNode
@@ -331269,7 +332186,7 @@ class junos_conf_root__configuration__protocols__bgp__group_entry_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.type, self.multihop, self.accept_remote_nexthop, self.local_address, self.import, self.family, self.export, self.multipath, self.neighbor]
         return direct
 
-_breaker71: None = None
+_breaker97: None = None
 actor junos_conf_root__configuration__protocols__bgp__group_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -331334,7 +332251,7 @@ class junos_conf_root__configuration__protocols__bgp__group_subs(SubscriptionNod
         direct: list[SubscriptionNode] = [self.name, self.type, self.multihop, self.accept_remote_nexthop, self.local_address, self.import, self.family, self.export, self.multipath, self.neighbor]
         return direct
 
-_breaker72: None = None
+_breaker98: None = None
 actor junos_conf_root__configuration__protocols__bgp_dst(cb: action(?junos_conf_root__configuration__protocols__bgp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols__bgp = None
@@ -331372,7 +332289,7 @@ class junos_conf_root__configuration__protocols__bgp_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols__bgp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker73: None = None
+_breaker99: None = None
 class junos_conf_root__configuration__protocols__lldp__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -331384,7 +332301,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_entry_subs(Subs
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker74: None = None
+_breaker100: None = None
 actor junos_conf_root__configuration__protocols__lldp__interface_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__protocols__lldp__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -331431,7 +332348,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_subs(Subscripti
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker75: None = None
+_breaker101: None = None
 actor junos_conf_root__configuration__protocols__lldp_dst(cb: action(?junos_conf_root__configuration__protocols__lldp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols__lldp = None
@@ -331471,7 +332388,7 @@ class junos_conf_root__configuration__protocols__lldp_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols__lldp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker76: None = None
+_breaker102: None = None
 actor junos_conf_root__configuration__protocols_dst(cb: action(?junos_conf_root__configuration__protocols, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols = None
@@ -331510,7 +332427,7 @@ class junos_conf_root__configuration__protocols_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker77: None = None
+_breaker103: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry_subs(SubscriptionNode):
     address: SubscriptionNode
     choice_ident: SubscriptionNode
@@ -331526,7 +332443,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         direct: list[SubscriptionNode] = [self.address, self.choice_ident, self.choice_value]
         return direct
 
-_breaker78: None = None
+_breaker104: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_dst(cb: action(?(policy_statement_name: str, term_name: str, route_filter_address: str, route_filter_choice_ident: str, route_filter_choice_value: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str, route_filter_address: str, route_filter_choice_ident: str, route_filter_choice_value: str) = None
@@ -331581,7 +332498,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         direct: list[SubscriptionNode] = [self.address, self.choice_ident, self.choice_value]
         return direct
 
-_breaker79: None = None
+_breaker105: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__from_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__from, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -331625,7 +332542,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         a = junos_conf_root__configuration__policy_options__policy_statement__term__from_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker80: None = None
+_breaker106: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -331668,7 +332585,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker81: None = None
+_breaker107: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -331711,7 +332628,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker82: None = None
+_breaker108: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -331759,7 +332676,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker83: None = None
+_breaker109: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     from: junos_conf_root__configuration__policy_options__policy_statement__term__from_subs
@@ -331775,7 +332692,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_ent
         direct: list[SubscriptionNode] = [self.name, self.from, self.then]
         return direct
 
-_breaker84: None = None
+_breaker110: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -331826,7 +332743,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_sub
         direct: list[SubscriptionNode] = [self.name, self.from, self.then]
         return direct
 
-_breaker85: None = None
+_breaker111: None = None
 class junos_conf_root__configuration__policy_options__policy_statement_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     term: junos_conf_root__configuration__policy_options__policy_statement__term_subs
@@ -331840,7 +332757,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_entry_sub
         direct: list[SubscriptionNode] = [self.name, self.term]
         return direct
 
-_breaker86: None = None
+_breaker112: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement_dst(cb: action(?(policy_statement_name: str), ?junos_conf_root__configuration__policy_options__policy_statement_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str) = None
@@ -331888,7 +332805,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_subs(Subs
         direct: list[SubscriptionNode] = [self.name, self.term]
         return direct
 
-_breaker87: None = None
+_breaker113: None = None
 actor junos_conf_root__configuration__policy_options_dst(cb: action(?junos_conf_root__configuration__policy_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__policy_options = None
@@ -331925,7 +332842,7 @@ class junos_conf_root__configuration__policy_options_subs(SubscriptionNode):
         a = junos_conf_root__configuration__policy_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker88: None = None
+_breaker114: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -331937,7 +332854,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker89: None = None
+_breaker115: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_dst(cb: action(?(interface_name: str, unit_name: str, address_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str, address_name: str) = None
@@ -331987,7 +332904,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker90: None = None
+_breaker116: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family__inet_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family__inet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -332030,7 +332947,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         a = junos_conf_root__configuration__interfaces__interface__unit__family__inet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker91: None = None
+_breaker117: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -332072,7 +332989,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family_subs(S
         a = junos_conf_root__configuration__interfaces__interface__unit__family_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker92: None = None
+_breaker118: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
@@ -332092,7 +333009,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry_subs(Sub
         direct: list[SubscriptionNode] = [self.name, self.description, self.encapsulation, self.vlan_id, self.family]
         return direct
 
-_breaker93: None = None
+_breaker119: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -332147,25 +333064,29 @@ class junos_conf_root__configuration__interfaces__interface__unit_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.description, self.encapsulation, self.vlan_id, self.family]
         return direct
 
-_breaker94: None = None
+_breaker120: None = None
 class junos_conf_root__configuration__interfaces__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
+    flexible_vlan_tagging: SubscriptionNode
     mtu: SubscriptionNode
+    encapsulation: SubscriptionNode
     unit: junos_conf_root__configuration__interfaces__interface__unit_subs
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__name, parent=path))
         self.description = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__description, parent=path))
+        self.flexible_vlan_tagging = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__flexible_vlan_tagging, parent=path))
         self.mtu = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__mtu, parent=path))
+        self.encapsulation = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__encapsulation, parent=path))
         self.unit = junos_conf_root__configuration__interfaces__interface__unit_subs(SubscriptionPath(_ID_junos_conf_interfaces__unit, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.description, self.mtu, self.unit]
+        direct: list[SubscriptionNode] = [self.name, self.description, self.flexible_vlan_tagging, self.mtu, self.encapsulation, self.unit]
         return direct
 
-_breaker95: None = None
+_breaker121: None = None
 actor junos_conf_root__configuration__interfaces__interface_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -332190,13 +333111,17 @@ actor junos_conf_root__configuration__interfaces__interface_dst(cb: action(?(int
 class junos_conf_root__configuration__interfaces__interface_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
+    flexible_vlan_tagging: SubscriptionNode
     mtu: SubscriptionNode
+    encapsulation: SubscriptionNode
     unit: junos_conf_root__configuration__interfaces__interface__unit_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__name, parent=path))
         self.description = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__description, parent=path))
+        self.flexible_vlan_tagging = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__flexible_vlan_tagging, parent=path))
         self.mtu = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__mtu, parent=path))
+        self.encapsulation = SubscriptionNode(SubscriptionPath(_ID_junos_conf_interfaces__encapsulation, parent=path))
         self.unit = junos_conf_root__configuration__interfaces__interface__unit_subs(SubscriptionPath(_ID_junos_conf_interfaces__unit, parent=path))
 
     pure def entry(self, name: str) -> junos_conf_root__configuration__interfaces__interface_entry_subs:
@@ -332214,10 +333139,10 @@ class junos_conf_root__configuration__interfaces__interface_subs(SubscriptionNod
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.description, self.mtu, self.unit]
+        direct: list[SubscriptionNode] = [self.name, self.description, self.flexible_vlan_tagging, self.mtu, self.encapsulation, self.unit]
         return direct
 
-_breaker96: None = None
+_breaker122: None = None
 actor junos_conf_root__configuration__interfaces_dst(cb: action(?junos_conf_root__configuration__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__interfaces = None
@@ -332254,7 +333179,7 @@ class junos_conf_root__configuration__interfaces_subs(SubscriptionNode):
         a = junos_conf_root__configuration__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker97: None = None
+_breaker123: None = None
 actor junos_conf_root__configuration_dst(cb: action(?junos_conf_root__configuration, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration = None
@@ -332300,7 +333225,7 @@ class junos_conf_root__configuration_subs(SubscriptionNode):
         a = junos_conf_root__configuration_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker98: None = None
+_breaker124: None = None
 class root_subs(SubscriptionNode):
     configuration: junos_conf_root__configuration_subs
 

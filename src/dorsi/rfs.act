@@ -647,6 +647,32 @@ class FabricBaseConfig(base.FabricBaseConfig):
             # Despite its name, per-packet balances the flows over the paths
             ecmp.then.load_balance.per_packet = True
 
+            if i.evpn:
+                exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
+                exp_evpn.from.family = "evpn"
+                if i.role != "leaf":
+                    # As on cRPD: a spine passes the EVPN routes of the
+                    # sessions of the links on with their next hop, the VTEP
+                    # of the leaf, and the loopback routes with its own
+                    group.family.inet.create_unicast()
+                    group.family.evpn.create_signaling()
+                    group.create_multihop(ttl=1, no_nexthop_change=True)
+                    group.accept_remote_nexthop = True
+                    exp.then.next_hop.self_ = True
+
+            if len(i.overlay_peer) > 0:
+                # EVPN only, between the loopbacks. On the sessions of the
+                # links a leaf would hide the routes, as their next hop is
+                # not on the link.
+                overlay = conf.protocols.bgp.group.create(_OVERLAY_GROUP, type="external", accept_remote_nexthop=True, local_address=i.ipv4_address)
+                overlay.create_multihop(no_nexthop_change=True)
+                overlay.family.evpn.create_signaling()
+                overlay.export = [_FABRIC_EXPORT_POLICY]
+                overlay.import = [_FABRIC_IMPORT_POLICY]
+                overlay.create_multipath(multiple_as=True)
+                for peer in i.overlay_peer:
+                    overlay.neighbor.create(peer.address, description=_overlay_description(peer.device), peer_as=str(peer.asn))
+
             return dev
 
         if _CRPD_MODULE in di.modules and _VJUNOS_MODULE not in di.modules:
@@ -1444,6 +1470,14 @@ class ServerPort(base.ServerPort):
             dev.configuration.protocols.lldp.interface.create(i.name)
             return dev
 
+        if _VJUNOS_MODULE in di.modules:
+            # As on cRPD
+            print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper vJunos-switch", err=True)
+            dev = vjunos244.root()
+            dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            dev.configuration.protocols.lldp.interface.create(i.name)
+            return dev
+
         if _NXOS_MODULE in di.modules:
             # The base configuration has the port as a layer 2 port; a port
             # of networks trunks their VLANs, the untagged one as its native
@@ -1642,6 +1676,34 @@ class MacVrf(base.MacVrf):
                     raise ValueError("mac-vrf {i.name}: Juniper cRPD cannot bridge untagged traffic on {itf.name} yet")
                 conf.interfaces.interface.create(itf.name).unit.create(str(tag), vlan_id=str(tag), encapsulation="vlan-bridge")
                 bd.interface.create("{itf.name}.{tag}")
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            if i.vlan is None:
+                raise ValueError("mac-vrf {i.name}: Juniper vJunos-switch needs the internal VLAN of the network")
+            if i.irb is not None:
+                raise ValueError("mac-vrf {i.name}: dorsi cannot route a network on Juniper vJunos-switch yet")
+            dev = vjunos244.root()
+            conf = dev.configuration
+            # A vlan-based MAC-VRF with the VLAN of the network, EX style
+            # (vlans, not bridge-domains), and its VTEP on the loopback
+            inst = conf.routing_instances.instance.create(i.name, instance_type="mac-vrf", service_type="vlan-based")
+            inst.protocols.create_evpn(encapsulation="vxlan")
+            inst.vtep_source_interface.interface_name = "{_VJUNOS_LOOPBACK}.0"
+            inst.route_distinguisher.rd_type = i.route_distinguisher
+            inst.vrf_target.community = i.route_target
+            vlan = inst.vlans.vlan.create(i.name, vlan_id=str(i.vlan))
+            vlan.vxlan.vni = i.vni
+            for itf in i.interface:
+                # A unit of the VLAN tag of the server, in the instance and
+                # in its VLAN
+                tag = itf.vlan
+                if tag is None:
+                    raise ValueError("mac-vrf {i.name}: dorsi cannot bridge untagged traffic on {itf.name} of Juniper vJunos-switch yet")
+                port = conf.interfaces.interface.create(itf.name, flexible_vlan_tagging=True, encapsulation="flexible-ethernet-services")
+                port.unit.create(str(tag), vlan_id=str(tag), encapsulation="vlan-bridge")
+                inst.interface.create("{itf.name}.{tag}")
+                vlan.interface.create("{itf.name}.{tag}")
             return dev
 
         if _NXOS_MODULE in di.modules:
