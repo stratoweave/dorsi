@@ -1,0 +1,149 @@
+"""Fixups of the NETCONF sessions of devices that StratoWeave cannot talk to as
+it is. They rewrite the requests and replies of the client, see
+dorsi.netconf_adapter. A fixup changes nothing on a device it is not for.
+"""
+import std.xml as xml
+import testing
+
+from stratoweave.netconf.fixups import FIXUPS
+from stratoweave.netconf.fixups.base import Fixup
+
+_NS_NC = "urn:ietf:params:xml:ns:netconf:base:1.0"
+_NS_NXOS = "http://cisco.com/ns/yang/cisco-nx-os-device"
+
+
+class NxosGetConfigFilter(Fixup):
+    """NX-OS refuses a <get-config> without a filter. Ask for all of its
+    configuration, the native /System."""
+
+    def __init__(self):
+        Fixup.__init__(self, "nxos-get-config-filter")
+
+    def activate(self, capabilities: list[str]) -> bool:
+        for cap in capabilities:
+            if _NS_NXOS in cap:
+                return True
+        return False
+
+    mut def on_request(self, op: xml.Node) -> xml.Node:
+        if op.tag != "get-config":
+            return op
+        for c in op.children:
+            if c.tag == "filter":
+                return op
+        system = xml.Node("System", [(None, _NS_NXOS)])
+        # Like the operation itself, in the namespace prefix of the session
+        filt = xml.Node("filter", [], op.prefix, [("type", "subtree")], [system])
+        return xml.Node(op.tag, op.nsdefs, op.prefix, op.attributes, op.children + [filt], op.text, op.tail)
+
+
+class JunosNamespaceOnce(Fixup):
+    """The client declares the NETCONF namespace on <rpc> and again on the
+    operation. With a prefix, Junos then leaves out the opening tag of the
+    warnings of a commit and its reply is not XML. Declare it on <rpc> only."""
+
+    def __init__(self):
+        Fixup.__init__(self, "junos-namespace-once")
+
+    def activate(self, capabilities: list[str]) -> bool:
+        return _is_junos(capabilities)
+
+    mut def on_request(self, op: xml.Node) -> xml.Node:
+        prefix = op.prefix
+        if prefix is None:
+            return op
+        nsdefs = [(p, uri) for p, uri in op.nsdefs if not (uri == _NS_NC and p is not None and p == prefix)]
+        return xml.Node(op.tag, nsdefs, op.prefix, op.attributes, op.children, op.text, op.tail)
+
+
+class JunosCommitWarnings(Fixup):
+    """Junos warns in the reply of a commit that succeeded (<ok/>), which RFC
+    6241 allows, and the client takes any rpc-error as a failure. Drop the
+    warnings of a reply that has <ok/> and no error."""
+
+    def __init__(self):
+        Fixup.__init__(self, "junos-commit-warnings")
+
+    def activate(self, capabilities: list[str]) -> bool:
+        return _is_junos(capabilities)
+
+    mut def on_response(self, rpc_reply: xml.Node) -> xml.Node:
+        ok = False
+        warnings = 0
+        for c in rpc_reply.children:
+            if c.tag == "ok":
+                ok = True
+            elif c.tag == "rpc-error":
+                if not _is_warning(c):
+                    return rpc_reply
+                warnings += 1
+        if not ok or warnings == 0:
+            return rpc_reply
+        rest = [c for c in rpc_reply.children if c.tag != "rpc-error"]
+        return xml.Node(rpc_reply.tag, rpc_reply.nsdefs, rpc_reply.prefix, rpc_reply.attributes, rest, rpc_reply.text, rpc_reply.tail)
+
+
+def _is_junos(capabilities: list[str]) -> bool:
+    for cap in capabilities:
+        if "xml.juniper.net" in cap or "yang.juniper.net" in cap:
+            return True
+    return False
+
+
+def _is_warning(err: xml.Node) -> bool:
+    for c in err.children:
+        if c.tag == "error-severity":
+            text = c.text
+            return text is not None and text.strip() == "warning"
+    return False
+
+
+# Messages from the server go through them from the last to the first
+DORSI_FIXUPS: list[proc() -> Fixup] = FIXUPS + [
+    NxosGetConfigFilter,
+    JunosNamespaceOnce,
+    JunosCommitWarnings,
+]
+
+
+_NXOS_CAPS = ["urn:ietf:params:netconf:base:1.1", _NS_NXOS + "?revision=2026-08-14&module=Cisco-NX-OS-device"]
+_JUNOS_CAPS = ["urn:ietf:params:netconf:base:1.0", "http://xml.juniper.net/netconf/junos/1.0"]
+
+
+def _test_fixups_activate_by_device():
+    srl = ["urn:ietf:params:netconf:base:1.1", "urn:nokia.com:srlinux:bfd:bfd?module=srl_nokia-bfd"]
+    testing.assertEqual(NxosGetConfigFilter().activate(_NXOS_CAPS), True)
+    testing.assertEqual(JunosNamespaceOnce().activate(_JUNOS_CAPS), True)
+    testing.assertEqual(JunosCommitWarnings().activate(_JUNOS_CAPS), True)
+    for caps in [srl, _JUNOS_CAPS]:
+        testing.assertEqual(NxosGetConfigFilter().activate(caps), False)
+    for caps in [srl, _NXOS_CAPS]:
+        testing.assertEqual(JunosNamespaceOnce().activate(caps), False)
+        testing.assertEqual(JunosCommitWarnings().activate(caps), False)
+
+
+def _test_nxos_get_config_filter():
+    fx = NxosGetConfigFilter()
+    out = xml.encode(fx.on_request(xml.decode("<get-config><source><running/></source></get-config>")))
+    testing.assertEqual(out, '<get-config><source><running/></source><filter type="subtree"><System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"/></filter></get-config>')
+    for text in ['<get-config><source><running/></source><filter type="subtree"/></get-config>', "<get/>", "<commit/>"]:
+        testing.assertEqual(xml.encode(fx.on_request(xml.decode(text))), text)
+
+
+def _test_junos_namespace_once():
+    fx = JunosNamespaceOnce()
+    op = xml.Node("commit", [("nc", _NS_NC), ("j", "urn:j")], "nc")
+    testing.assertEqual(xml.encode(fx.on_request(op)), '<nc:commit xmlns:j="urn:j"/>')
+    plain = xml.Node("commit", [(None, _NS_NC)])
+    testing.assertEqual(xml.encode(fx.on_request(plain)), '<commit xmlns="' + _NS_NC + '"/>')
+
+
+def _test_junos_commit_warnings():
+    fx = JunosCommitWarnings()
+    warn = "<rpc-error><error-severity>\nwarning\n</error-severity></rpc-error>"
+    err = "<rpc-error><error-severity>error</error-severity></rpc-error>"
+    def tags(text: str) -> list[str]:
+        return [c.tag for c in fx.on_response(xml.decode(text)).children]
+    testing.assertEqual(tags("<rpc-reply>" + warn + "<ok/></rpc-reply>"), ["ok"])
+    testing.assertEqual(tags("<rpc-reply>" + warn + "</rpc-reply>"), ["rpc-error"])
+    testing.assertEqual(tags("<rpc-reply>" + warn + err + "<ok/></rpc-reply>"), ["rpc-error", "rpc-error", "ok"])
