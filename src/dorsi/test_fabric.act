@@ -310,7 +310,20 @@ def three_stage_mixed_n9kv_routed():
 # can be before the device configuration exists. Wait for it to settle: until
 # the snapshot has not changed for two seconds. On a busy machine a device can
 # get its configuration in parts, with a pause between them while the mock
-# device connects, so a fixed or shorter wait can catch it half done.
+# device connects, so a fixed or shorter wait can catch it half done. A device
+# that has no configuration yet is never settled: every switch gets some.
+def _device_missing(snapshot: str) -> bool:
+    for section in snapshot.split("# device ")[1:]:
+        # root() with no node after it
+        if "\n# Container" not in section and "\n# List" not in section and "\n# P-container" not in section:
+            return True
+    return False
+
+
+def _test_device_missing():
+    testing.assertEqual(_device_missing("# device a\na = root()\n\n# Container: /x\n"), False)
+    testing.assertEqual(_device_missing("# device a\na = root()\n\n# Container: /x\n# device b\nb = root()\n"), True)
+
 proc def FabricTester(t: testing.AsyncT, input_config: gdata.Node):
     tr = swts.TestRig.build(sysspec.SYSSPEC, t.log_handler)
     FabricTesterActor(t, input_config, tr)
@@ -322,7 +335,7 @@ actor FabricTesterActor(t: testing.AsyncT, input_config: gdata.Node, tr: swts.Te
 
     def snapshot():
         current = tr.device_adata_snapshot()
-        if current == last:
+        if current == last and not _device_missing(current):
             unchanged += 1
             if unchanged >= 2:
                 t.success(current)

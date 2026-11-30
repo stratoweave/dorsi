@@ -352,6 +352,8 @@ class FabricBaseConfig(base.FabricBaseConfig):
                     phys.mtu = u64(1500)
                     phys.adminSt = "up"
                     phys.userCfgdFlags = ""
+                    # NX-OS has a spanning tree entry for every layer 2 port
+                    dev.System.stp_items.inst_items.if_items.If_list.create(port)
 
             # Management. Its address is in the IPv4 configuration dorsi
             # manages, so it has to be in the target or dorsi removes it. The
@@ -1339,6 +1341,10 @@ class ServerPort(base.ServerPort):
             phys = dev.System.intf_items.phys_items.PhysIf_list.create(i.name)
             phys.descr = if_description
             if len(i.trunk_vlan) > 0:
+                # NX-OS takes the port down and up when its VLANs change.
+                # Without an edge port, spanning tree then blocks every VLAN
+                # of it for 30 s.
+                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
                 phys.mode = "trunk"
                 phys.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
                 native = i.native_vlan
