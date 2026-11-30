@@ -151,9 +151,6 @@ group_element.import_policy = ['accept-all']
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.227'
 neighbor_element = bgp.neighbor.create('10.100.0.227', admin_state='enable', description='Link to spine1 [eth1/1]', peer_as=u64(4200100101), peer_group='fabric')
 
-# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.227']/failure-detection
-neighbor_element.failure_detection.enable_bfd = True
-
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.229'
 neighbor_element = bgp.neighbor.create('10.100.0.229', admin_state='enable', description='Link to spine2 [ethernet-1/1]', peer_as=u64(4200100101), peer_group='fabric')
 
@@ -279,9 +276,6 @@ statement_element.action_.policy_result = 'accept'
 # P-container: /bfd (srl_nokia-bfd)
 bfd = leaf1.create_bfd()
 
-# List /bfd/subinterface element: 'ethernet-1/49.0'
-subinterface_element_2 = bfd.subinterface.create('ethernet-1/49.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
-
 # List /bfd/subinterface element: 'ethernet-1/50.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/50.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
@@ -325,10 +319,10 @@ InterLeakP_list_element = DomAf_list_element.interleak_items.InterLeakP_list.cre
 DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.3'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.3', name='Link to spine1 [eth1/2]', asn='4200100101', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.3', name='Link to spine1 [eth1/2]', asn='4200100101', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.5'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.5', name='Link to spine2 [ethernet-1/2]', asn='4200100101', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.5', name='Link to spine2 [ethernet-1/2]', asn='4200100101', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
 Dom_list_element = leaf2.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
@@ -888,11 +882,6 @@ RuleV4_list_element = leaf2.System.rpm_items.pfxlistv4_items.RuleV4_list.create(
 # List /System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']/ent-items/Entry-list element: 5
 Entry_list_element_2 = RuleV4_list_element.ent_items.Entry_list.create(u64(5), pfx='10.0.0.0/16', criteria='inexact', fromPfxLen=u64(32), toPfxLen=u64(32), action_='permit')
 
-# Container: /System/bfd-items/inst-items/ka-items
-leaf2.System.bfd_items.inst_items.ka_items.minTxIntvl = u64(999)
-leaf2.System.bfd_items.inst_items.ka_items.minRxIntvl = u64(999)
-leaf2.System.bfd_items.inst_items.ka_items.detectMult = u64(3)
-
 # device leaf3
 # YANG module (prefix) and namespace:
 #   Cisco-NX-OS-device (top)  http://cisco.com/ns/yang/cisco-nx-os-device
@@ -933,10 +922,10 @@ InterLeakP_list_element = DomAf_list_element.interleak_items.InterLeakP_list.cre
 DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.131'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.131', name='Link to spine1 [eth1/3]', asn='4200100101', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.131', name='Link to spine1 [eth1/3]', asn='4200100101', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.133'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.133', name='Link to spine2 [ethernet-1/3]', asn='4200100101', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.133', name='Link to spine2 [ethernet-1/3]', asn='4200100101', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
 Dom_list_element = leaf3.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
@@ -1535,11 +1524,6 @@ RuleV4_list_element = leaf3.System.rpm_items.pfxlistv4_items.RuleV4_list.create(
 # List /System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']/ent-items/Entry-list element: 5
 Entry_list_element_2 = RuleV4_list_element.ent_items.Entry_list.create(u64(5), pfx='10.0.0.0/16', criteria='inexact', fromPfxLen=u64(32), toPfxLen=u64(32), action_='permit')
 
-# Container: /System/bfd-items/inst-items/ka-items
-leaf3.System.bfd_items.inst_items.ka_items.minTxIntvl = u64(999)
-leaf3.System.bfd_items.inst_items.ka_items.minRxIntvl = u64(999)
-leaf3.System.bfd_items.inst_items.ka_items.detectMult = u64(3)
-
 # device spine1
 # YANG module (prefix) and namespace:
 #   Cisco-NX-OS-device (top)  http://cisco.com/ns/yang/cisco-nx-os-device
@@ -1583,13 +1567,13 @@ InterLeakP_list_element = DomAf_list_element.interleak_items.InterLeakP_list.cre
 DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn', retainRttAll='enabled')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.0.226'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.0.226', name='Link to leaf1 [ethernet-1/49]', asn='4200000001', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.0.226', name='Link to leaf1 [ethernet-1/49]', asn='4200000001', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.130'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.130', name='Link to leaf3 [eth1/1]', asn='4200000003', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.130', name='Link to leaf3 [eth1/1]', asn='4200000003', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.2'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', name='Link to leaf2 [eth1/1]', asn='4200000002', ctrl='bfd', peerImp='fabric')
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', name='Link to leaf2 [eth1/1]', asn='4200000002', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
 Dom_list_element = spine1.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
@@ -2065,11 +2049,6 @@ RuleV4_list_element = spine1.System.rpm_items.pfxlistv4_items.RuleV4_list.create
 # List /System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']/ent-items/Entry-list element: 5
 Entry_list_element_2 = RuleV4_list_element.ent_items.Entry_list.create(u64(5), pfx='10.0.0.0/16', criteria='inexact', fromPfxLen=u64(32), toPfxLen=u64(32), action_='permit')
 
-# Container: /System/bfd-items/inst-items/ka-items
-spine1.System.bfd_items.inst_items.ka_items.minTxIntvl = u64(999)
-spine1.System.bfd_items.inst_items.ka_items.minRxIntvl = u64(999)
-spine1.System.bfd_items.inst_items.ka_items.detectMult = u64(3)
-
 # device spine2
 # YANG module (prefix) and namespace:
 #   srl_nokia-bfd (srl_nokia-bfd)                   urn:nokia.com:srlinux:bfd:bfd
@@ -2204,14 +2183,8 @@ neighbor_element.failure_detection.enable_bfd = True
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.132'
 neighbor_element = bgp.neighbor.create('10.100.1.132', admin_state='enable', description='Link to leaf3 [eth1/2]', peer_as=u64(4200000003), peer_group='fabric')
 
-# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.1.132']/failure-detection
-neighbor_element.failure_detection.enable_bfd = True
-
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.4'
 neighbor_element = bgp.neighbor.create('10.100.1.4', admin_state='enable', description='Link to leaf2 [eth1/2]', peer_as=u64(4200000002), peer_group='fabric')
-
-# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.1.4']/failure-detection
-neighbor_element.failure_detection.enable_bfd = True
 
 # List /network-instance (srl_nokia-network-instance) element: 'mgmt'
 network_instance_element = spine2.network_instance.create('mgmt', type=Identityref('ip-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst'), admin_state='enable', description='Management network instance')
@@ -2260,9 +2233,3 @@ bfd = spine2.create_bfd()
 
 # List /bfd/subinterface element: 'ethernet-1/1.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/1.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
-
-# List /bfd/subinterface element: 'ethernet-1/2.0'
-subinterface_element_2 = bfd.subinterface.create('ethernet-1/2.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
-
-# List /bfd/subinterface element: 'ethernet-1/3.0'
-subinterface_element_2 = bfd.subinterface.create('ethernet-1/3.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
