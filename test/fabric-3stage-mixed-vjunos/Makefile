@@ -43,11 +43,12 @@ check-overlay:
 
 # ip-fabric-routed.xml (CONFIG=ip-fabric-routed.xml) routes both networks in VRF
 # t1/main. server2 is in db only there: setup-routed takes its address in web
-# away, and gives server1 and server2 routes through the gateways.
+# away, makes server3 untagged in db, and gives server1 and server2 routes through the gateways.
 .PHONY: setup-routed
 setup-routed:
 	docker exec $(TESTENV)-server2 sh -c 'ip address flush dev eth1.30; ip route replace 10.10.10.0/24 via 10.20.20.1'
 	docker exec $(TESTENV)-server1 ip route replace 10.20.20.0/24 via 10.10.10.1
+	docker exec $(TESTENV)-server3 sh -c 'ip address flush dev eth1.40; ip address replace 10.20.20.13/24 dev eth1'
 
 .PHONY: check-routed
 check-routed:

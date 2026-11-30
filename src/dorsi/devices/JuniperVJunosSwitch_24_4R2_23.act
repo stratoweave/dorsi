@@ -42,6 +42,7 @@ _ID_junos_conf_interfaces__interfaces: ygdata.Id = ygdata.Id(NS_junos_conf_inter
 _ID_junos_conf_interfaces__mac: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'mac')
 _ID_junos_conf_interfaces__mtu: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'mtu')
 _ID_junos_conf_interfaces__name: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'name')
+_ID_junos_conf_interfaces__native_vlan_id: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'native-vlan-id')
 _ID_junos_conf_interfaces__unit: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'unit')
 _ID_junos_conf_interfaces__vlan_id: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'vlan-id')
 _ID_junos_conf_policy_options__accept: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'accept')
@@ -1691,14 +1692,16 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     name: str
     description: ?str
     flexible_vlan_tagging: ?bool
+    native_vlan_id: ?atom
     mtu: ?atom
     encapsulation: ?str
     unit: junos_conf_root__configuration__interfaces__interface__unit
 
-    mut def __init__(self, name: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, mtu: ?atom=None, encapsulation: ?str=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
+    mut def __init__(self, name: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, native_vlan_id: ?atom=None, mtu: ?atom=None, encapsulation: ?str=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         self.name = name
         self.description = description
         self.flexible_vlan_tagging = flexible_vlan_tagging
+        self.native_vlan_id = native_vlan_id
         self.mtu = mtu
         self.encapsulation = encapsulation
         self.unit = junos_conf_root__configuration__interfaces__interface__unit(elements=unit)
@@ -1708,7 +1711,7 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__interfaces__interface_entry:
-        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), flexible_vlan_tagging=n.get_opt_empty(_ID_junos_conf_interfaces__flexible_vlan_tagging), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), encapsulation=n.get_opt_str(_ID_junos_conf_interfaces__encapsulation), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
+        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), flexible_vlan_tagging=n.get_opt_empty(_ID_junos_conf_interfaces__flexible_vlan_tagging), native_vlan_id=n.get_opt_atom(_ID_junos_conf_interfaces__native_vlan_id), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), encapsulation=n.get_opt_str(_ID_junos_conf_interfaces__encapsulation), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
 
     mut def copy(self) -> junos_conf_root__configuration__interfaces__interface_entry:
         """Create a deep copy of this adata object"""
@@ -1719,20 +1722,22 @@ class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[st
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, mtu: ?atom=None, encapsulation: ?str=None) -> junos_conf_root__configuration__interfaces__interface_entry:
+    mut def create(self, key: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, native_vlan_id: ?atom=None, mtu: ?atom=None, encapsulation: ?str=None) -> junos_conf_root__configuration__interfaces__interface_entry:
         e = self.get(key)
         if e is not None:
             if description is not None:
                 e.description = description
             if flexible_vlan_tagging is not None:
                 e.flexible_vlan_tagging = flexible_vlan_tagging
+            if native_vlan_id is not None:
+                e.native_vlan_id = native_vlan_id
             if mtu is not None:
                 e.mtu = mtu
             if encapsulation is not None:
                 e.encapsulation = encapsulation
             return e
         name = key
-        res = junos_conf_root__configuration__interfaces__interface_entry(name=name, description=description, flexible_vlan_tagging=flexible_vlan_tagging, mtu=mtu, encapsulation=encapsulation)
+        res = junos_conf_root__configuration__interfaces__interface_entry(name=name, description=description, flexible_vlan_tagging=flexible_vlan_tagging, native_vlan_id=native_vlan_id, mtu=mtu, encapsulation=encapsulation)
         self._append(res)
         return res
 

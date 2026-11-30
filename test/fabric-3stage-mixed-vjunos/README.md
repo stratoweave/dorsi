@@ -41,5 +41,24 @@ Verified 2026-11-30:
   Taking the link of the server down in the lab does not show: the port of the
   VM stays up.
 
-Not in dorsi yet: untagged servers, routed networks and server LAGs (validation
-refuses them).
+## Routed networks and untagged servers
+
+`ip-fabric-routed.xml` (`make setup-routed`, `make check-routed`) routes web and
+db in VRF t1/main with symmetric IRB: the anycast gateway of a network on
+`irb.<internal VLAN>`, hosts by MAC/IP routes (type 2), subnets by IP prefix
+routes (type 5), both over the layer 3 VNI. server2 is tagged 40 in db, server3
+untagged, in the internal VLAN of db as the native VLAN of its port.
+
+Verified 2026-11-30:
+- `make check-routed` passes on the first deploy (with server3 still tagged), and
+  2 x 300 pings lose none. One commit per switch. Restarting dorsi loses no ping.
+- Over each spine alone. Pausing a vJunos spine is a poor test: it loses 70 to 87 s
+  until the BGP hold time runs out (no BFD), and 50 to 70 s more about a minute
+  after it resumes, when Junos restarts its FPC with BGP up.
+- From routed to bridged nothing of the routing is left; and back.
+- Untagged: 300 pings lose none, web stays tagged on the same port, and going
+  back to tagged leaves no native VLAN.
+- The state of VRFs and networks is up/up.
+- Right after a change the first `check-routed` can lose a reply; run it again.
+
+Not in dorsi yet: server LAGs (validation refuses them), and BFD.

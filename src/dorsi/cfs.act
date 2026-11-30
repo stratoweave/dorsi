@@ -140,7 +140,7 @@ _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
 _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
-# Junos: no untagged server or server LAG yet, and EVPN
+# Junos: no server LAG yet, and EVPN
 # sessions of its own between the loopbacks
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
 # Device types that run BFD on the eBGP sessions of the fabric links
@@ -640,11 +640,11 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                 if sw is not None and sw.type in _JUNOS_TYPES:
                     # Junos bridges a server port as a unit of its VLAN tag. On
                     # cRPD an untagged port and a LAG did not come up in the
-                    # lab; on vJunos-switch they are not tried yet.
+                    # lab; on vJunos-switch a LAG is not tried yet.
                     if server_uses_lag(server, leaf_ports[leaf]):
                         errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({sw.type}) yet")
                     for att in server.attachment:
-                        if att.vlan is None:
+                        if att.vlan is None and sw.type == _CRPD:
                             errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({sw.type}) yet, set a vlan")
         if len(server.attachment) > 0 and server.connectivity.profile == "dual-homed":
             es = server_es_name(server.name)
