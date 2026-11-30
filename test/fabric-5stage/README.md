@@ -70,9 +70,19 @@ reply. The pod 2 leg (leaf3), pinged from server3 on leaf3 itself, lost 0 to
 has to reach server2 through the other pod. This is the parked SR Linux
 ESI-LAG loss, larger across pods.
 
-A hung super-spine (`docker pause` of superspine1 for 120 s, 2026-11-25)
-black-holed the overlay flow server1 → server3, which hashed onto its plane,
-for 57 s; an underlay flow leaf1 → leaf4 on the other plane lost nothing.
-The fabric sessions only notice a hung peer when the BGP hold time (SR Linux
-default 90 s) runs out: dorsi configures no BFD. Nothing was lost when it
-came back.
+A hung switch (`docker pause`) keeps its links up, so only BFD or the BGP hold
+time (SR Linux default 90 s) tells its peers. dorsi runs BFD, 1 s x 3 (the
+shortest the virtual SR Linux takes), on links with SR Linux at both ends.
+The longest outage of any of six overlay and eight underlay flows, 5 pings per
+second, a reply later than 1 s counted as lost (2026-11-30, one run each):
+
+| Paused switch | BFD | BFD turned off by hand |
+|---|---|---|
+| superspine1 | 4.2 s | 63.8 s |
+| superspine2 | 2.8 s | 76.0 s |
+| spine1 | 3.0 s | not measured |
+| spine3 | 4.8 s | not measured |
+
+In a quiet lab no BFD session went down in 6 minutes. A link removed from and
+added back to dorsi takes its BFD with it. Its BGP session was not yet up
+25 s after the link was added back; it came up later.
