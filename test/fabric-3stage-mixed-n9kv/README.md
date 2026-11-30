@@ -9,16 +9,25 @@ check-routed`).
 
 Nexus 9300v is a VM: it needs an x86_64 host with KVM and the vrnetlab image
 `vrnetlab/cisco_n9kv:9300-10.6.4.M`, built from `nexus9300v64.10.6.4.M.qcow2`.
-It boots in about 15 minutes. `CLAB_MGMT_PASSTHROUGH` gives mgmt0 the
+It boots in about 6 to 15 minutes. `CLAB_MGMT_PASSTHROUGH` gives mgmt0 the
 container's address (172.31.42.x/24), the `management-address` of the switch
 in `ip-fabric.xml`: dorsi connects there and keeps it on mgmt0.
 
 ## Status
 
 dorsi configures NX-OS through its native model (`Cisco-NX-OS-device`). It
-needs StratoWeave to send `<get-config>` with a filter, which NX-OS requires:
-so far only a local StratoWeave patch does (issue 7 of the StratoWeave
-issues doc).
+connects through its own NETCONF adapter, a copy of StratoWeave's
+(`src/dorsi/netconf_adapter.act`), because NX-OS requires a filter in
+`<get-config>` (issue 7 of the StratoWeave issues doc). The fixups are in
+`src/dorsi/netconf_fixups.act`. No change to StratoWeave is needed.
+
+Verified 2026-11-30 with that adapter: the first deploy of
+`ip-fabric-routed.xml` passes `make check-routed`, 300 pings on the routed
+path lose none, and dorsi makes no change while nothing changes. Removing
+and restoring a fabric link, twice, is clean. Restarting dorsi sends one edit
+that sets no new values and loses no ping. A change of the networks of a server
+port costs all networks of the port about 2 s (30 s before the port was a
+spanning tree edge trunk): NX-OS takes the port down and up.
 
 Verified 2026-11-26 on the x86 lab host: dorsi configures all three NX-OS
 switches in one commit and makes no change after it. All eBGP sessions

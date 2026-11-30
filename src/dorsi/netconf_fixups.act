@@ -20,10 +20,7 @@ class NxosGetConfigFilter(Fixup):
         Fixup.__init__(self, "nxos-get-config-filter")
 
     def activate(self, capabilities: list[str]) -> bool:
-        for cap in capabilities:
-            if _NS_NXOS in cap:
-                return True
-        return False
+        return _is_nxos(capabilities)
 
     mut def on_request(self, op: xml.Node) -> xml.Node:
         if op.tag != "get-config":
@@ -35,6 +32,49 @@ class NxosGetConfigFilter(Fixup):
         # Like the operation itself, in the namespace prefix of the session
         filt = xml.Node("filter", [], op.prefix, [("type", "subtree")], [system])
         return xml.Node(op.tag, op.nsdefs, op.prefix, op.attributes, op.children + [filt], op.text, op.tail)
+
+
+class NxosKeepStpEntries(Fixup):
+    """NX-OS makes and drops the spanning tree entry of a port as the port
+    becomes a layer 2 or a routed one. It refuses to delete an entry, and to
+    make one for a routed port. The configuration has the entries of the layer 2
+    ports only, so leave out of an <edit-config> the deletion of the others."""
+
+    def __init__(self):
+        Fixup.__init__(self, "nxos-keep-stp-entries")
+
+    def activate(self, capabilities: list[str]) -> bool:
+        return _is_nxos(capabilities)
+
+    mut def on_request(self, op: xml.Node) -> xml.Node:
+        if op.tag != "edit-config":
+            return op
+        return _without_stp_deletes(op, False)
+
+
+def _without_stp_deletes(node: xml.Node, in_stp: bool) -> xml.Node:
+    children: list[xml.Node] = []
+    changed = False
+    for c in node.children:
+        stp = in_stp or c.tag == "stp-items"
+        if not stp and c.tag not in {"config", "System"}:
+            children.append(c)
+            continue
+        if stp and c.tag == "If-list" and _is_delete(c):
+            changed = True
+            continue
+        children.append(_without_stp_deletes(c, stp))
+        changed = True
+    if not changed:
+        return node
+    return xml.Node(node.tag, node.nsdefs, node.prefix, node.attributes, children, node.text, node.tail)
+
+
+def _is_delete(node: xml.Node) -> bool:
+    for name, value in node.attributes:
+        if name.split(":")[-1] == "operation" and value in {"remove", "delete"}:
+            return True
+    return False
 
 
 class JunosNamespaceOnce(Fixup):
@@ -83,6 +123,13 @@ class JunosCommitWarnings(Fixup):
         return xml.Node(rpc_reply.tag, rpc_reply.nsdefs, rpc_reply.prefix, rpc_reply.attributes, rest, rpc_reply.text, rpc_reply.tail)
 
 
+def _is_nxos(capabilities: list[str]) -> bool:
+    for cap in capabilities:
+        if _NS_NXOS in cap:
+            return True
+    return False
+
+
 def _is_junos(capabilities: list[str]) -> bool:
     for cap in capabilities:
         if "xml.juniper.net" in cap or "yang.juniper.net" in cap:
@@ -101,6 +148,7 @@ def _is_warning(err: xml.Node) -> bool:
 # Messages from the server go through them from the last to the first
 DORSI_FIXUPS: list[proc() -> Fixup] = FIXUPS + [
     NxosGetConfigFilter,
+    NxosKeepStpEntries,
     JunosNamespaceOnce,
     JunosCommitWarnings,
 ]
@@ -147,3 +195,15 @@ def _test_junos_commit_warnings():
     testing.assertEqual(tags("<rpc-reply>" + warn + "<ok/></rpc-reply>"), ["ok"])
     testing.assertEqual(tags("<rpc-reply>" + warn + "</rpc-reply>"), ["rpc-error"])
     testing.assertEqual(tags("<rpc-reply>" + warn + err + "<ok/></rpc-reply>"), ["rpc-error", "rpc-error", "ok"])
+
+
+def _test_nxos_keep_stp_entries():
+    fx = NxosKeepStpEntries()
+    def edit(stp: str) -> str:
+        return '<edit-config xmlns:xc="urn:x"><target><running/></target><config><System><intf-items><If-list xc:operation="remove"><id>vlan9</id></If-list></intf-items><stp-items><inst-items><if-items>' + stp + '</if-items></inst-items></stp-items></System></config></edit-config>'
+    keep = '<If-list><id>eth1/3</id><mode>trunk</mode></If-list>'
+    unset = '<If-list><id>eth1/4</id><mode xc:operation="remove"/></If-list>'
+    gone = '<If-list xc:operation="remove"><id>eth1/1</id></If-list>'
+    out = xml.encode(fx.on_request(xml.decode(edit(keep + unset + gone))))
+    testing.assertEqual(out, xml.encode(xml.decode(edit(keep + unset))))
+    testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
