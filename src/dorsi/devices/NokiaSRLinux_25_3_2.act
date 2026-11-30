@@ -399,6 +399,7 @@ NS_openconfig_metadata: str = 'http://openconfig.net/yang/openconfig-metadata'
 NS_ietf_yang_metadata: str = 'urn:ietf:params:xml:ns:yang:ietf-yang-metadata'
 NS_ietf_yang_types: str = 'urn:ietf:params:xml:ns:yang:ietf-yang-types'
 NS_srl_nokia_interfaces_nbr: str = 'urn:nokia.com:srlinux:arp-nd:interfaces-nbr'
+NS_srl_nokia_bfd: str = 'urn:nokia.com:srlinux:bfd:bfd'
 NS_srl_nokia_bgp: str = 'urn:nokia.com:srlinux:bgp:bgp'
 NS_srl_nokia_bgp_vpn: str = 'urn:nokia.com:srlinux:bgp:bgp-vpn'
 NS_srl_nokia_rib_bgp: str = 'urn:nokia.com:srlinux:bgp:rib-bgp'
@@ -456,6 +457,13 @@ NS_srl_nokia_traffic_engineering: str = 'urn:nokia.com:srlinux:te:traffic-engine
 NS_srl_nokia_tunnel: str = 'urn:nokia.com:srlinux:vxlan:tunnel'
 NS_srl_nokia_tunnel_interfaces: str = 'urn:nokia.com:srlinux:vxlan:tunnel-interfaces'
 
+_ID_srl_nokia_bfd__admin_state: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'admin-state')
+_ID_srl_nokia_bfd__bfd: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'bfd')
+_ID_srl_nokia_bfd__desired_minimum_transmit_interval: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'desired-minimum-transmit-interval')
+_ID_srl_nokia_bfd__detection_multiplier: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'detection-multiplier')
+_ID_srl_nokia_bfd__id: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'id')
+_ID_srl_nokia_bfd__required_minimum_receive: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'required-minimum-receive')
+_ID_srl_nokia_bfd__subinterface: ygdata.Id = ygdata.Id(NS_srl_nokia_bfd, 'subinterface')
 _ID_srl_nokia_bgp__admin_state: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'admin-state')
 _ID_srl_nokia_bgp__afi_safi: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'afi-safi')
 _ID_srl_nokia_bgp__afi_safi_name: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'afi-safi-name')
@@ -466,8 +474,10 @@ _ID_srl_nokia_bgp__bgp: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'bgp')
 _ID_srl_nokia_bgp__connect_retry: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'connect-retry')
 _ID_srl_nokia_bgp__description: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'description')
 _ID_srl_nokia_bgp__ebgp: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'ebgp')
+_ID_srl_nokia_bgp__enable_bfd: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'enable-bfd')
 _ID_srl_nokia_bgp__evpn: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'evpn')
 _ID_srl_nokia_bgp__export_policy: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'export-policy')
+_ID_srl_nokia_bgp__failure_detection: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'failure-detection')
 _ID_srl_nokia_bgp__group: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'group')
 _ID_srl_nokia_bgp__group_name: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'group-name')
 _ID_srl_nokia_bgp__hold_time: ygdata.Id = ygdata.Id(NS_srl_nokia_bgp, 'hold-time')
@@ -2359,6 +2369,27 @@ class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__au
 
 
 _breaker65: None = None
+class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection(yadata.MNode):
+    enable_bfd: ?bool
+
+    mut def __init__(self, enable_bfd: ?bool=None) -> None:
+        self.enable_bfd = enable_bfd
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['srl_nokia-network-instance:network-instance', 'protocols', 'srl_nokia-bgp:bgp', 'neighbor', 'failure-detection'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection:
+        if n is not None:
+            return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection(enable_bfd=n.get_opt_bool(_ID_srl_nokia_bgp__enable_bfd))
+        return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection()
+
+    mut def copy(self) -> srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection:
+        """Create a deep copy of this adata object"""
+        return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection.from_gdata(self.to_gdata())
+
+
+_breaker66: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers(yadata.MNode):
     connect_retry: ?u64
     hold_time: ?u64
@@ -2383,7 +2414,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__ti
         return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers.from_gdata(self.to_gdata())
 
 
-_breaker66: None = None
+_breaker67: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry(yadata.MNode):
     peer_address: str
     admin_state: ?str
@@ -2391,15 +2422,17 @@ class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_ent
     peer_as: ?u64
     peer_group: ?str
     authentication: srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication
+    failure_detection: srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection
     timers: srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers
 
-    mut def __init__(self, peer_address: str, admin_state: ?str=None, description: ?str=None, peer_as: ?u64=None, peer_group: ?str=None, authentication: ?srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication=None, timers: ?srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers=None) -> None:
+    mut def __init__(self, peer_address: str, admin_state: ?str=None, description: ?str=None, peer_as: ?u64=None, peer_group: ?str=None, authentication: ?srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication=None, failure_detection: ?srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection=None, timers: ?srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers=None) -> None:
         self.peer_address = peer_address
         self.admin_state = admin_state
         self.description = description
         self.peer_as = peer_as
         self.peer_group = peer_group
         self.authentication = authentication if authentication is not None else srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication()
+        self.failure_detection = failure_detection if failure_detection is not None else srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection()
         self.timers = timers if timers is not None else srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
@@ -2407,13 +2440,13 @@ class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_ent
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry:
-        return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry(peer_address=n.get_str(_ID_srl_nokia_bgp__peer_address), admin_state=n.get_opt_str(_ID_srl_nokia_bgp__admin_state), description=n.get_opt_str(_ID_srl_nokia_bgp__description), peer_as=n.get_opt_u64(_ID_srl_nokia_bgp__peer_as), peer_group=n.get_opt_str(_ID_srl_nokia_bgp__peer_group), authentication=srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bgp__authentication)), timers=srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bgp__timers)))
+        return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry(peer_address=n.get_str(_ID_srl_nokia_bgp__peer_address), admin_state=n.get_opt_str(_ID_srl_nokia_bgp__admin_state), description=n.get_opt_str(_ID_srl_nokia_bgp__description), peer_as=n.get_opt_u64(_ID_srl_nokia_bgp__peer_as), peer_group=n.get_opt_str(_ID_srl_nokia_bgp__peer_group), authentication=srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__authentication.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bgp__authentication)), failure_detection=srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__failure_detection.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bgp__failure_detection)), timers=srl_nokia_network_instance__network_instance__protocols__bgp__neighbor__timers.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bgp__timers)))
 
     mut def copy(self) -> srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry:
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker67: None = None
+_breaker68: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor(yadata.MKeyedList[str, srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance__protocols__bgp__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.peer_address, elements)
@@ -2452,7 +2485,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp__neighbor(yad
         return srl_nokia_network_instance__network_instance__protocols__bgp__neighbor(elements=copied_elements)
 
 
-_breaker68: None = None
+_breaker69: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp(yadata.MNode):
     autonomous_system: ?u64
     router_id: ?str
@@ -2484,7 +2517,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp(yadata.MNode)
         raise Exception('Unreachable in srl_nokia_network_instance__network_instance__protocols__bgp.copy()')
 
 
-_breaker69: None = None
+_breaker70: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance__route_distinguisher(yadata.MNode):
     rd: ?str
 
@@ -2505,7 +2538,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_inst
         return srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance__route_distinguisher.from_gdata(self.to_gdata())
 
 
-_breaker70: None = None
+_breaker71: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance__route_target(yadata.MNode):
     export_rt: ?str
     import_rt: ?str
@@ -2528,7 +2561,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_inst
         return srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance__route_target.from_gdata(self.to_gdata())
 
 
-_breaker71: None = None
+_breaker72: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance_entry(yadata.MNode):
     id: u64
     route_distinguisher: srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance__route_distinguisher
@@ -2550,7 +2583,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_inst
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance_entry.from_gdata(self.to_gdata())
 
-_breaker72: None = None
+_breaker73: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance(yadata.MKeyedList[u64, srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.id, elements)
@@ -2581,7 +2614,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_inst
         return srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance(elements=copied_elements)
 
 
-_breaker73: None = None
+_breaker74: None = None
 class srl_nokia_network_instance__network_instance__protocols__bgp_vpn(yadata.MNode):
     bgp_instance: srl_nokia_network_instance__network_instance__protocols__bgp_vpn__bgp_instance
 
@@ -2605,7 +2638,7 @@ class srl_nokia_network_instance__network_instance__protocols__bgp_vpn(yadata.MN
         raise Exception('Unreachable in srl_nokia_network_instance__network_instance__protocols__bgp_vpn.copy()')
 
 
-_breaker74: None = None
+_breaker75: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance__ipv4_unicast(yadata.MNode):
     admin_state: ?str
 
@@ -2626,7 +2659,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance__i
         return srl_nokia_network_instance__network_instance__protocols__isis__instance__ipv4_unicast.from_gdata(self.to_gdata())
 
 
-_breaker75: None = None
+_breaker76: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level_entry(yadata.MNode):
     level_number: u64
     metric: ?u64
@@ -2646,7 +2679,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance__i
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level_entry.from_gdata(self.to_gdata())
 
-_breaker76: None = None
+_breaker77: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level(yadata.MKeyedList[u64, srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.level_number, elements)
@@ -2679,7 +2712,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance__i
         return srl_nokia_network_instance__network_instance__protocols__isis__instance__interface__level(elements=copied_elements)
 
 
-_breaker77: None = None
+_breaker78: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance__interface_entry(yadata.MNode):
     interface_name: str
     admin_state: ?str
@@ -2705,7 +2738,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance__i
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance__protocols__isis__instance__interface_entry.from_gdata(self.to_gdata())
 
-_breaker78: None = None
+_breaker79: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance__interface(yadata.MKeyedList[str, srl_nokia_network_instance__network_instance__protocols__isis__instance__interface_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance__protocols__isis__instance__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.interface_name, elements)
@@ -2742,7 +2775,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance__i
         return srl_nokia_network_instance__network_instance__protocols__isis__instance__interface(elements=copied_elements)
 
 
-_breaker79: None = None
+_breaker80: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance_entry(yadata.MNode):
     name: str
     admin_state: ?str
@@ -2770,7 +2803,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance_en
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance__protocols__isis__instance_entry.from_gdata(self.to_gdata())
 
-_breaker80: None = None
+_breaker81: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis__instance(yadata.MKeyedList[str, srl_nokia_network_instance__network_instance__protocols__isis__instance_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance__protocols__isis__instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -2805,7 +2838,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis__instance(ya
         return srl_nokia_network_instance__network_instance__protocols__isis__instance(elements=copied_elements)
 
 
-_breaker81: None = None
+_breaker82: None = None
 class srl_nokia_network_instance__network_instance__protocols__isis(yadata.MNode):
     instance: srl_nokia_network_instance__network_instance__protocols__isis__instance
 
@@ -2829,7 +2862,7 @@ class srl_nokia_network_instance__network_instance__protocols__isis(yadata.MNode
         raise Exception('Unreachable in srl_nokia_network_instance__network_instance__protocols__isis.copy()')
 
 
-_breaker82: None = None
+_breaker83: None = None
 class srl_nokia_network_instance__network_instance__protocols(yadata.MNode):
     bgp_evpn: ?srl_nokia_network_instance__network_instance__protocols__bgp_evpn
     bgp: ?srl_nokia_network_instance__network_instance__protocols__bgp
@@ -2892,7 +2925,7 @@ class srl_nokia_network_instance__network_instance__protocols(yadata.MNode):
         return srl_nokia_network_instance__network_instance__protocols.from_gdata(self.to_gdata())
 
 
-_breaker83: None = None
+_breaker84: None = None
 class srl_nokia_network_instance__network_instance_entry(yadata.MNode):
     name: str
     type: ?Identityref
@@ -2922,7 +2955,7 @@ class srl_nokia_network_instance__network_instance_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return srl_nokia_network_instance__network_instance_entry.from_gdata(self.to_gdata())
 
-_breaker84: None = None
+_breaker85: None = None
 class srl_nokia_network_instance__network_instance(yadata.MKeyedList[str, srl_nokia_network_instance__network_instance_entry]):
     mut def __init__(self, elements: list[srl_nokia_network_instance__network_instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -2959,7 +2992,7 @@ class srl_nokia_network_instance__network_instance(yadata.MKeyedList[str, srl_no
         return srl_nokia_network_instance__network_instance(elements=copied_elements)
 
 
-_breaker85: None = None
+_breaker86: None = None
 class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface__ingress(yadata.MNode):
     vni: ?u64
 
@@ -2980,7 +3013,7 @@ class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface__ingress(ya
         return srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface__ingress.from_gdata(self.to_gdata())
 
 
-_breaker86: None = None
+_breaker87: None = None
 class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface_entry(yadata.MNode):
     index: u64
     type: ?Identityref
@@ -3002,7 +3035,7 @@ class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface_entry(yadat
         """Create a deep copy of this adata object"""
         return srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface_entry.from_gdata(self.to_gdata())
 
-_breaker87: None = None
+_breaker88: None = None
 class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface(yadata.MKeyedList[u64, srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface_entry]):
     mut def __init__(self, elements: list[srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.index, elements)
@@ -3035,7 +3068,7 @@ class srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface(yadata.MKey
         return srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface(elements=copied_elements)
 
 
-_breaker88: None = None
+_breaker89: None = None
 class srl_nokia_tunnel_interfaces__tunnel_interface_entry(yadata.MNode):
     name: str
     vxlan_interface: srl_nokia_tunnel_interfaces__tunnel_interface__vxlan_interface
@@ -3055,7 +3088,7 @@ class srl_nokia_tunnel_interfaces__tunnel_interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return srl_nokia_tunnel_interfaces__tunnel_interface_entry.from_gdata(self.to_gdata())
 
-_breaker89: None = None
+_breaker90: None = None
 class srl_nokia_tunnel_interfaces__tunnel_interface(yadata.MKeyedList[str, srl_nokia_tunnel_interfaces__tunnel_interface_entry]):
     mut def __init__(self, elements: list[srl_nokia_tunnel_interfaces__tunnel_interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -3086,7 +3119,7 @@ class srl_nokia_tunnel_interfaces__tunnel_interface(yadata.MKeyedList[str, srl_n
         return srl_nokia_tunnel_interfaces__tunnel_interface(elements=copied_elements)
 
 
-_breaker90: None = None
+_breaker91: None = None
 class srl_nokia_routing_policy__routing_policy__prefix_set__prefix_entry(yadata.MNode):
     ip_prefix: str
     mask_length_range: str
@@ -3106,7 +3139,7 @@ class srl_nokia_routing_policy__routing_policy__prefix_set__prefix_entry(yadata.
         """Create a deep copy of this adata object"""
         return srl_nokia_routing_policy__routing_policy__prefix_set__prefix_entry.from_gdata(self.to_gdata())
 
-_breaker91: None = None
+_breaker92: None = None
 class srl_nokia_routing_policy__routing_policy__prefix_set__prefix(yadata.MKeyedList[(ip_prefix: str, mask_length_range: str), srl_nokia_routing_policy__routing_policy__prefix_set__prefix_entry]):
     mut def __init__(self, elements: list[srl_nokia_routing_policy__routing_policy__prefix_set__prefix_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (ip_prefix=e.ip_prefix, mask_length_range=e.mask_length_range), elements)
@@ -3137,7 +3170,7 @@ class srl_nokia_routing_policy__routing_policy__prefix_set__prefix(yadata.MKeyed
         return srl_nokia_routing_policy__routing_policy__prefix_set__prefix(elements=copied_elements)
 
 
-_breaker92: None = None
+_breaker93: None = None
 class srl_nokia_routing_policy__routing_policy__prefix_set_entry(yadata.MNode):
     name: str
     prefix: srl_nokia_routing_policy__routing_policy__prefix_set__prefix
@@ -3157,7 +3190,7 @@ class srl_nokia_routing_policy__routing_policy__prefix_set_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return srl_nokia_routing_policy__routing_policy__prefix_set_entry.from_gdata(self.to_gdata())
 
-_breaker93: None = None
+_breaker94: None = None
 class srl_nokia_routing_policy__routing_policy__prefix_set(yadata.MKeyedList[str, srl_nokia_routing_policy__routing_policy__prefix_set_entry]):
     mut def __init__(self, elements: list[srl_nokia_routing_policy__routing_policy__prefix_set_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -3188,7 +3221,7 @@ class srl_nokia_routing_policy__routing_policy__prefix_set(yadata.MKeyedList[str
         return srl_nokia_routing_policy__routing_policy__prefix_set(elements=copied_elements)
 
 
-_breaker94: None = None
+_breaker95: None = None
 class srl_nokia_routing_policy__routing_policy__policy__statement__match__prefix(yadata.MNode):
     prefix_set: ?str
 
@@ -3209,7 +3242,7 @@ class srl_nokia_routing_policy__routing_policy__policy__statement__match__prefix
         return srl_nokia_routing_policy__routing_policy__policy__statement__match__prefix.from_gdata(self.to_gdata())
 
 
-_breaker95: None = None
+_breaker96: None = None
 class srl_nokia_routing_policy__routing_policy__policy__statement__match(yadata.MNode):
     prefix: srl_nokia_routing_policy__routing_policy__policy__statement__match__prefix
     family: list[Identityref]
@@ -3232,7 +3265,7 @@ class srl_nokia_routing_policy__routing_policy__policy__statement__match(yadata.
         return srl_nokia_routing_policy__routing_policy__policy__statement__match.from_gdata(self.to_gdata())
 
 
-_breaker96: None = None
+_breaker97: None = None
 class srl_nokia_routing_policy__routing_policy__policy__statement__action(yadata.MNode):
     policy_result: ?str
 
@@ -3253,7 +3286,7 @@ class srl_nokia_routing_policy__routing_policy__policy__statement__action(yadata
         return srl_nokia_routing_policy__routing_policy__policy__statement__action.from_gdata(self.to_gdata())
 
 
-_breaker97: None = None
+_breaker98: None = None
 class srl_nokia_routing_policy__routing_policy__policy__statement_entry(yadata.MNode):
     name: str
     match: srl_nokia_routing_policy__routing_policy__policy__statement__match
@@ -3275,7 +3308,7 @@ class srl_nokia_routing_policy__routing_policy__policy__statement_entry(yadata.M
         """Create a deep copy of this adata object"""
         return srl_nokia_routing_policy__routing_policy__policy__statement_entry.from_gdata(self.to_gdata())
 
-_breaker98: None = None
+_breaker99: None = None
 class srl_nokia_routing_policy__routing_policy__policy__statement(yadata.MKeyedList[str, srl_nokia_routing_policy__routing_policy__policy__statement_entry]):
     mut def __init__(self, elements: list[srl_nokia_routing_policy__routing_policy__policy__statement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -3306,7 +3339,7 @@ class srl_nokia_routing_policy__routing_policy__policy__statement(yadata.MKeyedL
         return srl_nokia_routing_policy__routing_policy__policy__statement(elements=copied_elements)
 
 
-_breaker99: None = None
+_breaker100: None = None
 class srl_nokia_routing_policy__routing_policy__policy_entry(yadata.MNode):
     name: str
     statement: srl_nokia_routing_policy__routing_policy__policy__statement
@@ -3326,7 +3359,7 @@ class srl_nokia_routing_policy__routing_policy__policy_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return srl_nokia_routing_policy__routing_policy__policy_entry.from_gdata(self.to_gdata())
 
-_breaker100: None = None
+_breaker101: None = None
 class srl_nokia_routing_policy__routing_policy__policy(yadata.MKeyedList[str, srl_nokia_routing_policy__routing_policy__policy_entry]):
     mut def __init__(self, elements: list[srl_nokia_routing_policy__routing_policy__policy_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -3357,7 +3390,7 @@ class srl_nokia_routing_policy__routing_policy__policy(yadata.MKeyedList[str, sr
         return srl_nokia_routing_policy__routing_policy__policy(elements=copied_elements)
 
 
-_breaker101: None = None
+_breaker102: None = None
 class srl_nokia_routing_policy__routing_policy(yadata.MNode):
     prefix_set: srl_nokia_routing_policy__routing_policy__prefix_set
     policy: srl_nokia_routing_policy__routing_policy__policy
@@ -3380,7 +3413,96 @@ class srl_nokia_routing_policy__routing_policy(yadata.MNode):
         return srl_nokia_routing_policy__routing_policy.from_gdata(self.to_gdata())
 
 
-_breaker102: None = None
+_breaker103: None = None
+class srl_nokia_bfd__bfd__subinterface_entry(yadata.MNode):
+    id: str
+    admin_state: ?str
+    desired_minimum_transmit_interval: ?u64
+    required_minimum_receive: ?u64
+    detection_multiplier: ?u64
+
+    mut def __init__(self, id: str, admin_state: ?str=None, desired_minimum_transmit_interval: ?u64=None, required_minimum_receive: ?u64=None, detection_multiplier: ?u64=None) -> None:
+        self.id = id
+        self.admin_state = admin_state
+        self.desired_minimum_transmit_interval = desired_minimum_transmit_interval
+        self.required_minimum_receive = required_minimum_receive
+        self.detection_multiplier = detection_multiplier
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['srl_nokia-bfd:bfd', 'subinterface'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> srl_nokia_bfd__bfd__subinterface_entry:
+        return srl_nokia_bfd__bfd__subinterface_entry(id=n.get_str(_ID_srl_nokia_bfd__id), admin_state=n.get_opt_str(_ID_srl_nokia_bfd__admin_state), desired_minimum_transmit_interval=n.get_opt_u64(_ID_srl_nokia_bfd__desired_minimum_transmit_interval), required_minimum_receive=n.get_opt_u64(_ID_srl_nokia_bfd__required_minimum_receive), detection_multiplier=n.get_opt_u64(_ID_srl_nokia_bfd__detection_multiplier))
+
+    mut def copy(self) -> srl_nokia_bfd__bfd__subinterface_entry:
+        """Create a deep copy of this adata object"""
+        return srl_nokia_bfd__bfd__subinterface_entry.from_gdata(self.to_gdata())
+
+_breaker104: None = None
+class srl_nokia_bfd__bfd__subinterface(yadata.MKeyedList[str, srl_nokia_bfd__bfd__subinterface_entry]):
+    mut def __init__(self, elements: list[srl_nokia_bfd__bfd__subinterface_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.id, elements)
+
+    mut def create(self, key: str, admin_state: ?str=None, desired_minimum_transmit_interval: ?u64=None, required_minimum_receive: ?u64=None, detection_multiplier: ?u64=None) -> srl_nokia_bfd__bfd__subinterface_entry:
+        e = self.get(key)
+        if e is not None:
+            if admin_state is not None:
+                e.admin_state = admin_state
+            if desired_minimum_transmit_interval is not None:
+                e.desired_minimum_transmit_interval = desired_minimum_transmit_interval
+            if required_minimum_receive is not None:
+                e.required_minimum_receive = required_minimum_receive
+            if detection_multiplier is not None:
+                e.detection_multiplier = detection_multiplier
+            return e
+        id = key
+        res = srl_nokia_bfd__bfd__subinterface_entry(id=id, admin_state=admin_state, desired_minimum_transmit_interval=desired_minimum_transmit_interval, required_minimum_receive=required_minimum_receive, detection_multiplier=detection_multiplier)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[srl_nokia_bfd__bfd__subinterface_entry]:
+        if n is not None:
+            return [srl_nokia_bfd__bfd__subinterface_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> srl_nokia_bfd__bfd__subinterface:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return srl_nokia_bfd__bfd__subinterface(elements=copied_elements)
+
+
+_breaker105: None = None
+class srl_nokia_bfd__bfd(yadata.MNode):
+    subinterface: srl_nokia_bfd__bfd__subinterface
+
+    mut def __init__(self, subinterface: list[srl_nokia_bfd__bfd__subinterface_entry]=[]) -> None:
+        self.subinterface = srl_nokia_bfd__bfd__subinterface(elements=subinterface)
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['srl_nokia-bfd:bfd'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> ?srl_nokia_bfd__bfd:
+        if n is not None:
+            return srl_nokia_bfd__bfd(subinterface=srl_nokia_bfd__bfd__subinterface.from_gdata(n.get_opt_list(_ID_srl_nokia_bfd__subinterface)))
+        return None
+
+    mut def copy(self) -> srl_nokia_bfd__bfd:
+        """Create a deep copy of this adata object"""
+        ad = srl_nokia_bfd__bfd.from_gdata(self.to_gdata())
+        if ad is not None:
+            return ad
+        raise Exception('Unreachable in srl_nokia_bfd__bfd.copy()')
+
+
+_breaker106: None = None
 class root(yadata.MNode):
     system: srl_nokia_system__system
     platform: srl_nokia_platform__platform
@@ -3388,14 +3510,24 @@ class root(yadata.MNode):
     network_instance: srl_nokia_network_instance__network_instance
     tunnel_interface: srl_nokia_tunnel_interfaces__tunnel_interface
     routing_policy: srl_nokia_routing_policy__routing_policy
+    bfd: ?srl_nokia_bfd__bfd
 
-    mut def __init__(self, system: ?srl_nokia_system__system=None, platform: ?srl_nokia_platform__platform=None, interface: list[srl_nokia_interfaces__interface_entry]=[], network_instance: list[srl_nokia_network_instance__network_instance_entry]=[], tunnel_interface: list[srl_nokia_tunnel_interfaces__tunnel_interface_entry]=[], routing_policy: ?srl_nokia_routing_policy__routing_policy=None) -> None:
+    mut def __init__(self, system: ?srl_nokia_system__system=None, platform: ?srl_nokia_platform__platform=None, interface: list[srl_nokia_interfaces__interface_entry]=[], network_instance: list[srl_nokia_network_instance__network_instance_entry]=[], tunnel_interface: list[srl_nokia_tunnel_interfaces__tunnel_interface_entry]=[], routing_policy: ?srl_nokia_routing_policy__routing_policy=None, bfd: ?srl_nokia_bfd__bfd=None) -> None:
         self.system = system if system is not None else srl_nokia_system__system()
         self.platform = platform if platform is not None else srl_nokia_platform__platform()
         self.interface = srl_nokia_interfaces__interface(elements=interface)
         self.network_instance = srl_nokia_network_instance__network_instance(elements=network_instance)
         self.tunnel_interface = srl_nokia_tunnel_interfaces__tunnel_interface(elements=tunnel_interface)
         self.routing_policy = routing_policy if routing_policy is not None else srl_nokia_routing_policy__routing_policy()
+        self.bfd = bfd
+
+    mut def create_bfd(self) -> srl_nokia_bfd__bfd:
+        existing = self.bfd
+        if existing is not None:
+            return existing
+        res = srl_nokia_bfd__bfd()
+        self.bfd = res
+        return res
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, prev=prev)
@@ -3403,7 +3535,7 @@ class root(yadata.MNode):
     @staticmethod
     mut def from_gdata(n: ?ygdata.Node) -> root:
         if n is not None:
-            return root(system=srl_nokia_system__system.from_gdata(n.get_opt_cnt(_ID_srl_nokia_system__system)), platform=srl_nokia_platform__platform.from_gdata(n.get_opt_cnt(_ID_srl_nokia_platform__platform)), interface=srl_nokia_interfaces__interface.from_gdata(n.get_opt_list(_ID_srl_nokia_interfaces__interface)), network_instance=srl_nokia_network_instance__network_instance.from_gdata(n.get_opt_list(_ID_srl_nokia_network_instance__network_instance)), tunnel_interface=srl_nokia_tunnel_interfaces__tunnel_interface.from_gdata(n.get_opt_list(_ID_srl_nokia_tunnel_interfaces__tunnel_interface)), routing_policy=srl_nokia_routing_policy__routing_policy.from_gdata(n.get_opt_cnt(_ID_srl_nokia_routing_policy__routing_policy)))
+            return root(system=srl_nokia_system__system.from_gdata(n.get_opt_cnt(_ID_srl_nokia_system__system)), platform=srl_nokia_platform__platform.from_gdata(n.get_opt_cnt(_ID_srl_nokia_platform__platform)), interface=srl_nokia_interfaces__interface.from_gdata(n.get_opt_list(_ID_srl_nokia_interfaces__interface)), network_instance=srl_nokia_network_instance__network_instance.from_gdata(n.get_opt_list(_ID_srl_nokia_network_instance__network_instance)), tunnel_interface=srl_nokia_tunnel_interfaces__tunnel_interface.from_gdata(n.get_opt_list(_ID_srl_nokia_tunnel_interfaces__tunnel_interface)), routing_policy=srl_nokia_routing_policy__routing_policy.from_gdata(n.get_opt_cnt(_ID_srl_nokia_routing_policy__routing_policy)), bfd=srl_nokia_bfd__bfd.from_gdata(n.get_opt_cnt(_ID_srl_nokia_bfd__bfd)))
         return root()
 
     mut def copy(self) -> root:

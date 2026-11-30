@@ -315,7 +315,8 @@ SRC_DNODE_CHILD_48: DList = DList(module='dorsi-rfs', namespace='http://example.
     ]),
     DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='bgp', config=True, presence=False, adata_name='bgp', children=[
         DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='peer-address', config=True, is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='peer_address'),
-        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='peer-asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='peer_asn')
+        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='peer-asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='peer_asn'),
+        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='bfd', config=True, description='Run BFD on the eBGP session, so that a peer that hangs\nwith its link up is noticed in seconds. Set only when\nboth ends of the link support it.', default='false', is_key=False, mandatory=False, type=DTypeBoolean(name='boolean', description=None, reference=None, units=None, exts=[], builtin_type='boolean', default=None), adata_name='bfd')
     ]),
     DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='state', config=False, description='Operational state of the fabric interface, polled from the\ndevice. oper-status is the interface oper-state and\nbgp-status is the state of the eBGP session on it: up when\nit is established, down for any other session state.', presence=False, adata_name='state', children=[
         DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='oper-status', config=False, is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'up':0, 'down':1, 'unknown':2}), adata_name='oper_status'),
@@ -711,6 +712,14 @@ SRC_YANG_0: str = r"""module dorsi-rfs {
                 leaf peer-asn {
                     type inet:as-number;
                     mandatory true;
+                }
+                leaf bfd {
+                    description
+                        "Run BFD on the eBGP session, so that a peer that hangs
+                         with its link up is noticed in seconds. Set only when
+                         both ends of the link support it.";
+                    type boolean;
+                    default false;
                 }
             }
 
@@ -3023,6 +3032,7 @@ NS_ietf_yang_types: str = 'urn:ietf:params:xml:ns:yang:ietf-yang-types'
 
 _ID_dorsi_rfs__address: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'address')
 _ID_dorsi_rfs__asn: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'asn')
+_ID_dorsi_rfs__bfd: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'bfd')
 _ID_dorsi_rfs__bgp: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'bgp')
 _ID_dorsi_rfs__bgp_status: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'bgp-status')
 _ID_dorsi_rfs__device: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'device')
@@ -4999,10 +5009,12 @@ _breaker63: None = None
 class stratoweave_rfs__rfs__fabric_interface__bgp(yadata.MNode):
     peer_address: ?str
     peer_asn: ?u64
+    bfd: ?bool
 
-    mut def __init__(self, peer_address: ?str=None, peer_asn: ?u64=None) -> None:
+    mut def __init__(self, peer_address: ?str=None, peer_asn: ?u64=None, bfd: ?bool=None) -> None:
         self.peer_address = peer_address
         self.peer_asn = peer_asn
+        self.bfd = bfd
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['stratoweave-rfs:rfs', 'dorsi-rfs:fabric-interface', 'bgp'], prev=prev)
@@ -5010,7 +5022,7 @@ class stratoweave_rfs__rfs__fabric_interface__bgp(yadata.MNode):
     @staticmethod
     mut def from_gdata(n: ?ygdata.Node) -> stratoweave_rfs__rfs__fabric_interface__bgp:
         if n is not None:
-            return stratoweave_rfs__rfs__fabric_interface__bgp(peer_address=n.get_opt_str(_ID_dorsi_rfs__peer_address), peer_asn=n.get_opt_u64(_ID_dorsi_rfs__peer_asn))
+            return stratoweave_rfs__rfs__fabric_interface__bgp(peer_address=n.get_opt_str(_ID_dorsi_rfs__peer_address), peer_asn=n.get_opt_u64(_ID_dorsi_rfs__peer_asn), bfd=n.get_opt_bool(_ID_dorsi_rfs__bfd))
         return stratoweave_rfs__rfs__fabric_interface__bgp()
 
     mut def copy(self) -> stratoweave_rfs__rfs__fabric_interface__bgp:
@@ -7834,14 +7846,16 @@ actor stratoweave_rfs__rfs__fabric_interface__bgp_dst(cb: action(?(rfs_name: str
 class stratoweave_rfs__rfs__fabric_interface__bgp_subs(SubscriptionNode):
     peer_address: SubscriptionNode
     peer_asn: SubscriptionNode
+    bfd: SubscriptionNode
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.peer_address = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__peer_address, parent=path))
         self.peer_asn = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__peer_asn, parent=path))
+        self.bfd = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__bfd, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.peer_address, self.peer_asn]
+        direct: list[SubscriptionNode] = [self.peer_address, self.peer_asn, self.bfd]
         return direct
 
     proc def dst(self, cb: action(?(rfs_name: str, fabric_interface_name: str), ?stratoweave_rfs__rfs__fabric_interface__bgp, ?Exception) -> None) -> ygdata.Dst:
