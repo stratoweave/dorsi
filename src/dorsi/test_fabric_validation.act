@@ -296,11 +296,11 @@ def _test_overlay_routed_network_on_crpd_rejected():
 def _test_valid_three_stage_mixed_vjunos_overlay():
     testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed_vjunos_overlay())), [])
 
-def _test_overlay_untagged_on_vjunos_rejected():
+def _test_overlay_untagged_on_vjunos():
     f = _fabric(fabrics.three_stage_mixed_vjunos_overlay())
     att = f.server.get("server3")!.attachment.get(("t1", "web"))!
     att.vlan = None
-    _single_error(f, "server server3: an untagged attachment cannot be placed on leaf3 (JuniperVJunosSwitch_24_4R2_23) yet")
+    testing.assertEqual(cfs.validate_fabric(f), [])
 
 def _test_overlay_lag_on_vjunos_rejected():
     f = _fabric(fabrics.three_stage_mixed_vjunos_overlay())

@@ -529,8 +529,8 @@ evpn = instance_element.protocols.create_evpn(encapsulation='vxlan', default_gat
 # Container: /configuration/routing-instances/instance[name='t1-db']/vtep-source-interface
 instance_element.vtep_source_interface.interface_name = 'lo0.0'
 
-# List /configuration/routing-instances/instance[name='t1-db']/interface element: 'ge-0/0/2.40'
-interface_element = instance_element.interface.create('ge-0/0/2.40')
+# List /configuration/routing-instances/instance[name='t1-db']/interface element: 'ge-0/0/2.268'
+interface_element = instance_element.interface.create('ge-0/0/2.268')
 
 # Container: /configuration/routing-instances/instance[name='t1-db']/route-distinguisher
 instance_element.route_distinguisher.rd_type = '10.0.0.3:6043'
@@ -541,8 +541,8 @@ instance_element.vrf_target.community = 'target:45278:268182'
 # List /configuration/routing-instances/instance[name='t1-db']/vlans/vlan element: 't1-db'
 vlan_element = instance_element.vlans.vlan.create('t1-db', vlan_id='268', l3_interface='irb.268')
 
-# List /configuration/routing-instances/instance[name='t1-db']/vlans/vlan[name='t1-db']/interface element: 'ge-0/0/2.40'
-interface_element_2 = vlan_element.interface.create('ge-0/0/2.40')
+# List /configuration/routing-instances/instance[name='t1-db']/vlans/vlan[name='t1-db']/interface element: 'ge-0/0/2.268'
+interface_element_2 = vlan_element.interface.create('ge-0/0/2.268')
 
 # Container: /configuration/routing-instances/instance[name='t1-db']/vlans/vlan[name='t1-db']/vxlan
 vlan_element.vxlan.vni = u64(268182)
@@ -696,13 +696,13 @@ inet = unit_element.family.create_inet()
 address_element = inet.address.create('172.31.41.13/24')
 
 # List /configuration/interfaces/interface element: 'ge-0/0/2'
-interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/2', description='Server server3 [eth1] (single-homed)', flexible_vlan_tagging=True, encapsulation='flexible-ethernet-services')
+interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/2', description='Server server3 [eth1] (single-homed)', flexible_vlan_tagging=True, native_vlan_id=u64(268), encapsulation='flexible-ethernet-services')
+
+# List /configuration/interfaces/interface[name='ge-0/0/2']/unit element: '268'
+unit_element = interface_element_4.unit.create('268', encapsulation='vlan-bridge', vlan_id='268')
 
 # List /configuration/interfaces/interface[name='ge-0/0/2']/unit element: '31'
 unit_element = interface_element_4.unit.create('31', encapsulation='vlan-bridge', vlan_id='31')
-
-# List /configuration/interfaces/interface[name='ge-0/0/2']/unit element: '40'
-unit_element = interface_element_4.unit.create('40', encapsulation='vlan-bridge', vlan_id='40')
 
 # List /configuration/interfaces/interface element: 'ge-0/0/48'
 interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/48', description='Link to spine1 [ge-0/0/2]', mtu=u64(9014))

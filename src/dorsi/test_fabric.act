@@ -324,6 +324,9 @@ def three_stage_mixed_vjunos_routed():
     db = tenant.network.get("db")!
     db.vrf = "main"
     db.gateway = "10.20.20.1/24"
+    # untagged there, tagged 40 on server2
+    db_att = f.server.get("server3")!.attachment.get(("t1", "db"))!
+    db_att.vlan = None
     return root
 
 # The EVPN-VXLAN overlay of the fabric-3stage-mixed-n9kv lab: network t1/web

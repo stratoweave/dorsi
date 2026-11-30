@@ -1708,12 +1708,14 @@ class MacVrf(base.MacVrf):
             vlan.vxlan.vni = i.vni
             for itf in i.interface:
                 # A unit of the VLAN tag of the server, in the instance and
-                # in its VLAN
-                tag = itf.vlan
-                if tag is None:
-                    raise ValueError("mac-vrf {i.name}: dorsi cannot bridge untagged traffic on {itf.name} of Juniper vJunos-switch yet")
+                # in its VLAN. Untagged traffic takes the internal VLAN of
+                # the network, as the native VLAN of the port.
                 port = conf.interfaces.interface.create(itf.name, flexible_vlan_tagging=True, encapsulation="flexible-ethernet-services")
-                port.unit.create(str(tag), vlan_id=str(tag), encapsulation="vlan-bridge")
+                itf_vlan = itf.vlan
+                tag = str(itf_vlan) if itf_vlan is not None else str(i.vlan)
+                if itf_vlan is None:
+                    port.native_vlan_id = i.vlan
+                port.unit.create(tag, vlan_id=tag, encapsulation="vlan-bridge")
                 inst.interface.create("{itf.name}.{tag}")
                 vlan.interface.create("{itf.name}.{tag}")
 
