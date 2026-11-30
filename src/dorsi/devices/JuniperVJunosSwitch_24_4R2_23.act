@@ -80,6 +80,7 @@ _ID_junos_conf_policy_options__self: ygdata.Id = ygdata.Id(NS_junos_conf_policy_
 _ID_junos_conf_policy_options__term: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'term')
 _ID_junos_conf_policy_options__then: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'then')
 _ID_junos_conf_protocols__accept_remote_nexthop: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'accept-remote-nexthop')
+_ID_junos_conf_protocols__bfd_liveness_detection: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'bfd-liveness-detection')
 _ID_junos_conf_protocols__bgp: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'bgp')
 _ID_junos_conf_protocols__description: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'description')
 _ID_junos_conf_protocols__evpn: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'evpn')
@@ -91,9 +92,11 @@ _ID_junos_conf_protocols__inet: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, '
 _ID_junos_conf_protocols__interface: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'interface')
 _ID_junos_conf_protocols__lldp: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'lldp')
 _ID_junos_conf_protocols__local_address: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'local-address')
+_ID_junos_conf_protocols__minimum_interval: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'minimum-interval')
 _ID_junos_conf_protocols__multihop: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multihop')
 _ID_junos_conf_protocols__multipath: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multipath')
 _ID_junos_conf_protocols__multiple_as: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multiple-as')
+_ID_junos_conf_protocols__multiplier: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multiplier')
 _ID_junos_conf_protocols__name: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'name')
 _ID_junos_conf_protocols__neighbor: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'neighbor')
 _ID_junos_conf_protocols__no_nexthop_change: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'no-nexthop-change')
@@ -998,28 +1001,53 @@ class junos_conf_root__configuration__protocols__bgp__group__multipath(yadata.MN
 
 
 _breaker34: None = None
+class junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection(yadata.MNode):
+    minimum_interval: ?atom
+    multiplier: ?atom
+
+    mut def __init__(self, minimum_interval: ?atom=None, multiplier: ?atom=None) -> None:
+        self.minimum_interval = minimum_interval
+        self.multiplier = multiplier
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-protocols:protocols', 'bgp', 'group', 'neighbor', 'bfd-liveness-detection'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection:
+        if n is not None:
+            return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection(minimum_interval=n.get_opt_atom(_ID_junos_conf_protocols__minimum_interval), multiplier=n.get_opt_atom(_ID_junos_conf_protocols__multiplier))
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection()
+
+    mut def copy(self) -> junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection.from_gdata(self.to_gdata())
+
+
+_breaker35: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(yadata.MNode):
     name: str
     description: ?str
     peer_as: ?str
+    bfd_liveness_detection: junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection
 
-    mut def __init__(self, name: str, description: ?str=None, peer_as: ?str=None) -> None:
+    mut def __init__(self, name: str, description: ?str=None, peer_as: ?str=None, bfd_liveness_detection: ?junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection=None) -> None:
         self.name = name
         self.description = description
         self.peer_as = peer_as
+        self.bfd_liveness_detection = bfd_liveness_detection if bfd_liveness_detection is not None else junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-protocols:protocols', 'bgp', 'group', 'neighbor'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__protocols__bgp__group__neighbor_entry:
-        return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(name=n.get_str(_ID_junos_conf_protocols__name), description=n.get_opt_str(_ID_junos_conf_protocols__description), peer_as=n.get_opt_str(_ID_junos_conf_protocols__peer_as))
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(name=n.get_str(_ID_junos_conf_protocols__name), description=n.get_opt_str(_ID_junos_conf_protocols__description), peer_as=n.get_opt_str(_ID_junos_conf_protocols__peer_as), bfd_liveness_detection=junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection.from_gdata(n.get_opt_cnt(_ID_junos_conf_protocols__bfd_liveness_detection)))
 
     mut def copy(self) -> junos_conf_root__configuration__protocols__bgp__group__neighbor_entry:
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker35: None = None
+_breaker36: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1054,7 +1082,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKe
         return junos_conf_root__configuration__protocols__bgp__group__neighbor(elements=copied_elements)
 
 
-_breaker36: None = None
+_breaker37: None = None
 class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
     name: str
     type: ?str
@@ -1112,7 +1140,7 @@ class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group_entry.from_gdata(self.to_gdata())
 
-_breaker37: None = None
+_breaker38: None = None
 class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1149,7 +1177,7 @@ class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[st
         return junos_conf_root__configuration__protocols__bgp__group(elements=copied_elements)
 
 
-_breaker38: None = None
+_breaker39: None = None
 class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
     group: junos_conf_root__configuration__protocols__bgp__group
 
@@ -1170,7 +1198,7 @@ class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
         return junos_conf_root__configuration__protocols__bgp.from_gdata(self.to_gdata())
 
 
-_breaker39: None = None
+_breaker40: None = None
 class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MNode):
     name: str
 
@@ -1188,7 +1216,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MN
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__lldp__interface_entry.from_gdata(self.to_gdata())
 
-_breaker40: None = None
+_breaker41: None = None
 class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__lldp__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__lldp__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1219,7 +1247,7 @@ class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedLi
         return junos_conf_root__configuration__protocols__lldp__interface(elements=copied_elements)
 
 
-_breaker41: None = None
+_breaker42: None = None
 class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
     port_id_subtype: ?str
     interface: junos_conf_root__configuration__protocols__lldp__interface
@@ -1242,7 +1270,7 @@ class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
         return junos_conf_root__configuration__protocols__lldp.from_gdata(self.to_gdata())
 
 
-_breaker42: None = None
+_breaker43: None = None
 class junos_conf_root__configuration__protocols(yadata.MNode):
     bgp: junos_conf_root__configuration__protocols__bgp
     lldp: junos_conf_root__configuration__protocols__lldp
@@ -1265,7 +1293,7 @@ class junos_conf_root__configuration__protocols(yadata.MNode):
         return junos_conf_root__configuration__protocols.from_gdata(self.to_gdata())
 
 
-_breaker43: None = None
+_breaker44: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry(yadata.MNode):
     address: str
     choice_ident: str
@@ -1287,7 +1315,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry.from_gdata(self.to_gdata())
 
-_breaker44: None = None
+_breaker45: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(yadata.MKeyedList[(address: str, choice_ident: str, choice_value: str), junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (address=e.address, choice_ident=e.choice_ident, choice_value=e.choice_value), elements)
@@ -1318,7 +1346,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(elements=copied_elements)
 
 
-_breaker45: None = None
+_breaker46: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from(yadata.MNode):
     family: ?str
     route_filter: junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter
@@ -1341,7 +1369,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from.from_gdata(self.to_gdata())
 
 
-_breaker46: None = None
+_breaker47: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop(yadata.MNode):
     self_: ?bool
 
@@ -1362,7 +1390,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop.from_gdata(self.to_gdata())
 
 
-_breaker47: None = None
+_breaker48: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance(yadata.MNode):
     per_packet: ?bool
 
@@ -1383,7 +1411,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance.from_gdata(self.to_gdata())
 
 
-_breaker48: None = None
+_breaker49: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then(yadata.MNode):
     next_hop: junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop
     load_balance: junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance
@@ -1410,7 +1438,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then.from_gdata(self.to_gdata())
 
 
-_breaker49: None = None
+_breaker50: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term_entry(yadata.MNode):
     name: str
     from: junos_conf_root__configuration__policy_options__policy_statement__term__from
@@ -1432,7 +1460,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_ent
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term_entry.from_gdata(self.to_gdata())
 
-_breaker50: None = None
+_breaker51: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement__term_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1463,7 +1491,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term(yad
         return junos_conf_root__configuration__policy_options__policy_statement__term(elements=copied_elements)
 
 
-_breaker51: None = None
+_breaker52: None = None
 class junos_conf_root__configuration__policy_options__policy_statement_entry(yadata.MNode):
     name: str
     term: junos_conf_root__configuration__policy_options__policy_statement__term
@@ -1483,7 +1511,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_entry(yad
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement_entry.from_gdata(self.to_gdata())
 
-_breaker52: None = None
+_breaker53: None = None
 class junos_conf_root__configuration__policy_options__policy_statement(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1514,7 +1542,7 @@ class junos_conf_root__configuration__policy_options__policy_statement(yadata.MK
         return junos_conf_root__configuration__policy_options__policy_statement(elements=copied_elements)
 
 
-_breaker53: None = None
+_breaker54: None = None
 class junos_conf_root__configuration__policy_options(yadata.MNode):
     policy_statement: junos_conf_root__configuration__policy_options__policy_statement
 
@@ -1535,7 +1563,7 @@ class junos_conf_root__configuration__policy_options(yadata.MNode):
         return junos_conf_root__configuration__policy_options.from_gdata(self.to_gdata())
 
 
-_breaker54: None = None
+_breaker55: None = None
 class junos_conf_root__configuration__interfaces__interface__esi(yadata.MNode):
     identifier: ?str
     all_active: ?bool
@@ -1558,7 +1586,7 @@ class junos_conf_root__configuration__interfaces__interface__esi(yadata.MNode):
         return junos_conf_root__configuration__interfaces__interface__esi.from_gdata(self.to_gdata())
 
 
-_breaker55: None = None
+_breaker56: None = None
 class junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad(yadata.MNode):
     bundle: ?str
 
@@ -1579,7 +1607,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options__i
         return junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad.from_gdata(self.to_gdata())
 
 
-_breaker56: None = None
+_breaker57: None = None
 class junos_conf_root__configuration__interfaces__interface__gigether_options(yadata.MNode):
     ieee_802_3ad: junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad
 
@@ -1600,7 +1628,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options(ya
         return junos_conf_root__configuration__interfaces__interface__gigether_options.from_gdata(self.to_gdata())
 
 
-_breaker57: None = None
+_breaker58: None = None
 class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp(yadata.MNode):
     active: ?bool
     periodic: ?str
@@ -1627,7 +1655,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp.from_gdata(self.to_gdata())
 
 
-_breaker58: None = None
+_breaker59: None = None
 class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options(yadata.MNode):
     lacp: junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp
 
@@ -1648,7 +1676,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options.from_gdata(self.to_gdata())
 
 
-_breaker59: None = None
+_breaker60: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry(yadata.MNode):
     name: str
 
@@ -1666,7 +1694,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry.from_gdata(self.to_gdata())
 
-_breaker60: None = None
+_breaker61: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1697,7 +1725,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(elements=copied_elements)
 
 
-_breaker61: None = None
+_breaker62: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet(yadata.MNode):
     address: junos_conf_root__configuration__interfaces__interface__unit__family__inet__address
 
@@ -1721,7 +1749,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet(
         raise Exception('Unreachable in junos_conf_root__configuration__interfaces__interface__unit__family__inet.copy()')
 
 
-_breaker62: None = None
+_breaker63: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family(yadata.MNode):
     inet: ?junos_conf_root__configuration__interfaces__interface__unit__family__inet
 
@@ -1750,7 +1778,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family(yadata
         return junos_conf_root__configuration__interfaces__interface__unit__family.from_gdata(self.to_gdata())
 
 
-_breaker63: None = None
+_breaker64: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.MNode):
     name: str
     description: ?str
@@ -1778,7 +1806,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.M
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit_entry.from_gdata(self.to_gdata())
 
-_breaker64: None = None
+_breaker65: None = None
 class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1817,7 +1845,7 @@ class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedL
         return junos_conf_root__configuration__interfaces__interface__unit(elements=copied_elements)
 
 
-_breaker65: None = None
+_breaker66: None = None
 class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     name: str
     description: ?str
@@ -1853,7 +1881,7 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker66: None = None
+_breaker67: None = None
 class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1894,7 +1922,7 @@ class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[st
         return junos_conf_root__configuration__interfaces__interface(elements=copied_elements)
 
 
-_breaker67: None = None
+_breaker68: None = None
 class junos_conf_root__configuration__interfaces(yadata.MNode):
     interface: junos_conf_root__configuration__interfaces__interface
 
@@ -1915,7 +1943,7 @@ class junos_conf_root__configuration__interfaces(yadata.MNode):
         return junos_conf_root__configuration__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker68: None = None
+_breaker69: None = None
 class junos_conf_root__configuration__chassis__aggregated_devices__ethernet(yadata.MNode):
     device_count: ?atom
 
@@ -1936,7 +1964,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices__ethernet(yada
         return junos_conf_root__configuration__chassis__aggregated_devices__ethernet.from_gdata(self.to_gdata())
 
 
-_breaker69: None = None
+_breaker70: None = None
 class junos_conf_root__configuration__chassis__aggregated_devices(yadata.MNode):
     ethernet: junos_conf_root__configuration__chassis__aggregated_devices__ethernet
 
@@ -1957,7 +1985,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices(yadata.MNode):
         return junos_conf_root__configuration__chassis__aggregated_devices.from_gdata(self.to_gdata())
 
 
-_breaker70: None = None
+_breaker71: None = None
 class junos_conf_root__configuration__chassis(yadata.MNode):
     aggregated_devices: junos_conf_root__configuration__chassis__aggregated_devices
 
@@ -1978,7 +2006,7 @@ class junos_conf_root__configuration__chassis(yadata.MNode):
         return junos_conf_root__configuration__chassis.from_gdata(self.to_gdata())
 
 
-_breaker71: None = None
+_breaker72: None = None
 class junos_conf_root__configuration(yadata.MNode):
     system: junos_conf_root__configuration__system
     routing_options: junos_conf_root__configuration__routing_options
@@ -2011,7 +2039,7 @@ class junos_conf_root__configuration(yadata.MNode):
         return junos_conf_root__configuration.from_gdata(self.to_gdata())
 
 
-_breaker72: None = None
+_breaker73: None = None
 class root(yadata.MNode):
     configuration: junos_conf_root__configuration
 

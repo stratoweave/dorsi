@@ -45,6 +45,7 @@ _FABRIC_IP_MTU = 9000
 # interval the virtual SR Linux takes.
 _BFD_INTERVAL_US = 1000000
 _BFD_MULTIPLIER = 3
+_NXOS_BFD_INTERVAL_MS = 999
 # The MAC address of the anycast gateways, the same on every leaf of every
 # vendor. Arista EOS refuses the 00:00:5e:00:01:xx that SR Linux derives
 # from the virtual router ID, a VRRP address, so it is set explicitly.
@@ -804,6 +805,14 @@ class FabricInterface(base.FabricInterface):
             peer.asn = str(i.bgp.peer_asn)
             peer.name = if_description
             peer.peerImp = _FABRIC_GROUP
+            if i.bgp.bfd:
+                # The intervals are those of the switch, the same for every
+                # port; 999 ms is the longest NX-OS takes
+                peer.ctrl = "bfd"
+                ka = dev.System.bfd_items.inst_items.ka_items
+                ka.minTxIntvl = u64(_NXOS_BFD_INTERVAL_MS)
+                ka.minRxIntvl = u64(_NXOS_BFD_INTERVAL_MS)
+                ka.detectMult = u64(_BFD_MULTIPLIER)
             return dev
 
         if _EOS_MODULE in di.modules:
@@ -828,6 +837,11 @@ class FabricInterface(base.FabricInterface):
             neighbor.config.peer_as = i.bgp.peer_asn
             neighbor.config.enabled = True
             neighbor.config.description = if_description
+            if i.bgp.bfd:
+                neighbor.enable_bfd.config.enabled = True
+                neighbor.enable_bfd.config.desired_minimum_tx_interval = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.enable_bfd.config.required_minimum_receive = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.enable_bfd.config.detection_multiplier = u64(_BFD_MULTIPLIER)
 
             return dev
 
@@ -844,7 +858,10 @@ class FabricInterface(base.FabricInterface):
 
             # eBGP session to the other end of the link
             group = conf.protocols.bgp.group.create(_FABRIC_GROUP)
-            group.neighbor.create(i.bgp.peer_address, description=if_description, peer_as=str(i.bgp.peer_asn))
+            neighbor = group.neighbor.create(i.bgp.peer_address, description=if_description, peer_as=str(i.bgp.peer_asn))
+            if i.bgp.bfd:
+                neighbor.bfd_liveness_detection.minimum_interval = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.bfd_liveness_detection.multiplier = u64(_BFD_MULTIPLIER)
 
             return dev
 

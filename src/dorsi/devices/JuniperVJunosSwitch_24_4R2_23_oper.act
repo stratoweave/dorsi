@@ -130,7 +130,11 @@ SRC_DNODE_CHILD_26: DContainer = DContainer(module='junos-conf-protocols', names
 SRC_DNODE_CHILD_27: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='neighbor', key=['name'], config=True, description='Configure a neighbor', min_elements=0, ordered_by='system', adata_name='neighbor', children=[
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='jt:ipaddr-scoped', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
     DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='description', config=True, description='Text description', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=Ranges([(1, 255)]), patterns=[]), adata_name='description'),
-    DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='peer-as', config=True, description=" Autonomous system number in plain number or 'higher 16bits'.'Lower 16 bits' (asdot notation) format", is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='peer_as')
+    DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='peer-as', config=True, description=" Autonomous system number in plain number or 'higher 16bits'.'Lower 16 bits' (asdot notation) format", is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='peer_as'),
+    DContainer(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='bfd-liveness-detection', config=True, description='Bidirectional Forwarding Detection (BFD) options', presence=False, adata_name='bfd_liveness_detection', children=[
+        DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='minimum-interval', config=True, description='Minimum transmit and receive interval', is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)]), DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(1, 255000)]))]), units='milliseconds', adata_name='minimum_interval'),
+        DLeaf(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='multiplier', config=True, description='Detection time multiplier', default='3', is_key=False, mandatory=False, type=DTypeUnion(name='union', description=None, reference=None, units=None, exts=[], builtin_type='union', default=None, types=[DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[YangPattern(yang_regex='<.*>|$.*', pcre='^(<.*>|\\$.*)$', invert=False)]), DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(1, 255)]))]), adata_name='multiplier')
+    ])
 ])
 
 SRC_DNODE_CHILD_17: DList = DList(module='junos-conf-protocols', namespace='http://yang.juniper.net/junos/conf/protocols', prefix='jc-protocols', name='group', key=['name'], config=True, description='Define a peer group', min_elements=0, ordered_by='system', adata_name='group', children=[SRC_DNODE_CHILD_18, SRC_DNODE_CHILD_19, SRC_DNODE_CHILD_20, SRC_DNODE_CHILD_21, SRC_DNODE_CHILD_22, SRC_DNODE_CHILD_23, SRC_DNODE_CHILD_24, SRC_DNODE_CHILD_25, SRC_DNODE_CHILD_26, SRC_DNODE_CHILD_27])
@@ -343636,6 +343640,7 @@ _ID_junos_conf_policy_options__self: ygdata.Id = ygdata.Id(NS_junos_conf_policy_
 _ID_junos_conf_policy_options__term: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'term')
 _ID_junos_conf_policy_options__then: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'then')
 _ID_junos_conf_protocols__accept_remote_nexthop: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'accept-remote-nexthop')
+_ID_junos_conf_protocols__bfd_liveness_detection: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'bfd-liveness-detection')
 _ID_junos_conf_protocols__bgp: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'bgp')
 _ID_junos_conf_protocols__description: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'description')
 _ID_junos_conf_protocols__evpn: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'evpn')
@@ -343647,9 +343652,11 @@ _ID_junos_conf_protocols__inet: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, '
 _ID_junos_conf_protocols__interface: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'interface')
 _ID_junos_conf_protocols__lldp: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'lldp')
 _ID_junos_conf_protocols__local_address: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'local-address')
+_ID_junos_conf_protocols__minimum_interval: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'minimum-interval')
 _ID_junos_conf_protocols__multihop: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multihop')
 _ID_junos_conf_protocols__multipath: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multipath')
 _ID_junos_conf_protocols__multiple_as: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multiple-as')
+_ID_junos_conf_protocols__multiplier: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'multiplier')
 _ID_junos_conf_protocols__name: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'name')
 _ID_junos_conf_protocols__neighbor: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'neighbor')
 _ID_junos_conf_protocols__no_nexthop_change: ygdata.Id = ygdata.Id(NS_junos_conf_protocols, 'no-nexthop-change')
@@ -344554,28 +344561,53 @@ class junos_conf_root__configuration__protocols__bgp__group__multipath(yadata.MN
 
 
 _breaker34: None = None
+class junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection(yadata.MNode):
+    minimum_interval: ?atom
+    multiplier: ?atom
+
+    mut def __init__(self, minimum_interval: ?atom=None, multiplier: ?atom=None) -> None:
+        self.minimum_interval = minimum_interval
+        self.multiplier = multiplier
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-protocols:protocols', 'bgp', 'group', 'neighbor', 'bfd-liveness-detection'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection:
+        if n is not None:
+            return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection(minimum_interval=n.get_opt_atom(_ID_junos_conf_protocols__minimum_interval), multiplier=n.get_opt_atom(_ID_junos_conf_protocols__multiplier))
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection()
+
+    mut def copy(self) -> junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection.from_gdata(self.to_gdata())
+
+
+_breaker35: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(yadata.MNode):
     name: str
     description: ?str
     peer_as: ?str
+    bfd_liveness_detection: junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection
 
-    mut def __init__(self, name: str, description: ?str=None, peer_as: ?str=None) -> None:
+    mut def __init__(self, name: str, description: ?str=None, peer_as: ?str=None, bfd_liveness_detection: ?junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection=None) -> None:
         self.name = name
         self.description = description
         self.peer_as = peer_as
+        self.bfd_liveness_detection = bfd_liveness_detection if bfd_liveness_detection is not None else junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-protocols:protocols', 'bgp', 'group', 'neighbor'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__protocols__bgp__group__neighbor_entry:
-        return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(name=n.get_str(_ID_junos_conf_protocols__name), description=n.get_opt_str(_ID_junos_conf_protocols__description), peer_as=n.get_opt_str(_ID_junos_conf_protocols__peer_as))
+        return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry(name=n.get_str(_ID_junos_conf_protocols__name), description=n.get_opt_str(_ID_junos_conf_protocols__description), peer_as=n.get_opt_str(_ID_junos_conf_protocols__peer_as), bfd_liveness_detection=junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection.from_gdata(n.get_opt_cnt(_ID_junos_conf_protocols__bfd_liveness_detection)))
 
     mut def copy(self) -> junos_conf_root__configuration__protocols__bgp__group__neighbor_entry:
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker35: None = None
+_breaker36: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -344610,7 +344642,7 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor(yadata.MKe
         return junos_conf_root__configuration__protocols__bgp__group__neighbor(elements=copied_elements)
 
 
-_breaker36: None = None
+_breaker37: None = None
 class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
     name: str
     type: ?str
@@ -344668,7 +344700,7 @@ class junos_conf_root__configuration__protocols__bgp__group_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__bgp__group_entry.from_gdata(self.to_gdata())
 
-_breaker37: None = None
+_breaker38: None = None
 class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__bgp__group_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__bgp__group_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -344705,7 +344737,7 @@ class junos_conf_root__configuration__protocols__bgp__group(yadata.MKeyedList[st
         return junos_conf_root__configuration__protocols__bgp__group(elements=copied_elements)
 
 
-_breaker38: None = None
+_breaker39: None = None
 class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
     group: junos_conf_root__configuration__protocols__bgp__group
 
@@ -344726,7 +344758,7 @@ class junos_conf_root__configuration__protocols__bgp(yadata.MNode):
         return junos_conf_root__configuration__protocols__bgp.from_gdata(self.to_gdata())
 
 
-_breaker39: None = None
+_breaker40: None = None
 class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MNode):
     name: str
 
@@ -344744,7 +344776,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_entry(yadata.MN
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__protocols__lldp__interface_entry.from_gdata(self.to_gdata())
 
-_breaker40: None = None
+_breaker41: None = None
 class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedList[str, junos_conf_root__configuration__protocols__lldp__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__protocols__lldp__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -344775,7 +344807,7 @@ class junos_conf_root__configuration__protocols__lldp__interface(yadata.MKeyedLi
         return junos_conf_root__configuration__protocols__lldp__interface(elements=copied_elements)
 
 
-_breaker41: None = None
+_breaker42: None = None
 class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
     port_id_subtype: ?str
     interface: junos_conf_root__configuration__protocols__lldp__interface
@@ -344798,7 +344830,7 @@ class junos_conf_root__configuration__protocols__lldp(yadata.MNode):
         return junos_conf_root__configuration__protocols__lldp.from_gdata(self.to_gdata())
 
 
-_breaker42: None = None
+_breaker43: None = None
 class junos_conf_root__configuration__protocols(yadata.MNode):
     bgp: junos_conf_root__configuration__protocols__bgp
     lldp: junos_conf_root__configuration__protocols__lldp
@@ -344821,7 +344853,7 @@ class junos_conf_root__configuration__protocols(yadata.MNode):
         return junos_conf_root__configuration__protocols.from_gdata(self.to_gdata())
 
 
-_breaker43: None = None
+_breaker44: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry(yadata.MNode):
     address: str
     choice_ident: str
@@ -344843,7 +344875,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry.from_gdata(self.to_gdata())
 
-_breaker44: None = None
+_breaker45: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(yadata.MKeyedList[(address: str, choice_ident: str, choice_value: str), junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (address=e.address, choice_ident=e.choice_ident, choice_value=e.choice_value), elements)
@@ -344874,7 +344906,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter(elements=copied_elements)
 
 
-_breaker45: None = None
+_breaker46: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from(yadata.MNode):
     family: ?str
     route_filter: junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter
@@ -344897,7 +344929,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         return junos_conf_root__configuration__policy_options__policy_statement__term__from.from_gdata(self.to_gdata())
 
 
-_breaker46: None = None
+_breaker47: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop(yadata.MNode):
     self_: ?bool
 
@@ -344918,7 +344950,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop.from_gdata(self.to_gdata())
 
 
-_breaker47: None = None
+_breaker48: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance(yadata.MNode):
     per_packet: ?bool
 
@@ -344939,7 +344971,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance.from_gdata(self.to_gdata())
 
 
-_breaker48: None = None
+_breaker49: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__then(yadata.MNode):
     next_hop: junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop
     load_balance: junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance
@@ -344966,7 +344998,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         return junos_conf_root__configuration__policy_options__policy_statement__term__then.from_gdata(self.to_gdata())
 
 
-_breaker49: None = None
+_breaker50: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term_entry(yadata.MNode):
     name: str
     from: junos_conf_root__configuration__policy_options__policy_statement__term__from
@@ -344988,7 +345020,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_ent
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement__term_entry.from_gdata(self.to_gdata())
 
-_breaker50: None = None
+_breaker51: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement__term_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement__term_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -345019,7 +345051,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term(yad
         return junos_conf_root__configuration__policy_options__policy_statement__term(elements=copied_elements)
 
 
-_breaker51: None = None
+_breaker52: None = None
 class junos_conf_root__configuration__policy_options__policy_statement_entry(yadata.MNode):
     name: str
     term: junos_conf_root__configuration__policy_options__policy_statement__term
@@ -345039,7 +345071,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_entry(yad
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__policy_options__policy_statement_entry.from_gdata(self.to_gdata())
 
-_breaker52: None = None
+_breaker53: None = None
 class junos_conf_root__configuration__policy_options__policy_statement(yadata.MKeyedList[str, junos_conf_root__configuration__policy_options__policy_statement_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__policy_options__policy_statement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -345070,7 +345102,7 @@ class junos_conf_root__configuration__policy_options__policy_statement(yadata.MK
         return junos_conf_root__configuration__policy_options__policy_statement(elements=copied_elements)
 
 
-_breaker53: None = None
+_breaker54: None = None
 class junos_conf_root__configuration__policy_options(yadata.MNode):
     policy_statement: junos_conf_root__configuration__policy_options__policy_statement
 
@@ -345091,7 +345123,7 @@ class junos_conf_root__configuration__policy_options(yadata.MNode):
         return junos_conf_root__configuration__policy_options.from_gdata(self.to_gdata())
 
 
-_breaker54: None = None
+_breaker55: None = None
 class junos_conf_root__configuration__interfaces__interface__esi(yadata.MNode):
     identifier: ?str
     all_active: ?bool
@@ -345114,7 +345146,7 @@ class junos_conf_root__configuration__interfaces__interface__esi(yadata.MNode):
         return junos_conf_root__configuration__interfaces__interface__esi.from_gdata(self.to_gdata())
 
 
-_breaker55: None = None
+_breaker56: None = None
 class junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad(yadata.MNode):
     bundle: ?str
 
@@ -345135,7 +345167,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options__i
         return junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad.from_gdata(self.to_gdata())
 
 
-_breaker56: None = None
+_breaker57: None = None
 class junos_conf_root__configuration__interfaces__interface__gigether_options(yadata.MNode):
     ieee_802_3ad: junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad
 
@@ -345156,7 +345188,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options(ya
         return junos_conf_root__configuration__interfaces__interface__gigether_options.from_gdata(self.to_gdata())
 
 
-_breaker57: None = None
+_breaker58: None = None
 class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp(yadata.MNode):
     active: ?bool
     periodic: ?str
@@ -345183,7 +345215,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp.from_gdata(self.to_gdata())
 
 
-_breaker58: None = None
+_breaker59: None = None
 class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options(yadata.MNode):
     lacp: junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp
 
@@ -345204,7 +345236,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options.from_gdata(self.to_gdata())
 
 
-_breaker59: None = None
+_breaker60: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry(yadata.MNode):
     name: str
 
@@ -345222,7 +345254,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry.from_gdata(self.to_gdata())
 
-_breaker60: None = None
+_breaker61: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -345253,7 +345285,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(elements=copied_elements)
 
 
-_breaker61: None = None
+_breaker62: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet(yadata.MNode):
     address: junos_conf_root__configuration__interfaces__interface__unit__family__inet__address
 
@@ -345277,7 +345309,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet(
         raise Exception('Unreachable in junos_conf_root__configuration__interfaces__interface__unit__family__inet.copy()')
 
 
-_breaker62: None = None
+_breaker63: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family(yadata.MNode):
     inet: ?junos_conf_root__configuration__interfaces__interface__unit__family__inet
 
@@ -345306,7 +345338,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family(yadata
         return junos_conf_root__configuration__interfaces__interface__unit__family.from_gdata(self.to_gdata())
 
 
-_breaker63: None = None
+_breaker64: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.MNode):
     name: str
     description: ?str
@@ -345334,7 +345366,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.M
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit_entry.from_gdata(self.to_gdata())
 
-_breaker64: None = None
+_breaker65: None = None
 class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -345373,7 +345405,7 @@ class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedL
         return junos_conf_root__configuration__interfaces__interface__unit(elements=copied_elements)
 
 
-_breaker65: None = None
+_breaker66: None = None
 class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     name: str
     description: ?str
@@ -345409,7 +345441,7 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker66: None = None
+_breaker67: None = None
 class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -345450,7 +345482,7 @@ class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[st
         return junos_conf_root__configuration__interfaces__interface(elements=copied_elements)
 
 
-_breaker67: None = None
+_breaker68: None = None
 class junos_conf_root__configuration__interfaces(yadata.MNode):
     interface: junos_conf_root__configuration__interfaces__interface
 
@@ -345471,7 +345503,7 @@ class junos_conf_root__configuration__interfaces(yadata.MNode):
         return junos_conf_root__configuration__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker68: None = None
+_breaker69: None = None
 class junos_conf_root__configuration__chassis__aggregated_devices__ethernet(yadata.MNode):
     device_count: ?atom
 
@@ -345492,7 +345524,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices__ethernet(yada
         return junos_conf_root__configuration__chassis__aggregated_devices__ethernet.from_gdata(self.to_gdata())
 
 
-_breaker69: None = None
+_breaker70: None = None
 class junos_conf_root__configuration__chassis__aggregated_devices(yadata.MNode):
     ethernet: junos_conf_root__configuration__chassis__aggregated_devices__ethernet
 
@@ -345513,7 +345545,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices(yadata.MNode):
         return junos_conf_root__configuration__chassis__aggregated_devices.from_gdata(self.to_gdata())
 
 
-_breaker70: None = None
+_breaker71: None = None
 class junos_conf_root__configuration__chassis(yadata.MNode):
     aggregated_devices: junos_conf_root__configuration__chassis__aggregated_devices
 
@@ -345534,7 +345566,7 @@ class junos_conf_root__configuration__chassis(yadata.MNode):
         return junos_conf_root__configuration__chassis.from_gdata(self.to_gdata())
 
 
-_breaker71: None = None
+_breaker72: None = None
 class junos_conf_root__configuration(yadata.MNode):
     system: junos_conf_root__configuration__system
     routing_options: junos_conf_root__configuration__routing_options
@@ -345567,7 +345599,7 @@ class junos_conf_root__configuration(yadata.MNode):
         return junos_conf_root__configuration.from_gdata(self.to_gdata())
 
 
-_breaker72: None = None
+_breaker73: None = None
 class root(yadata.MNode):
     configuration: junos_conf_root__configuration
 
@@ -345614,7 +345646,7 @@ def _present(n: ?ygdata.Node) -> ?ygdata.Node:
             return n
     return None
 
-_breaker73: None = None
+_breaker74: None = None
 actor junos_conf_root__configuration__system_dst(cb: action(?junos_conf_root__configuration__system, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__system = None
@@ -345651,7 +345683,7 @@ class junos_conf_root__configuration__system_subs(SubscriptionNode):
         a = junos_conf_root__configuration__system_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker74: None = None
+_breaker75: None = None
 actor junos_conf_root__configuration__routing_options__autonomous_system_dst(cb: action(?junos_conf_root__configuration__routing_options__autonomous_system, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options__autonomous_system = None
@@ -345689,7 +345721,7 @@ class junos_conf_root__configuration__routing_options__autonomous_system_subs(Su
         a = junos_conf_root__configuration__routing_options__autonomous_system_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker75: None = None
+_breaker76: None = None
 actor junos_conf_root__configuration__routing_options__forwarding_table_dst(cb: action(?junos_conf_root__configuration__routing_options__forwarding_table, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options__forwarding_table = None
@@ -345727,7 +345759,7 @@ class junos_conf_root__configuration__routing_options__forwarding_table_subs(Sub
         a = junos_conf_root__configuration__routing_options__forwarding_table_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker76: None = None
+_breaker77: None = None
 actor junos_conf_root__configuration__routing_options_dst(cb: action(?junos_conf_root__configuration__routing_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_options = None
@@ -345768,7 +345800,7 @@ class junos_conf_root__configuration__routing_options_subs(SubscriptionNode):
         a = junos_conf_root__configuration__routing_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker77: None = None
+_breaker78: None = None
 class junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     next_hop: SubscriptionNode
@@ -345782,7 +345814,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         direct: list[SubscriptionNode] = [self.name, self.next_hop]
         return direct
 
-_breaker78: None = None
+_breaker79: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_dst(cb: action(?(instance_name: str, route_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options__static__route_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, route_name: str) = None
@@ -345833,7 +345865,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         direct: list[SubscriptionNode] = [self.name, self.next_hop]
         return direct
 
-_breaker79: None = None
+_breaker80: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options__static_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options__static, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -345875,7 +345907,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         a = junos_conf_root__configuration__routing_instances__instance__routing_options__static_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker80: None = None
+_breaker81: None = None
 actor junos_conf_root__configuration__routing_instances__instance__routing_options_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__routing_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -345916,7 +345948,7 @@ class junos_conf_root__configuration__routing_instances__instance__routing_optio
         a = junos_conf_root__configuration__routing_instances__instance__routing_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker81: None = None
+_breaker82: None = None
 actor junos_conf_root__configuration__routing_instances__instance__protocols__evpn__irb_symmetric_routing_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn__irb_symmetric_routing, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -345959,7 +345991,7 @@ class junos_conf_root__configuration__routing_instances__instance__protocols__ev
         a = junos_conf_root__configuration__routing_instances__instance__protocols__evpn__irb_symmetric_routing_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker82: None = None
+_breaker83: None = None
 actor junos_conf_root__configuration__routing_instances__instance__protocols__evpn__ip_prefix_routes_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn__ip_prefix_routes, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346006,7 +346038,7 @@ class junos_conf_root__configuration__routing_instances__instance__protocols__ev
         a = junos_conf_root__configuration__routing_instances__instance__protocols__evpn__ip_prefix_routes_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker83: None = None
+_breaker84: None = None
 actor junos_conf_root__configuration__routing_instances__instance__protocols__evpn_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols__evpn, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346054,7 +346086,7 @@ class junos_conf_root__configuration__routing_instances__instance__protocols__ev
         a = junos_conf_root__configuration__routing_instances__instance__protocols__evpn_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker84: None = None
+_breaker85: None = None
 actor junos_conf_root__configuration__routing_instances__instance__protocols_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__protocols, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346095,7 +346127,7 @@ class junos_conf_root__configuration__routing_instances__instance__protocols_sub
         a = junos_conf_root__configuration__routing_instances__instance__protocols_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker85: None = None
+_breaker86: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vtep_source_interface, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346136,7 +346168,7 @@ class junos_conf_root__configuration__routing_instances__instance__vtep_source_i
         a = junos_conf_root__configuration__routing_instances__instance__vtep_source_interface_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker86: None = None
+_breaker87: None = None
 class junos_conf_root__configuration__routing_instances__instance__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -346148,7 +346180,7 @@ class junos_conf_root__configuration__routing_instances__instance__interface_ent
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker87: None = None
+_breaker88: None = None
 actor junos_conf_root__configuration__routing_instances__instance__interface_dst(cb: action(?(instance_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, interface_name: str) = None
@@ -346195,7 +346227,7 @@ class junos_conf_root__configuration__routing_instances__instance__interface_sub
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker88: None = None
+_breaker89: None = None
 actor junos_conf_root__configuration__routing_instances__instance__route_distinguisher_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__route_distinguisher, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346236,7 +346268,7 @@ class junos_conf_root__configuration__routing_instances__instance__route_disting
         a = junos_conf_root__configuration__routing_instances__instance__route_distinguisher_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker89: None = None
+_breaker90: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vrf_target_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vrf_target, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346277,7 +346309,7 @@ class junos_conf_root__configuration__routing_instances__instance__vrf_target_su
         a = junos_conf_root__configuration__routing_instances__instance__vrf_target_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker90: None = None
+_breaker91: None = None
 class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -346289,7 +346321,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker91: None = None
+_breaker92: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_dst(cb: action(?(instance_name: str, vlan_name: str, interface_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, vlan_name: str, interface_name: str) = None
@@ -346338,7 +346370,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker92: None = None
+_breaker93: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_dst(cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, vlan_name: str) = None
@@ -346381,7 +346413,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans__vlan__
         a = junos_conf_root__configuration__routing_instances__instance__vlans__vlan__vxlan_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker93: None = None
+_breaker94: None = None
 class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     vlan_id: SubscriptionNode
@@ -346401,7 +346433,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_e
         direct: list[SubscriptionNode] = [self.name, self.vlan_id, self.interface, self.l3_interface, self.vxlan]
         return direct
 
-_breaker94: None = None
+_breaker95: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vlans__vlan_dst(cb: action(?(instance_name: str, vlan_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans__vlan_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str, vlan_name: str) = None
@@ -346457,7 +346489,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans__vlan_s
         direct: list[SubscriptionNode] = [self.name, self.vlan_id, self.interface, self.l3_interface, self.vxlan]
         return direct
 
-_breaker95: None = None
+_breaker96: None = None
 actor junos_conf_root__configuration__routing_instances__instance__vlans_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance__vlans, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346498,7 +346530,7 @@ class junos_conf_root__configuration__routing_instances__instance__vlans_subs(Su
         a = junos_conf_root__configuration__routing_instances__instance__vlans_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker96: None = None
+_breaker97: None = None
 class junos_conf_root__configuration__routing_instances__instance_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     instance_type: SubscriptionNode
@@ -346528,7 +346560,7 @@ class junos_conf_root__configuration__routing_instances__instance_entry_subs(Sub
         direct: list[SubscriptionNode] = [self.name, self.instance_type, self.routing_options, self.protocols, self.vtep_source_interface, self.service_type, self.interface, self.route_distinguisher, self.vrf_target, self.vlans]
         return direct
 
-_breaker97: None = None
+_breaker98: None = None
 actor junos_conf_root__configuration__routing_instances__instance_dst(cb: action(?(instance_name: str), ?junos_conf_root__configuration__routing_instances__instance_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(instance_name: str) = None
@@ -346592,7 +346624,7 @@ class junos_conf_root__configuration__routing_instances__instance_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.instance_type, self.routing_options, self.protocols, self.vtep_source_interface, self.service_type, self.interface, self.route_distinguisher, self.vrf_target, self.vlans]
         return direct
 
-_breaker98: None = None
+_breaker99: None = None
 actor junos_conf_root__configuration__routing_instances_dst(cb: action(?junos_conf_root__configuration__routing_instances, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__routing_instances = None
@@ -346629,7 +346661,7 @@ class junos_conf_root__configuration__routing_instances_subs(SubscriptionNode):
         a = junos_conf_root__configuration__routing_instances_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker99: None = None
+_breaker100: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__multihop_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__multihop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346673,7 +346705,7 @@ class junos_conf_root__configuration__protocols__bgp__group__multihop_subs(Subsc
         a = junos_conf_root__configuration__protocols__bgp__group__multihop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker100: None = None
+_breaker101: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346715,7 +346747,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet__unica
         a = junos_conf_root__configuration__protocols__bgp__group__family__inet__unicast_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker101: None = None
+_breaker102: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__inet_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__inet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346758,7 +346790,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__inet_subs(S
         a = junos_conf_root__configuration__protocols__bgp__group__family__inet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker102: None = None
+_breaker103: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346800,7 +346832,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn__signa
         a = junos_conf_root__configuration__protocols__bgp__group__family__evpn__signaling_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker103: None = None
+_breaker104: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family__evpn_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family__evpn, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346843,7 +346875,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family__evpn_subs(S
         a = junos_conf_root__configuration__protocols__bgp__group__family__evpn_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker104: None = None
+_breaker105: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__family_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__family, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346887,7 +346919,7 @@ class junos_conf_root__configuration__protocols__bgp__group__family_subs(Subscri
         a = junos_conf_root__configuration__protocols__bgp__group__family_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker105: None = None
+_breaker106: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__multipath_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group__multipath, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -346929,23 +346961,70 @@ class junos_conf_root__configuration__protocols__bgp__group__multipath_subs(Subs
         a = junos_conf_root__configuration__protocols__bgp__group__multipath_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker106: None = None
+_breaker107: None = None
+actor junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_dst(cb: action(?(group_name: str, neighbor_name: str), ?junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(group_name: str, neighbor_name: str) = None
+        inst: ?junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_junos_conf_root__configuration)
+                c2 = _at(c1, _ID_junos_conf_protocols__protocols)
+                c3 = _at(c2, _ID_junos_conf_protocols__bgp)
+                e4 = _one(_at(c3, _ID_junos_conf_protocols__group), 'group')
+                e5 = _one(_at(e4, _ID_junos_conf_protocols__neighbor), 'neighbor')
+                c6 = _at(e5, _ID_junos_conf_protocols__bfd_liveness_detection)
+                keys = (group_name=e4.get_str(_ID_junos_conf_protocols__name), neighbor_name=e5.get_str(_ID_junos_conf_protocols__name))
+                here = _present(c6)
+                if here is not None:
+                    inst = junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_subs(SubscriptionNode):
+    minimum_interval: SubscriptionNode
+    multiplier: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.minimum_interval = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__minimum_interval, parent=path))
+        self.multiplier = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__multiplier, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.minimum_interval, self.multiplier]
+        return direct
+
+    proc def dst(self, cb: action(?(group_name: str, neighbor_name: str), ?junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker108: None = None
 class junos_conf_root__configuration__protocols__bgp__group__neighbor_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
     peer_as: SubscriptionNode
+    bfd_liveness_detection: junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_subs
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__name, parent=path))
         self.description = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__description, parent=path))
         self.peer_as = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__peer_as, parent=path))
+        self.bfd_liveness_detection = junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_subs(SubscriptionPath(_ID_junos_conf_protocols__bfd_liveness_detection, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as]
+        direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as, self.bfd_liveness_detection]
         return direct
 
-_breaker107: None = None
+_breaker109: None = None
 actor junos_conf_root__configuration__protocols__bgp__group__neighbor_dst(cb: action(?(group_name: str, neighbor_name: str), ?junos_conf_root__configuration__protocols__bgp__group__neighbor_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str, neighbor_name: str) = None
@@ -346973,11 +347052,13 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor_subs(Subsc
     name: SubscriptionNode
     description: SubscriptionNode
     peer_as: SubscriptionNode
+    bfd_liveness_detection: junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.name = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__name, parent=path))
         self.description = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__description, parent=path))
         self.peer_as = SubscriptionNode(SubscriptionPath(_ID_junos_conf_protocols__peer_as, parent=path))
+        self.bfd_liveness_detection = junos_conf_root__configuration__protocols__bgp__group__neighbor__bfd_liveness_detection_subs(SubscriptionPath(_ID_junos_conf_protocols__bfd_liveness_detection, parent=path))
 
     pure def entry(self, name: str) -> junos_conf_root__configuration__protocols__bgp__group__neighbor_entry_subs:
         predicates = [
@@ -346994,10 +347075,10 @@ class junos_conf_root__configuration__protocols__bgp__group__neighbor_subs(Subsc
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as]
+        direct: list[SubscriptionNode] = [self.name, self.description, self.peer_as, self.bfd_liveness_detection]
         return direct
 
-_breaker108: None = None
+_breaker110: None = None
 class junos_conf_root__configuration__protocols__bgp__group_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     type: SubscriptionNode
@@ -347027,7 +347108,7 @@ class junos_conf_root__configuration__protocols__bgp__group_entry_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.type, self.multihop, self.accept_remote_nexthop, self.local_address, self.import, self.family, self.export, self.multipath, self.neighbor]
         return direct
 
-_breaker109: None = None
+_breaker111: None = None
 actor junos_conf_root__configuration__protocols__bgp__group_dst(cb: action(?(group_name: str), ?junos_conf_root__configuration__protocols__bgp__group_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(group_name: str) = None
@@ -347092,7 +347173,7 @@ class junos_conf_root__configuration__protocols__bgp__group_subs(SubscriptionNod
         direct: list[SubscriptionNode] = [self.name, self.type, self.multihop, self.accept_remote_nexthop, self.local_address, self.import, self.family, self.export, self.multipath, self.neighbor]
         return direct
 
-_breaker110: None = None
+_breaker112: None = None
 actor junos_conf_root__configuration__protocols__bgp_dst(cb: action(?junos_conf_root__configuration__protocols__bgp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols__bgp = None
@@ -347130,7 +347211,7 @@ class junos_conf_root__configuration__protocols__bgp_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols__bgp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker111: None = None
+_breaker113: None = None
 class junos_conf_root__configuration__protocols__lldp__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -347142,7 +347223,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_entry_subs(Subs
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker112: None = None
+_breaker114: None = None
 actor junos_conf_root__configuration__protocols__lldp__interface_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__protocols__lldp__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347189,7 +347270,7 @@ class junos_conf_root__configuration__protocols__lldp__interface_subs(Subscripti
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker113: None = None
+_breaker115: None = None
 actor junos_conf_root__configuration__protocols__lldp_dst(cb: action(?junos_conf_root__configuration__protocols__lldp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols__lldp = None
@@ -347229,7 +347310,7 @@ class junos_conf_root__configuration__protocols__lldp_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols__lldp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker114: None = None
+_breaker116: None = None
 actor junos_conf_root__configuration__protocols_dst(cb: action(?junos_conf_root__configuration__protocols, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__protocols = None
@@ -347268,7 +347349,7 @@ class junos_conf_root__configuration__protocols_subs(SubscriptionNode):
         a = junos_conf_root__configuration__protocols_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker115: None = None
+_breaker117: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry_subs(SubscriptionNode):
     address: SubscriptionNode
     choice_ident: SubscriptionNode
@@ -347284,7 +347365,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         direct: list[SubscriptionNode] = [self.address, self.choice_ident, self.choice_value]
         return direct
 
-_breaker116: None = None
+_breaker118: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_dst(cb: action(?(policy_statement_name: str, term_name: str, route_filter_address: str, route_filter_choice_ident: str, route_filter_choice_value: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__from__route_filter_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str, route_filter_address: str, route_filter_choice_ident: str, route_filter_choice_value: str) = None
@@ -347339,7 +347420,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         direct: list[SubscriptionNode] = [self.address, self.choice_ident, self.choice_value]
         return direct
 
-_breaker117: None = None
+_breaker119: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__from_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__from, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -347383,7 +347464,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__fr
         a = junos_conf_root__configuration__policy_options__policy_statement__term__from_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker118: None = None
+_breaker120: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -347426,7 +347507,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then__next_hop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker119: None = None
+_breaker121: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -347469,7 +347550,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then__load_balance_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker120: None = None
+_breaker122: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term__then_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term__then, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -347517,7 +347598,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term__th
         a = junos_conf_root__configuration__policy_options__policy_statement__term__then_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker121: None = None
+_breaker123: None = None
 class junos_conf_root__configuration__policy_options__policy_statement__term_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     from: junos_conf_root__configuration__policy_options__policy_statement__term__from_subs
@@ -347533,7 +347614,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_ent
         direct: list[SubscriptionNode] = [self.name, self.from, self.then]
         return direct
 
-_breaker122: None = None
+_breaker124: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement__term_dst(cb: action(?(policy_statement_name: str, term_name: str), ?junos_conf_root__configuration__policy_options__policy_statement__term_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str, term_name: str) = None
@@ -347584,7 +347665,7 @@ class junos_conf_root__configuration__policy_options__policy_statement__term_sub
         direct: list[SubscriptionNode] = [self.name, self.from, self.then]
         return direct
 
-_breaker123: None = None
+_breaker125: None = None
 class junos_conf_root__configuration__policy_options__policy_statement_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     term: junos_conf_root__configuration__policy_options__policy_statement__term_subs
@@ -347598,7 +347679,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_entry_sub
         direct: list[SubscriptionNode] = [self.name, self.term]
         return direct
 
-_breaker124: None = None
+_breaker126: None = None
 actor junos_conf_root__configuration__policy_options__policy_statement_dst(cb: action(?(policy_statement_name: str), ?junos_conf_root__configuration__policy_options__policy_statement_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_statement_name: str) = None
@@ -347646,7 +347727,7 @@ class junos_conf_root__configuration__policy_options__policy_statement_subs(Subs
         direct: list[SubscriptionNode] = [self.name, self.term]
         return direct
 
-_breaker125: None = None
+_breaker127: None = None
 actor junos_conf_root__configuration__policy_options_dst(cb: action(?junos_conf_root__configuration__policy_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__policy_options = None
@@ -347683,7 +347764,7 @@ class junos_conf_root__configuration__policy_options_subs(SubscriptionNode):
         a = junos_conf_root__configuration__policy_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker126: None = None
+_breaker128: None = None
 actor junos_conf_root__configuration__interfaces__interface__esi_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface__esi, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347726,7 +347807,7 @@ class junos_conf_root__configuration__interfaces__interface__esi_subs(Subscripti
         a = junos_conf_root__configuration__interfaces__interface__esi_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker127: None = None
+_breaker129: None = None
 actor junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347768,7 +347849,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options__i
         a = junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker128: None = None
+_breaker130: None = None
 actor junos_conf_root__configuration__interfaces__interface__gigether_options_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface__gigether_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347809,7 +347890,7 @@ class junos_conf_root__configuration__interfaces__interface__gigether_options_su
         a = junos_conf_root__configuration__interfaces__interface__gigether_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker129: None = None
+_breaker131: None = None
 actor junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347857,7 +347938,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         a = junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker130: None = None
+_breaker132: None = None
 actor junos_conf_root__configuration__interfaces__interface__aggregated_ether_options_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface__aggregated_ether_options, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -347898,7 +347979,7 @@ class junos_conf_root__configuration__interfaces__interface__aggregated_ether_op
         a = junos_conf_root__configuration__interfaces__interface__aggregated_ether_options_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker131: None = None
+_breaker133: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry_subs(SubscriptionNode):
     name: SubscriptionNode
 
@@ -347910,7 +347991,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker132: None = None
+_breaker134: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_dst(cb: action(?(interface_name: str, unit_name: str, address_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str, address_name: str) = None
@@ -347960,7 +348041,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         direct: list[SubscriptionNode] = [self.name]
         return direct
 
-_breaker133: None = None
+_breaker135: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family__inet_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family__inet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -348003,7 +348084,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         a = junos_conf_root__configuration__interfaces__interface__unit__family__inet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker134: None = None
+_breaker136: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit__family_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit__family, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -348045,7 +348126,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family_subs(S
         a = junos_conf_root__configuration__interfaces__interface__unit__family_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker135: None = None
+_breaker137: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
@@ -348067,7 +348148,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry_subs(Sub
         direct: list[SubscriptionNode] = [self.name, self.description, self.encapsulation, self.vlan_id, self.family, self.mac]
         return direct
 
-_breaker136: None = None
+_breaker138: None = None
 actor junos_conf_root__configuration__interfaces__interface__unit_dst(cb: action(?(interface_name: str, unit_name: str), ?junos_conf_root__configuration__interfaces__interface__unit_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, unit_name: str) = None
@@ -348124,7 +348205,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.description, self.encapsulation, self.vlan_id, self.family, self.mac]
         return direct
 
-_breaker137: None = None
+_breaker139: None = None
 class junos_conf_root__configuration__interfaces__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     description: SubscriptionNode
@@ -348154,7 +348235,7 @@ class junos_conf_root__configuration__interfaces__interface_entry_subs(Subscript
         direct: list[SubscriptionNode] = [self.name, self.description, self.flexible_vlan_tagging, self.native_vlan_id, self.mtu, self.encapsulation, self.esi, self.gigether_options, self.aggregated_ether_options, self.unit]
         return direct
 
-_breaker138: None = None
+_breaker140: None = None
 actor junos_conf_root__configuration__interfaces__interface_dst(cb: action(?(interface_name: str), ?junos_conf_root__configuration__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -348218,7 +348299,7 @@ class junos_conf_root__configuration__interfaces__interface_subs(SubscriptionNod
         direct: list[SubscriptionNode] = [self.name, self.description, self.flexible_vlan_tagging, self.native_vlan_id, self.mtu, self.encapsulation, self.esi, self.gigether_options, self.aggregated_ether_options, self.unit]
         return direct
 
-_breaker139: None = None
+_breaker141: None = None
 actor junos_conf_root__configuration__interfaces_dst(cb: action(?junos_conf_root__configuration__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__interfaces = None
@@ -348255,7 +348336,7 @@ class junos_conf_root__configuration__interfaces_subs(SubscriptionNode):
         a = junos_conf_root__configuration__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker140: None = None
+_breaker142: None = None
 actor junos_conf_root__configuration__chassis__aggregated_devices__ethernet_dst(cb: action(?junos_conf_root__configuration__chassis__aggregated_devices__ethernet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__chassis__aggregated_devices__ethernet = None
@@ -348294,7 +348375,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices__ethernet_subs
         a = junos_conf_root__configuration__chassis__aggregated_devices__ethernet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker141: None = None
+_breaker143: None = None
 actor junos_conf_root__configuration__chassis__aggregated_devices_dst(cb: action(?junos_conf_root__configuration__chassis__aggregated_devices, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__chassis__aggregated_devices = None
@@ -348332,7 +348413,7 @@ class junos_conf_root__configuration__chassis__aggregated_devices_subs(Subscript
         a = junos_conf_root__configuration__chassis__aggregated_devices_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker142: None = None
+_breaker144: None = None
 actor junos_conf_root__configuration__chassis_dst(cb: action(?junos_conf_root__configuration__chassis, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration__chassis = None
@@ -348369,7 +348450,7 @@ class junos_conf_root__configuration__chassis_subs(SubscriptionNode):
         a = junos_conf_root__configuration__chassis_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker143: None = None
+_breaker145: None = None
 actor junos_conf_root__configuration_dst(cb: action(?junos_conf_root__configuration, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?junos_conf_root__configuration = None
@@ -348417,7 +348498,7 @@ class junos_conf_root__configuration_subs(SubscriptionNode):
         a = junos_conf_root__configuration_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker144: None = None
+_breaker146: None = None
 class root_subs(SubscriptionNode):
     configuration: junos_conf_root__configuration_subs
 
