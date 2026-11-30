@@ -425,6 +425,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             dev.System.bgp_items.inst_items.asn = str(i.asn)
             dom = _nxos_bgp_domain(dev, _NXOS_DEFAULT_VRF)
             dom.rtrId = i.ipv4_address
+            # No graceful restart, which NX-OS announces by default: a peer
+            # that helps (Junos, NX-OS) would go on sending through a switch
+            # that hangs for minutes after its session went down
+            dom.gr_items.ctrl = ""
             af = dom.af_items.DomAf_list.create(_NXOS_IPV4_UNICAST)
             af.maxExtEcmp = u64(_FABRIC_ECMP_PATHS)
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
