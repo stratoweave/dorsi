@@ -201,6 +201,8 @@ def _crpd_accept_term(dev: crpd244.root, policy: str, term: str):
 # management-address and management-gateway of the switch, as for EOS.
 _VJUNOS_MODULE = "junos-conf-interfaces"
 _VJUNOS_LOOPBACK = "lo0"
+# As many as VJUNOS_LAGS of the CFS
+_VJUNOS_LAGS = 128
 _VJUNOS_MGMT_INTERFACE = "fxp0"
 _VJUNOS_MGMT_INSTANCE = "mgmt_junos"
 # The mtu of a Junos interface is that of the media and includes the 14 bytes
@@ -650,6 +652,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             ecmp = conf.policy_options.policy_statement.create(_CRPD_ECMP_POLICY).term.create("all")
             # Despite its name, per-packet balances the flows over the paths
             ecmp.then.load_balance.per_packet = True
+
+            if i.role == "leaf":
+                # Junos makes the ae interfaces of the server LAGs by number
+                conf.chassis.aggregated_devices.ethernet.device_count = u64(_VJUNOS_LAGS)
 
             if i.evpn:
                 exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
@@ -1499,7 +1505,10 @@ class ServerPort(base.ServerPort):
             # As on cRPD
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper vJunos-switch", err=True)
             dev = vjunos244.root()
-            dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            port = dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            lag = i.lag
+            if lag is not None:
+                port.gigether_options.ieee_802_3ad.bundle = lag
             dev.configuration.protocols.lldp.interface.create(i.name)
             return dev
 
@@ -1953,6 +1962,21 @@ class ServerLag(base.ServerLag):
                 es.config.redundancy_mode = "openconfig-evpn-types:ALL_ACTIVE"
                 es.config.es_import_route_target = es_import_route_target(esi)
                 es.config.interface = i.name
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            dev = vjunos244.root()
+            ae = dev.configuration.interfaces.interface.create(i.name, description="Server {i.server}")
+            lacp = ae.aggregated_ether_options.lacp
+            lacp.active = True
+            lacp.periodic = "fast"
+            lacp.system_id = i.lacp_system_id
+            lacp.admin_key = i.lacp_admin_key
+            esi = i.esi
+            if esi is not None:
+                # All-active ethernet segment, shared with the other leaf
+                ae.esi.identifier = esi
+                ae.esi.all_active = True
             return dev
 
         raise UnsupportedDevice()
@@ -2602,8 +2626,12 @@ proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->Non
 actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
     _oper = base.ServerLag.new_state(path)
     _dynstate = dynstate
+    var _running = True
+    var _vjunos_poll: ?_CrpdPortPoll = None
 
     def publish(oper_status: ?str, es_status: ?str):
+        if not _running:
+            return
         _oper.state.oper_status = oper_status
         _oper.state.es_status = es_status
         update_oper(_oper)
@@ -2645,6 +2673,21 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
             srl_subs.add(es.oper_state.subscribe(period=_POLL_PERIOD))
         eos_subs = {eos436_oper.subs.interfaces.interface.entry(conf.name).state.oper_status.subscribe(period=_POLL_PERIOD)}
         _poll.declare(srl_subs, eos_subs)
+        if _VJUNOS_MODULE in dev.get_modules().0:
+            poll = _vjunos_poll
+            if poll is not None:
+                poll.watch(conf.name, None)
+            else:
+                new_poll = _CrpdPortPoll(path, dev, on_vjunos, True)
+                new_poll.watch(conf.name, None)
+                _vjunos_poll = new_poll
+
+    def on_vjunos(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
+        publish(oper_status, None)
 
     def shutdown():
+        _running = False
+        poll = _vjunos_poll
+        if poll is not None:
+            poll.stop()
         _poll.shutdown()

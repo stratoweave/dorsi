@@ -62,3 +62,15 @@ check-routed:
 	@$(call overlay_ping,server3,10.20.20.1)
 	@$(call overlay_ping,server3,10.10.10.1)
 	@$(call overlay_ping_mtu,server1,10.20.20.12)
+
+# ip-fabric-lag.xml (CONFIG=ip-fabric-lag.xml) adds server4 to web, on an ESI-LAG
+# of leaf2 and leaf3
+.PHONY: check-lag
+check-lag: check-overlay
+	@$(call overlay_ping,server4,10.10.10.11)
+	@$(call overlay_ping,server4,10.10.10.12)
+	@$(call overlay_ping,server4,10.10.10.13)
+	@$(call overlay_ping,server1,10.10.10.14)
+	@$(call overlay_ping,server2,10.10.10.14)
+	@$(call overlay_ping,server3,10.10.10.14)
+	@$(call overlay_ping_mtu,server4,10.10.10.11)

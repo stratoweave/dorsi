@@ -329,6 +329,14 @@ def three_stage_mixed_vjunos_routed():
     db_att.vlan = None
     return root
 
+# The overlay with server4 on an ESI-LAG of both vJunos leaves
+def three_stage_mixed_vjunos_lag():
+    root = three_stage_mixed_vjunos_overlay()
+    f = root.ip_fabric.fabric.get("dc1")!
+    add_server(f, "server4", "dual-homed", [("leaf2", "ge-0/0/3", "eth1"), ("leaf3", "ge-0/0/3", "eth2")])
+    f.server.get("server4")!.attachment.create(("t1", "web"), vlan=30, ipv4_address="10.10.10.14/24")
+    return root
+
 # The EVPN-VXLAN overlay of the fabric-3stage-mixed-n9kv lab: network t1/web
 # joins server1 on leaf1 (SR Linux) and server3 on leaf3 (Cisco NX-OS),
 # tagged with VLAN 30, and network t1/db server2 and server3, on the NX-OS
@@ -510,3 +518,8 @@ actor _test_fabric_three_stage_mixed_vjunos_routed(t: testing.AsyncT):
     proc def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_routed().to_gdata())
+
+actor _test_fabric_three_stage_mixed_vjunos_lag(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_vjunos_lag().to_gdata())

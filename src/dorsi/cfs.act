@@ -140,9 +140,10 @@ _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
 _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
-# Junos: no server LAG yet, and EVPN
-# sessions of its own between the loopbacks
+# Junos has EVPN sessions of its own between the loopbacks
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
+# The ae interfaces a vJunos-switch makes, ae0 and up
+VJUNOS_LAGS = 128
 # Device types that run BFD on the eBGP sessions of the fabric links
 _BFD_TYPES = {"NokiaSRLinux_25_3_2"}
 # Device types that take the EVPN-VXLAN overlay
@@ -154,7 +155,11 @@ _VLAN_BRIDGING_TYPES = {_EOS, _CRPD, _VJUNOS}
 def server_lag_name(ports: list[str], switch_type: str) -> str:
     """The LAG of a server on a leaf, named after the lowest of its ports."""
     n = min([_trailing_int(p, 0) for p in ports])
-    return "Port-Channel{n}" if switch_type == _EOS else "lag{n}"
+    if switch_type == _EOS:
+        return "Port-Channel{n}"
+    if switch_type == _VJUNOS:
+        return "ae{n}"
+    return "lag{n}"
 
 
 def overlay_vlan(vni: int) -> int:
@@ -637,14 +642,13 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                                 errors.append("{what}: its VLAN {tag} on {leaf} is the internal VLAN of {other}, the switch would bridge it there")
                 if sw is not None and sw.type == _NXOS and server_uses_lag(server, leaf_ports[leaf]):
                     errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({_NXOS}) yet")
-                if sw is not None and sw.type in _JUNOS_TYPES:
-                    # Junos bridges a server port as a unit of its VLAN tag. On
-                    # cRPD an untagged port and a LAG did not come up in the
-                    # lab; on vJunos-switch a LAG is not tried yet.
+                if sw is not None and sw.type == _CRPD:
+                    # cRPD bridges a server port as a VLAN subinterface; an
+                    # untagged port and a LAG did not come up in the lab
                     if server_uses_lag(server, leaf_ports[leaf]):
                         errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({sw.type}) yet")
                     for att in server.attachment:
-                        if att.vlan is None and sw.type == _CRPD:
+                        if att.vlan is None:
                             errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({sw.type}) yet, set a vlan")
         if len(server.attachment) > 0 and server.connectivity.profile == "dual-homed":
             es = server_es_name(server.name)
@@ -658,6 +662,8 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                 lag_id = _trailing_int(lag, 0)
                 if lag_id < 1 or lag_id > 1000:
                     errors.append("{what}: the LAG on {leaf} is named after its lowest port, whose number must be 1 to 1000")
+                elif sw is not None and sw.type == _VJUNOS and lag_id >= VJUNOS_LAGS:
+                    errors.append("{what}: the LAG on {leaf} is named after its lowest port, whose number must be below {VJUNOS_LAGS} on {_VJUNOS}")
                 elif key in lags:
                     errors.append("{what}: its LAG on {leaf}, {lag}, is also that of server {lags[key]}")
                 else:

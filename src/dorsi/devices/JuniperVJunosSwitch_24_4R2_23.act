@@ -23,6 +23,7 @@ pure def src_yang() -> list[YangSource]:
 
 
 NS_junos_common_types: str = 'http://yang.juniper.net/junos/common/types'
+NS_junos_conf_chassis: str = 'http://yang.juniper.net/junos/conf/chassis'
 NS_junos_conf_interfaces: str = 'http://yang.juniper.net/junos/conf/interfaces'
 NS_junos_conf_policy_options: str = 'http://yang.juniper.net/junos/conf/policy-options'
 NS_junos_conf_protocols: str = 'http://yang.juniper.net/junos/conf/protocols'
@@ -31,18 +32,34 @@ NS_junos_conf_routing_instances: str = 'http://yang.juniper.net/junos/conf/routi
 NS_junos_conf_routing_options: str = 'http://yang.juniper.net/junos/conf/routing-options'
 NS_junos_conf_system: str = 'http://yang.juniper.net/junos/conf/system'
 
+_ID_junos_conf_chassis__aggregated_devices: ygdata.Id = ygdata.Id(NS_junos_conf_chassis, 'aggregated-devices')
+_ID_junos_conf_chassis__chassis: ygdata.Id = ygdata.Id(NS_junos_conf_chassis, 'chassis')
+_ID_junos_conf_chassis__device_count: ygdata.Id = ygdata.Id(NS_junos_conf_chassis, 'device-count')
+_ID_junos_conf_chassis__ethernet: ygdata.Id = ygdata.Id(NS_junos_conf_chassis, 'ethernet')
+_ID_junos_conf_interfaces__active: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'active')
 _ID_junos_conf_interfaces__address: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'address')
+_ID_junos_conf_interfaces__admin_key: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'admin-key')
+_ID_junos_conf_interfaces__aggregated_ether_options: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'aggregated-ether-options')
+_ID_junos_conf_interfaces__all_active: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'all-active')
+_ID_junos_conf_interfaces__bundle: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'bundle')
 _ID_junos_conf_interfaces__description: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'description')
 _ID_junos_conf_interfaces__encapsulation: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'encapsulation')
+_ID_junos_conf_interfaces__esi: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'esi')
 _ID_junos_conf_interfaces__family: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'family')
 _ID_junos_conf_interfaces__flexible_vlan_tagging: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'flexible-vlan-tagging')
+_ID_junos_conf_interfaces__gigether_options: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'gigether-options')
+_ID_junos_conf_interfaces__identifier: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'identifier')
+_ID_junos_conf_interfaces__ieee_802_3ad: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'ieee-802.3ad')
 _ID_junos_conf_interfaces__inet: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'inet')
 _ID_junos_conf_interfaces__interface: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'interface')
 _ID_junos_conf_interfaces__interfaces: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'interfaces')
+_ID_junos_conf_interfaces__lacp: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'lacp')
 _ID_junos_conf_interfaces__mac: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'mac')
 _ID_junos_conf_interfaces__mtu: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'mtu')
 _ID_junos_conf_interfaces__name: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'name')
 _ID_junos_conf_interfaces__native_vlan_id: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'native-vlan-id')
+_ID_junos_conf_interfaces__periodic: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'periodic')
+_ID_junos_conf_interfaces__system_id: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'system-id')
 _ID_junos_conf_interfaces__unit: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'unit')
 _ID_junos_conf_interfaces__vlan_id: ygdata.Id = ygdata.Id(NS_junos_conf_interfaces, 'vlan-id')
 _ID_junos_conf_policy_options__accept: ygdata.Id = ygdata.Id(NS_junos_conf_policy_options, 'accept')
@@ -1519,6 +1536,119 @@ class junos_conf_root__configuration__policy_options(yadata.MNode):
 
 
 _breaker54: None = None
+class junos_conf_root__configuration__interfaces__interface__esi(yadata.MNode):
+    identifier: ?str
+    all_active: ?bool
+
+    mut def __init__(self, identifier: ?str=None, all_active: ?bool=None) -> None:
+        self.identifier = identifier
+        self.all_active = all_active
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-interfaces:interfaces', 'interface', 'esi'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__interfaces__interface__esi:
+        if n is not None:
+            return junos_conf_root__configuration__interfaces__interface__esi(identifier=n.get_opt_str(_ID_junos_conf_interfaces__identifier), all_active=n.get_opt_empty(_ID_junos_conf_interfaces__all_active))
+        return junos_conf_root__configuration__interfaces__interface__esi()
+
+    mut def copy(self) -> junos_conf_root__configuration__interfaces__interface__esi:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__interfaces__interface__esi.from_gdata(self.to_gdata())
+
+
+_breaker55: None = None
+class junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad(yadata.MNode):
+    bundle: ?str
+
+    mut def __init__(self, bundle: ?str=None) -> None:
+        self.bundle = bundle
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-interfaces:interfaces', 'interface', 'gigether-options', 'ieee-802.3ad'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad:
+        if n is not None:
+            return junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad(bundle=n.get_opt_str(_ID_junos_conf_interfaces__bundle))
+        return junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad()
+
+    mut def copy(self) -> junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad.from_gdata(self.to_gdata())
+
+
+_breaker56: None = None
+class junos_conf_root__configuration__interfaces__interface__gigether_options(yadata.MNode):
+    ieee_802_3ad: junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad
+
+    mut def __init__(self, ieee_802_3ad: ?junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad=None) -> None:
+        self.ieee_802_3ad = ieee_802_3ad if ieee_802_3ad is not None else junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-interfaces:interfaces', 'interface', 'gigether-options'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__interfaces__interface__gigether_options:
+        if n is not None:
+            return junos_conf_root__configuration__interfaces__interface__gigether_options(ieee_802_3ad=junos_conf_root__configuration__interfaces__interface__gigether_options__ieee_802_3ad.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__ieee_802_3ad)))
+        return junos_conf_root__configuration__interfaces__interface__gigether_options()
+
+    mut def copy(self) -> junos_conf_root__configuration__interfaces__interface__gigether_options:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__interfaces__interface__gigether_options.from_gdata(self.to_gdata())
+
+
+_breaker57: None = None
+class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp(yadata.MNode):
+    active: ?bool
+    periodic: ?str
+    system_id: ?str
+    admin_key: ?atom
+
+    mut def __init__(self, active: ?bool=None, periodic: ?str=None, system_id: ?str=None, admin_key: ?atom=None) -> None:
+        self.active = active
+        self.periodic = periodic
+        self.system_id = system_id
+        self.admin_key = admin_key
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-interfaces:interfaces', 'interface', 'aggregated-ether-options', 'lacp'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp:
+        if n is not None:
+            return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp(active=n.get_opt_empty(_ID_junos_conf_interfaces__active), periodic=n.get_opt_str(_ID_junos_conf_interfaces__periodic), system_id=n.get_opt_str(_ID_junos_conf_interfaces__system_id), admin_key=n.get_opt_atom(_ID_junos_conf_interfaces__admin_key))
+        return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp()
+
+    mut def copy(self) -> junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp.from_gdata(self.to_gdata())
+
+
+_breaker58: None = None
+class junos_conf_root__configuration__interfaces__interface__aggregated_ether_options(yadata.MNode):
+    lacp: junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp
+
+    mut def __init__(self, lacp: ?junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp=None) -> None:
+        self.lacp = lacp if lacp is not None else junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-interfaces:interfaces', 'interface', 'aggregated-ether-options'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__interfaces__interface__aggregated_ether_options:
+        if n is not None:
+            return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options(lacp=junos_conf_root__configuration__interfaces__interface__aggregated_ether_options__lacp.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__lacp)))
+        return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options()
+
+    mut def copy(self) -> junos_conf_root__configuration__interfaces__interface__aggregated_ether_options:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__interfaces__interface__aggregated_ether_options.from_gdata(self.to_gdata())
+
+
+_breaker59: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry(yadata.MNode):
     name: str
 
@@ -1536,7 +1666,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry.from_gdata(self.to_gdata())
 
-_breaker55: None = None
+_breaker60: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit__family__inet__address_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1567,7 +1697,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet_
         return junos_conf_root__configuration__interfaces__interface__unit__family__inet__address(elements=copied_elements)
 
 
-_breaker56: None = None
+_breaker61: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family__inet(yadata.MNode):
     address: junos_conf_root__configuration__interfaces__interface__unit__family__inet__address
 
@@ -1591,7 +1721,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family__inet(
         raise Exception('Unreachable in junos_conf_root__configuration__interfaces__interface__unit__family__inet.copy()')
 
 
-_breaker57: None = None
+_breaker62: None = None
 class junos_conf_root__configuration__interfaces__interface__unit__family(yadata.MNode):
     inet: ?junos_conf_root__configuration__interfaces__interface__unit__family__inet
 
@@ -1620,7 +1750,7 @@ class junos_conf_root__configuration__interfaces__interface__unit__family(yadata
         return junos_conf_root__configuration__interfaces__interface__unit__family.from_gdata(self.to_gdata())
 
 
-_breaker58: None = None
+_breaker63: None = None
 class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.MNode):
     name: str
     description: ?str
@@ -1648,7 +1778,7 @@ class junos_conf_root__configuration__interfaces__interface__unit_entry(yadata.M
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface__unit_entry.from_gdata(self.to_gdata())
 
-_breaker59: None = None
+_breaker64: None = None
 class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface__unit_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1687,7 +1817,7 @@ class junos_conf_root__configuration__interfaces__interface__unit(yadata.MKeyedL
         return junos_conf_root__configuration__interfaces__interface__unit(elements=copied_elements)
 
 
-_breaker60: None = None
+_breaker65: None = None
 class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     name: str
     description: ?str
@@ -1695,15 +1825,21 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
     native_vlan_id: ?atom
     mtu: ?atom
     encapsulation: ?str
+    esi: junos_conf_root__configuration__interfaces__interface__esi
+    gigether_options: junos_conf_root__configuration__interfaces__interface__gigether_options
+    aggregated_ether_options: junos_conf_root__configuration__interfaces__interface__aggregated_ether_options
     unit: junos_conf_root__configuration__interfaces__interface__unit
 
-    mut def __init__(self, name: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, native_vlan_id: ?atom=None, mtu: ?atom=None, encapsulation: ?str=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
+    mut def __init__(self, name: str, description: ?str=None, flexible_vlan_tagging: ?bool=None, native_vlan_id: ?atom=None, mtu: ?atom=None, encapsulation: ?str=None, esi: ?junos_conf_root__configuration__interfaces__interface__esi=None, gigether_options: ?junos_conf_root__configuration__interfaces__interface__gigether_options=None, aggregated_ether_options: ?junos_conf_root__configuration__interfaces__interface__aggregated_ether_options=None, unit: list[junos_conf_root__configuration__interfaces__interface__unit_entry]=[]) -> None:
         self.name = name
         self.description = description
         self.flexible_vlan_tagging = flexible_vlan_tagging
         self.native_vlan_id = native_vlan_id
         self.mtu = mtu
         self.encapsulation = encapsulation
+        self.esi = esi if esi is not None else junos_conf_root__configuration__interfaces__interface__esi()
+        self.gigether_options = gigether_options if gigether_options is not None else junos_conf_root__configuration__interfaces__interface__gigether_options()
+        self.aggregated_ether_options = aggregated_ether_options if aggregated_ether_options is not None else junos_conf_root__configuration__interfaces__interface__aggregated_ether_options()
         self.unit = junos_conf_root__configuration__interfaces__interface__unit(elements=unit)
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
@@ -1711,13 +1847,13 @@ class junos_conf_root__configuration__interfaces__interface_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> junos_conf_root__configuration__interfaces__interface_entry:
-        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), flexible_vlan_tagging=n.get_opt_empty(_ID_junos_conf_interfaces__flexible_vlan_tagging), native_vlan_id=n.get_opt_atom(_ID_junos_conf_interfaces__native_vlan_id), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), encapsulation=n.get_opt_str(_ID_junos_conf_interfaces__encapsulation), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
+        return junos_conf_root__configuration__interfaces__interface_entry(name=n.get_str(_ID_junos_conf_interfaces__name), description=n.get_opt_str(_ID_junos_conf_interfaces__description), flexible_vlan_tagging=n.get_opt_empty(_ID_junos_conf_interfaces__flexible_vlan_tagging), native_vlan_id=n.get_opt_atom(_ID_junos_conf_interfaces__native_vlan_id), mtu=n.get_opt_atom(_ID_junos_conf_interfaces__mtu), encapsulation=n.get_opt_str(_ID_junos_conf_interfaces__encapsulation), esi=junos_conf_root__configuration__interfaces__interface__esi.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__esi)), gigether_options=junos_conf_root__configuration__interfaces__interface__gigether_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__gigether_options)), aggregated_ether_options=junos_conf_root__configuration__interfaces__interface__aggregated_ether_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__aggregated_ether_options)), unit=junos_conf_root__configuration__interfaces__interface__unit.from_gdata(n.get_opt_list(_ID_junos_conf_interfaces__unit)))
 
     mut def copy(self) -> junos_conf_root__configuration__interfaces__interface_entry:
         """Create a deep copy of this adata object"""
         return junos_conf_root__configuration__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker61: None = None
+_breaker66: None = None
 class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[str, junos_conf_root__configuration__interfaces__interface_entry]):
     mut def __init__(self, elements: list[junos_conf_root__configuration__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -1758,7 +1894,7 @@ class junos_conf_root__configuration__interfaces__interface(yadata.MKeyedList[st
         return junos_conf_root__configuration__interfaces__interface(elements=copied_elements)
 
 
-_breaker62: None = None
+_breaker67: None = None
 class junos_conf_root__configuration__interfaces(yadata.MNode):
     interface: junos_conf_root__configuration__interfaces__interface
 
@@ -1779,7 +1915,70 @@ class junos_conf_root__configuration__interfaces(yadata.MNode):
         return junos_conf_root__configuration__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker63: None = None
+_breaker68: None = None
+class junos_conf_root__configuration__chassis__aggregated_devices__ethernet(yadata.MNode):
+    device_count: ?atom
+
+    mut def __init__(self, device_count: ?atom=None) -> None:
+        self.device_count = device_count
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-chassis:chassis', 'aggregated-devices', 'ethernet'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__chassis__aggregated_devices__ethernet:
+        if n is not None:
+            return junos_conf_root__configuration__chassis__aggregated_devices__ethernet(device_count=n.get_opt_atom(_ID_junos_conf_chassis__device_count))
+        return junos_conf_root__configuration__chassis__aggregated_devices__ethernet()
+
+    mut def copy(self) -> junos_conf_root__configuration__chassis__aggregated_devices__ethernet:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__chassis__aggregated_devices__ethernet.from_gdata(self.to_gdata())
+
+
+_breaker69: None = None
+class junos_conf_root__configuration__chassis__aggregated_devices(yadata.MNode):
+    ethernet: junos_conf_root__configuration__chassis__aggregated_devices__ethernet
+
+    mut def __init__(self, ethernet: ?junos_conf_root__configuration__chassis__aggregated_devices__ethernet=None) -> None:
+        self.ethernet = ethernet if ethernet is not None else junos_conf_root__configuration__chassis__aggregated_devices__ethernet()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-chassis:chassis', 'aggregated-devices'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__chassis__aggregated_devices:
+        if n is not None:
+            return junos_conf_root__configuration__chassis__aggregated_devices(ethernet=junos_conf_root__configuration__chassis__aggregated_devices__ethernet.from_gdata(n.get_opt_cnt(_ID_junos_conf_chassis__ethernet)))
+        return junos_conf_root__configuration__chassis__aggregated_devices()
+
+    mut def copy(self) -> junos_conf_root__configuration__chassis__aggregated_devices:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__chassis__aggregated_devices.from_gdata(self.to_gdata())
+
+
+_breaker70: None = None
+class junos_conf_root__configuration__chassis(yadata.MNode):
+    aggregated_devices: junos_conf_root__configuration__chassis__aggregated_devices
+
+    mut def __init__(self, aggregated_devices: ?junos_conf_root__configuration__chassis__aggregated_devices=None) -> None:
+        self.aggregated_devices = aggregated_devices if aggregated_devices is not None else junos_conf_root__configuration__chassis__aggregated_devices()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration', 'junos-conf-chassis:chassis'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration__chassis:
+        if n is not None:
+            return junos_conf_root__configuration__chassis(aggregated_devices=junos_conf_root__configuration__chassis__aggregated_devices.from_gdata(n.get_opt_cnt(_ID_junos_conf_chassis__aggregated_devices)))
+        return junos_conf_root__configuration__chassis()
+
+    mut def copy(self) -> junos_conf_root__configuration__chassis:
+        """Create a deep copy of this adata object"""
+        return junos_conf_root__configuration__chassis.from_gdata(self.to_gdata())
+
+
+_breaker71: None = None
 class junos_conf_root__configuration(yadata.MNode):
     system: junos_conf_root__configuration__system
     routing_options: junos_conf_root__configuration__routing_options
@@ -1787,14 +1986,16 @@ class junos_conf_root__configuration(yadata.MNode):
     protocols: junos_conf_root__configuration__protocols
     policy_options: junos_conf_root__configuration__policy_options
     interfaces: junos_conf_root__configuration__interfaces
+    chassis: junos_conf_root__configuration__chassis
 
-    mut def __init__(self, system: ?junos_conf_root__configuration__system=None, routing_options: ?junos_conf_root__configuration__routing_options=None, routing_instances: ?junos_conf_root__configuration__routing_instances=None, protocols: ?junos_conf_root__configuration__protocols=None, policy_options: ?junos_conf_root__configuration__policy_options=None, interfaces: ?junos_conf_root__configuration__interfaces=None) -> None:
+    mut def __init__(self, system: ?junos_conf_root__configuration__system=None, routing_options: ?junos_conf_root__configuration__routing_options=None, routing_instances: ?junos_conf_root__configuration__routing_instances=None, protocols: ?junos_conf_root__configuration__protocols=None, policy_options: ?junos_conf_root__configuration__policy_options=None, interfaces: ?junos_conf_root__configuration__interfaces=None, chassis: ?junos_conf_root__configuration__chassis=None) -> None:
         self.system = system if system is not None else junos_conf_root__configuration__system()
         self.routing_options = routing_options if routing_options is not None else junos_conf_root__configuration__routing_options()
         self.routing_instances = routing_instances if routing_instances is not None else junos_conf_root__configuration__routing_instances()
         self.protocols = protocols if protocols is not None else junos_conf_root__configuration__protocols()
         self.policy_options = policy_options if policy_options is not None else junos_conf_root__configuration__policy_options()
         self.interfaces = interfaces if interfaces is not None else junos_conf_root__configuration__interfaces()
+        self.chassis = chassis if chassis is not None else junos_conf_root__configuration__chassis()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['junos-conf-root:configuration'], prev=prev)
@@ -1802,7 +2003,7 @@ class junos_conf_root__configuration(yadata.MNode):
     @staticmethod
     mut def from_gdata(n: ?ygdata.Node) -> junos_conf_root__configuration:
         if n is not None:
-            return junos_conf_root__configuration(system=junos_conf_root__configuration__system.from_gdata(n.get_opt_cnt(_ID_junos_conf_system__system)), routing_options=junos_conf_root__configuration__routing_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_options__routing_options)), routing_instances=junos_conf_root__configuration__routing_instances.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__routing_instances)), protocols=junos_conf_root__configuration__protocols.from_gdata(n.get_opt_cnt(_ID_junos_conf_protocols__protocols)), policy_options=junos_conf_root__configuration__policy_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_policy_options__policy_options)), interfaces=junos_conf_root__configuration__interfaces.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__interfaces)))
+            return junos_conf_root__configuration(system=junos_conf_root__configuration__system.from_gdata(n.get_opt_cnt(_ID_junos_conf_system__system)), routing_options=junos_conf_root__configuration__routing_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_options__routing_options)), routing_instances=junos_conf_root__configuration__routing_instances.from_gdata(n.get_opt_cnt(_ID_junos_conf_routing_instances__routing_instances)), protocols=junos_conf_root__configuration__protocols.from_gdata(n.get_opt_cnt(_ID_junos_conf_protocols__protocols)), policy_options=junos_conf_root__configuration__policy_options.from_gdata(n.get_opt_cnt(_ID_junos_conf_policy_options__policy_options)), interfaces=junos_conf_root__configuration__interfaces.from_gdata(n.get_opt_cnt(_ID_junos_conf_interfaces__interfaces)), chassis=junos_conf_root__configuration__chassis.from_gdata(n.get_opt_cnt(_ID_junos_conf_chassis__chassis)))
         return junos_conf_root__configuration()
 
     mut def copy(self) -> junos_conf_root__configuration:
@@ -1810,7 +2011,7 @@ class junos_conf_root__configuration(yadata.MNode):
         return junos_conf_root__configuration.from_gdata(self.to_gdata())
 
 
-_breaker64: None = None
+_breaker72: None = None
 class root(yadata.MNode):
     configuration: junos_conf_root__configuration
 
