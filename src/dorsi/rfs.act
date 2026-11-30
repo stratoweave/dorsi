@@ -2459,6 +2459,67 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
             nxos_poll.stop()
 
 
+def vjunos_vrf_status(reply: xml.Node, name: str, vni: u64) -> (?str, ?str):
+    """The state of a VRF from get-evpn-l3-context-information: the VRF is up
+    while it has a layer 3 context, and EVPN in it while the context has its
+    VTEP and the layer 3 VNI. None while it has no context."""
+    for context in _xml_find_all(reply, "evpn-l3-context"):
+        if _xml_text(context, "context-name") == name:
+            if _xml_text(context, "vtep-address") is not None and _xml_text(context, "context-vni") == str(vni):
+                return ("up", "up")
+            return ("up", "down")
+    return (None, None)
+
+
+actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
+    """Polls the state of a VRF on a vJunos-switch, as _NxosVniPoll does on an
+    NX-OS"""
+    var _name: ?str = None
+    var _vni: ?u64 = None
+    var _running = True
+    var _last_reply: ?int = None
+    var _stale = False
+    var _error_logged = False
+
+    def watch(name: str, vni: u64):
+        _name = name
+        _vni = vni
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception):
+        if not _running:
+            return
+        name = _name
+        vni = _vni
+        if err is not None:
+            if not isinstance(err, NotConnectedError) and not _error_logged:
+                print("{path}: polling the vJunos-switch failed: {err}", err=True)
+                _error_logged = True
+        elif reply is not None and name is not None and vni is not None:
+            _last_reply = time.monotonic_ns()
+            _stale = False
+            _error_logged = False
+            oper_status, evpn_status = vjunos_vrf_status(reply, name, vni)
+            on_state(oper_status, evpn_status)
+
+    def _poll():
+        if not _running:
+            return
+        if _name is not None:
+            dev.rpc_xml(on_reply, xml.Node("get-evpn-l3-context-information", children=[xml.Node("extensive")]))
+        last = _last_reply
+        if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
+            print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
+            _stale = True
+            on_state(None, None)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def IpVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     return IpVrfTransformActor(path, update_oper, dev, provider)
@@ -2468,6 +2529,7 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
     _oper = base.IpVrf.new_state(path)
     var _running = True
     var _nxos_poll: ?_NxosVniPoll = None
+    var _vjunos_poll: ?_VjunosVrfPoll = None
 
     def publish(oper_status: ?str, evpn_status: ?str):
         if not _running:
@@ -2498,6 +2560,14 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
                 new_nxos_poll = _NxosVniPoll(path, dev, publish)
                 new_nxos_poll.watch(nxos_vrf_request(conf.name, conf.vni))
                 _nxos_poll = new_nxos_poll
+        elif _VJUNOS_MODULE in dev.get_modules().0:
+            vjunos_poll = _vjunos_poll
+            if vjunos_poll is not None:
+                vjunos_poll.watch(conf.name, conf.vni)
+            else:
+                new_vjunos_poll = _VjunosVrfPoll(path, dev, publish)
+                new_vjunos_poll.watch(conf.name, conf.vni)
+                _vjunos_poll = new_vjunos_poll
 
     def shutdown():
         _running = False
@@ -2505,6 +2575,9 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
         nxos_poll = _nxos_poll
         if nxos_poll is not None:
             nxos_poll.stop()
+        vjunos_poll = _vjunos_poll
+        if vjunos_poll is not None:
+            vjunos_poll.stop()
 
 
 proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
