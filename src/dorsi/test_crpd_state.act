@@ -124,3 +124,11 @@ def _test_vjunos_vrf_status():
     testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-main", 1226145), ("up", "up"))
     testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-main", 5), ("up", "down"))
     testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-other", 1226145), (None, None))
+
+def _vjunos_es(status: str) -> xml.Node:
+    return xml.decode("<rpc-reply><evpn-instance-information><evpn-instance><evpn-esi><evpn-esi-value>00:ea:01</evpn-esi-value><evpn-esi-local-intf-information><evpn-esi-local-intf-status>" + status + "</evpn-esi-local-intf-status></evpn-esi-local-intf-information></evpn-esi></evpn-instance></evpn-instance-information></rpc-reply>")
+
+def _test_vjunos_es_status():
+    testing.assertEqual(rfs.vjunos_es_status(_vjunos_es("Up/Forwarding"), "00:ea:01"), "up")
+    testing.assertEqual(rfs.vjunos_es_status(_vjunos_es("Down"), "00:ea:01"), "down")
+    testing.assertEqual(rfs.vjunos_es_status(_vjunos_es("Up/Forwarding"), "00:ea:02"), None)

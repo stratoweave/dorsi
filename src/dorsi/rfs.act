@@ -86,6 +86,9 @@ _NXOS_IPV4_UNICAST = "ipv4-ucast"
 # only with these flags
 _NXOS_ROUTED_PORT_FLAGS = "admin_layer,admin_mtu,admin_state"
 _NXOS_L2VPN_EVPN = "l2vpn-evpn"
+# BGP timers of the fabric sessions, in seconds
+_NXOS_BGP_KEEPALIVE = 3
+_NXOS_BGP_HOLD_TIME = 9
 # The VTEP, nve1
 _NXOS_VTEP = 1
 # A spine passes the EVPN routes on with the next hop of the leaf that sent
@@ -427,7 +430,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_EXPORT_POLICY
-            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP)
+            # No BFD on the links of NX-OS (see _BFD_TYPES of the CFS), so short
+            # timers instead. The ends of a session use the shorter hold time
+            # of the two, so the other end needs no change.
+            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP, kaIntvl=u64(_NXOS_BGP_KEEPALIVE), holdIntvl=u64(_NXOS_BGP_HOLD_TIME))
             template_af = template.af_items.PeerAf_list.create(_NXOS_IPV4_UNICAST)
             template_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _FABRIC_EXPORT_POLICY
             template_af.rtctrl_items.RtCtrlP_list.create("in").rtMap = _FABRIC_IMPORT_POLICY
@@ -2658,6 +2664,59 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
             vjunos_poll.stop()
 
 
+def vjunos_es_status(reply: xml.Node, esi: str) -> ?str:
+    """The state of an ethernet segment from get-evpn-instance-information
+    extensive: up while the LAG is up in some network of the server, None while
+    no network has the segment."""
+    status: ?str = None
+    for segment in _xml_find_all(reply, "evpn-esi"):
+        if _xml_text(segment, "evpn-esi-value") == esi:
+            for local in _xml_find_all(segment, "evpn-esi-local-intf-status"):
+                text = local.text
+                if text is not None and text.strip().startswith("Up"):
+                    return "up"
+                status = "down"
+    return status
+
+
+actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: proc(?str)->None):
+    """Polls the state of an ethernet segment on a vJunos-switch. After
+    _STALE_AFTER_NS without a reply the state is reported unknown."""
+    var _esi: ?str = None
+    var _running = True
+    var _last_reply: ?int = None
+    var _stale = False
+
+    def watch(esi: ?str):
+        _esi = esi
+        if esi is None:
+            on_state(None)
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception):
+        esi = _esi
+        if _running and err is None and reply is not None and esi is not None:
+            _last_reply = time.monotonic_ns()
+            _stale = False
+            on_state(vjunos_es_status(reply, esi))
+
+    def _poll():
+        if not _running:
+            return
+        if _esi is not None:
+            dev.rpc_xml(on_reply, xml.Node("get-evpn-instance-information", children=[xml.Node("extensive")]))
+        last = _last_reply
+        if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
+            _stale = True
+            on_state(None)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     dynstate = base.ServerLag.dynstate_type()()
@@ -2669,6 +2728,9 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
     _dynstate = dynstate
     var _running = True
     var _vjunos_poll: ?_CrpdPortPoll = None
+    var _vjunos_es_poll: ?_VjunosEsPoll = None
+    var _vjunos_oper: ?str = None
+    var _vjunos_es: ?str = None
     var _nxos_poll: ?_NxosVniPoll = None
 
     def publish(oper_status: ?str, es_status: ?str):
@@ -2723,6 +2785,13 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
                 new_poll = _CrpdPortPoll(path, dev, on_vjunos, True)
                 new_poll.watch(conf.name, None)
                 _vjunos_poll = new_poll
+            es_poll = _vjunos_es_poll
+            if es_poll is not None:
+                es_poll.watch(conf.esi)
+            else:
+                new_es_poll = _VjunosEsPoll(dev, on_vjunos_es)
+                new_es_poll.watch(conf.esi)
+                _vjunos_es_poll = new_es_poll
         elif _NXOS_MODULE in dev.get_modules().0:
             nxos_poll = _nxos_poll
             if nxos_poll is not None:
@@ -2733,13 +2802,21 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
                 _nxos_poll = new_nxos_poll
 
     def on_vjunos(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
-        publish(oper_status, None)
+        _vjunos_oper = oper_status
+        publish(oper_status, _vjunos_es)
+
+    def on_vjunos_es(es_status: ?str):
+        _vjunos_es = es_status
+        publish(_vjunos_oper, es_status)
 
     def shutdown():
         _running = False
         poll = _vjunos_poll
         if poll is not None:
             poll.stop()
+        es_poll = _vjunos_es_poll
+        if es_poll is not None:
+            es_poll.stop()
         nxos_poll = _nxos_poll
         if nxos_poll is not None:
             nxos_poll.stop()
