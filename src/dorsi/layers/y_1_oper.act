@@ -225,10 +225,11 @@ SRC_DNODE_CHILD_0: DList = DList(module='stratoweave-rfs', namespace='http://str
 
 SRC_DNODE_CHILD_43: DLeaf = DLeaf(module='stratoweave-rfs', namespace='http://stratoweave.org/yang/stratoweave-rfs', prefix='sw-rfs', name='name', config=True, description='Device name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
 
-SRC_DNODE_CHILD_44: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-base-config', key=['asn'], config=True, description='Base configuration of an IP fabric switch: loopback, BGP\nautonomous system and the policy that advertises the loopback.\nA switch has a single entry. It is a list keyed by the AS\nnumber and not a container, because a container with a\ntransform and no data would send an empty configuration to\nthe device before its modules are known.', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_44: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-base-config', key=['name'], config=True, description='Base configuration of an IP fabric switch: loopback, BGP\nautonomous system and the policy that advertises the loopback.\nA switch has a single entry, named base. It is a list and\nnot a container, because a container with a transform and\nno data would send an empty configuration to the device\nbefore its modules are known. Its key must stay the same\nwhen the switch changes: StratoWeave merges the output of\nan entry that goes away with that of the one in its place,\nand refuses the change when they differ.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.FabricBaseConfig', exts=[])
     ], adata_name='fabric_base_config', children=[
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=True, mandatory=False, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn'),
     DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='dynstate', config=True, description='What the device has made of its own that dorsi must keep\nin its configuration.', presence=False, exts=[
             DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='dynstate', arg=None, exts=[])
         ], adata_name='dynstate', children=[
@@ -382,14 +383,21 @@ SRC_YANG_0: str = r"""module dorsi-rfs {
             description
                 "Base configuration of an IP fabric switch: loopback, BGP
                  autonomous system and the policy that advertises the loopback.
-                 A switch has a single entry. It is a list keyed by the AS
-                 number and not a container, because a container with a
-                 transform and no data would send an empty configuration to
-                 the device before its modules are known.";
-            key asn;
+                 A switch has a single entry, named base. It is a list and
+                 not a container, because a container with a transform and
+                 no data would send an empty configuration to the device
+                 before its modules are known. Its key must stay the same
+                 when the switch changes: StratoWeave merges the output of
+                 an entry that goes away with that of the one in its place,
+                 and refuses the change when they differ.";
+            key name;
             sw:rfs-transform dorsi.rfs.FabricBaseConfig;
+            leaf name {
+                type string;
+            }
             leaf asn {
                 type inet:as-number;
+                mandatory true;
             }
             container dynstate {
                 description
@@ -4594,7 +4602,8 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer(yadata.MKeyedList[s
 
 _breaker47: None = None
 class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
-    asn: u64
+    name: str
+    asn: ?u64
     role: ?str
     ipv4_address: ?str
     management_address: ?str
@@ -4603,7 +4612,8 @@ class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
     fabric_port: list[str]
     overlay_peer: stratoweave_rfs__rfs__fabric_base_config__overlay_peer
 
-    mut def __init__(self, asn: u64, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None, fabric_port: ?list[str]=None, overlay_peer: list[stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]=[]) -> None:
+    mut def __init__(self, name: str, asn: ?u64=None, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None, fabric_port: ?list[str]=None, overlay_peer: list[stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]=[]) -> None:
+        self.name = name
         self.asn = asn
         self.role = role
         self.ipv4_address = ipv4_address
@@ -4618,20 +4628,22 @@ class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> stratoweave_rfs__rfs__fabric_base_config_entry:
-        return stratoweave_rfs__rfs__fabric_base_config_entry(asn=n.get_u64(_ID_dorsi_rfs__asn), role=n.get_opt_str(_ID_dorsi_rfs__role), ipv4_address=n.get_opt_str(_ID_dorsi_rfs__ipv4_address), management_address=n.get_opt_str(_ID_dorsi_rfs__management_address), management_gateway=n.get_opt_str(_ID_dorsi_rfs__management_gateway), evpn=n.get_opt_bool(_ID_dorsi_rfs__evpn), fabric_port=n.get_opt_strs(_ID_dorsi_rfs__fabric_port), overlay_peer=stratoweave_rfs__rfs__fabric_base_config__overlay_peer.from_gdata(n.get_opt_list(_ID_dorsi_rfs__overlay_peer)))
+        return stratoweave_rfs__rfs__fabric_base_config_entry(name=n.get_str(_ID_dorsi_rfs__name), asn=n.get_opt_u64(_ID_dorsi_rfs__asn), role=n.get_opt_str(_ID_dorsi_rfs__role), ipv4_address=n.get_opt_str(_ID_dorsi_rfs__ipv4_address), management_address=n.get_opt_str(_ID_dorsi_rfs__management_address), management_gateway=n.get_opt_str(_ID_dorsi_rfs__management_gateway), evpn=n.get_opt_bool(_ID_dorsi_rfs__evpn), fabric_port=n.get_opt_strs(_ID_dorsi_rfs__fabric_port), overlay_peer=stratoweave_rfs__rfs__fabric_base_config__overlay_peer.from_gdata(n.get_opt_list(_ID_dorsi_rfs__overlay_peer)))
 
     mut def copy(self) -> stratoweave_rfs__rfs__fabric_base_config_entry:
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__fabric_base_config_entry.from_gdata(self.to_gdata())
 
 _breaker48: None = None
-class stratoweave_rfs__rfs__fabric_base_config(yadata.MKeyedList[u64, stratoweave_rfs__rfs__fabric_base_config_entry]):
+class stratoweave_rfs__rfs__fabric_base_config(yadata.MKeyedList[str, stratoweave_rfs__rfs__fabric_base_config_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__fabric_base_config_entry]=[]) -> None:
-        yadata.MKeyedList.__init__(self, lambda e: e.asn, elements)
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: u64, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None) -> stratoweave_rfs__rfs__fabric_base_config_entry:
+    mut def create(self, key: str, asn: ?u64=None, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None) -> stratoweave_rfs__rfs__fabric_base_config_entry:
         e = self.get(key)
         if e is not None:
+            if asn is not None:
+                e.asn = asn
             if role is not None:
                 e.role = role
             if ipv4_address is not None:
@@ -4643,8 +4655,8 @@ class stratoweave_rfs__rfs__fabric_base_config(yadata.MKeyedList[u64, stratoweav
             if evpn is not None:
                 e.evpn = evpn
             return e
-        asn = key
-        res = stratoweave_rfs__rfs__fabric_base_config_entry(asn=asn, role=role, ipv4_address=ipv4_address, management_address=management_address, management_gateway=management_gateway, evpn=evpn)
+        name = key
+        res = stratoweave_rfs__rfs__fabric_base_config_entry(name=name, asn=asn, role=role, ipv4_address=ipv4_address, management_address=management_address, management_gateway=management_gateway, evpn=evpn)
         self._append(res)
         return res
 
@@ -7165,16 +7177,16 @@ class stratoweave_rfs__device_subs(SubscriptionNode):
         return direct
 
 _breaker118: None = None
-actor stratoweave_rfs__rfs__fabric_base_config__dynstate_dst(cb: action(?(rfs_name: str, fabric_base_config_asn: u64), ?stratoweave_rfs__rfs__fabric_base_config__dynstate, ?Exception) -> None):
+actor stratoweave_rfs__rfs__fabric_base_config__dynstate_dst(cb: action(?(rfs_name: str, fabric_base_config_name: str), ?stratoweave_rfs__rfs__fabric_base_config__dynstate, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
-        keys: ?(rfs_name: str, fabric_base_config_asn: u64) = None
+        keys: ?(rfs_name: str, fabric_base_config_name: str) = None
         inst: ?stratoweave_rfs__rfs__fabric_base_config__dynstate = None
         if n is not None:
             try:
                 e1 = _one(_at(n, _ID_stratoweave_rfs__rfs), 'rfs')
                 e2 = _one(_at(e1, _ID_dorsi_rfs__fabric_base_config), 'fabric-base-config')
                 c3 = _at(e2, _ID_dorsi_rfs__dynstate)
-                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_asn=e2.get_u64(_ID_dorsi_rfs__asn))
+                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_name=e2.get_str(_ID_dorsi_rfs__name))
                 here = _present(c3)
                 if here is not None:
                     inst = stratoweave_rfs__rfs__fabric_base_config__dynstate.from_gdata(here)
@@ -7197,7 +7209,7 @@ class stratoweave_rfs__rfs__fabric_base_config__dynstate_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.eos_dynamic_vlan_interface]
         return direct
 
-    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_asn: u64), ?stratoweave_rfs__rfs__fabric_base_config__dynstate, ?Exception) -> None) -> ygdata.Dst:
+    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_name: str), ?stratoweave_rfs__rfs__fabric_base_config__dynstate, ?Exception) -> None) -> ygdata.Dst:
         """A destination rooted here: cb gets, one instance at a time,
         the keys of the lists on the way down, this container as it is
         after a change or None when it is gone, and an error."""
@@ -7221,16 +7233,16 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry_subs(Subscrip
         return direct
 
 _breaker120: None = None
-actor stratoweave_rfs__rfs__fabric_base_config__overlay_peer_dst(cb: action(?(rfs_name: str, fabric_base_config_asn: u64, overlay_peer_address: str), ?stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry, ?Exception) -> None):
+actor stratoweave_rfs__rfs__fabric_base_config__overlay_peer_dst(cb: action(?(rfs_name: str, fabric_base_config_name: str, overlay_peer_address: str), ?stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
-        keys: ?(rfs_name: str, fabric_base_config_asn: u64, overlay_peer_address: str) = None
+        keys: ?(rfs_name: str, fabric_base_config_name: str, overlay_peer_address: str) = None
         inst: ?stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry = None
         if n is not None:
             try:
                 e1 = _one(_at(n, _ID_stratoweave_rfs__rfs), 'rfs')
                 e2 = _one(_at(e1, _ID_dorsi_rfs__fabric_base_config), 'fabric-base-config')
                 e3 = _one(_at(e2, _ID_dorsi_rfs__overlay_peer), 'overlay-peer')
-                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_asn=e2.get_u64(_ID_dorsi_rfs__asn), overlay_peer_address=e3.get_str(_ID_dorsi_rfs__address))
+                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_name=e2.get_str(_ID_dorsi_rfs__name), overlay_peer_address=e3.get_str(_ID_dorsi_rfs__address))
                 here = _present(e3)
                 if here is not None:
                     inst = stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry.from_gdata(here)
@@ -7259,7 +7271,7 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer_subs(SubscriptionNo
         base_path = self._path!.parent
         return stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry_subs(SubscriptionPath(_ID_dorsi_rfs__overlay_peer, predicates=predicates, parent=base_path))
 
-    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_asn: u64, overlay_peer_address: str), ?stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry, ?Exception) -> None) -> ygdata.Dst:
+    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_name: str, overlay_peer_address: str), ?stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry, ?Exception) -> None) -> ygdata.Dst:
         """A destination rooted here: cb gets, one instance at a time,
         the keys of the lists on the way down, this entry as it is
         after a change or None when it is gone, and an error."""
@@ -7272,6 +7284,7 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer_subs(SubscriptionNo
 
 _breaker121: None = None
 class stratoweave_rfs__rfs__fabric_base_config_entry_subs(SubscriptionNode):
+    name: SubscriptionNode
     asn: SubscriptionNode
     dynstate: stratoweave_rfs__rfs__fabric_base_config__dynstate_subs
     role: SubscriptionNode
@@ -7284,6 +7297,7 @@ class stratoweave_rfs__rfs__fabric_base_config_entry_subs(SubscriptionNode):
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__name, parent=path))
         self.asn = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__asn, parent=path))
         self.dynstate = stratoweave_rfs__rfs__fabric_base_config__dynstate_subs(SubscriptionPath(_ID_dorsi_rfs__dynstate, parent=path))
         self.role = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__role, parent=path))
@@ -7295,19 +7309,19 @@ class stratoweave_rfs__rfs__fabric_base_config_entry_subs(SubscriptionNode):
         self.overlay_peer = stratoweave_rfs__rfs__fabric_base_config__overlay_peer_subs(SubscriptionPath(_ID_dorsi_rfs__overlay_peer, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.asn, self.dynstate, self.role, self.ipv4_address, self.management_address, self.management_gateway, self.evpn, self.fabric_port, self.overlay_peer]
+        direct: list[SubscriptionNode] = [self.name, self.asn, self.dynstate, self.role, self.ipv4_address, self.management_address, self.management_gateway, self.evpn, self.fabric_port, self.overlay_peer]
         return direct
 
 _breaker122: None = None
-actor stratoweave_rfs__rfs__fabric_base_config_dst(cb: action(?(rfs_name: str, fabric_base_config_asn: u64), ?stratoweave_rfs__rfs__fabric_base_config_entry, ?Exception) -> None):
+actor stratoweave_rfs__rfs__fabric_base_config_dst(cb: action(?(rfs_name: str, fabric_base_config_name: str), ?stratoweave_rfs__rfs__fabric_base_config_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
-        keys: ?(rfs_name: str, fabric_base_config_asn: u64) = None
+        keys: ?(rfs_name: str, fabric_base_config_name: str) = None
         inst: ?stratoweave_rfs__rfs__fabric_base_config_entry = None
         if n is not None:
             try:
                 e1 = _one(_at(n, _ID_stratoweave_rfs__rfs), 'rfs')
                 e2 = _one(_at(e1, _ID_dorsi_rfs__fabric_base_config), 'fabric-base-config')
-                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_asn=e2.get_u64(_ID_dorsi_rfs__asn))
+                keys = (rfs_name=e1.get_str(_ID_stratoweave_rfs__name), fabric_base_config_name=e2.get_str(_ID_dorsi_rfs__name))
                 here = _present(e2)
                 if here is not None:
                     inst = stratoweave_rfs__rfs__fabric_base_config_entry.from_gdata(here)
@@ -7320,6 +7334,7 @@ actor stratoweave_rfs__rfs__fabric_base_config_dst(cb: action(?(rfs_name: str, f
         done(owner_id)
 
 class stratoweave_rfs__rfs__fabric_base_config_subs(SubscriptionNode):
+    name: SubscriptionNode
     asn: SubscriptionNode
     dynstate: stratoweave_rfs__rfs__fabric_base_config__dynstate_subs
     role: SubscriptionNode
@@ -7331,6 +7346,7 @@ class stratoweave_rfs__rfs__fabric_base_config_subs(SubscriptionNode):
     overlay_peer: stratoweave_rfs__rfs__fabric_base_config__overlay_peer_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__name, parent=path))
         self.asn = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__asn, parent=path))
         self.dynstate = stratoweave_rfs__rfs__fabric_base_config__dynstate_subs(SubscriptionPath(_ID_dorsi_rfs__dynstate, parent=path))
         self.role = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__role, parent=path))
@@ -7341,14 +7357,14 @@ class stratoweave_rfs__rfs__fabric_base_config_subs(SubscriptionNode):
         self.fabric_port = SubscriptionNode(SubscriptionPath(_ID_dorsi_rfs__fabric_port, parent=path))
         self.overlay_peer = stratoweave_rfs__rfs__fabric_base_config__overlay_peer_subs(SubscriptionPath(_ID_dorsi_rfs__overlay_peer, parent=path))
 
-    pure def entry(self, asn: u64) -> stratoweave_rfs__rfs__fabric_base_config_entry_subs:
+    pure def entry(self, name: str) -> stratoweave_rfs__rfs__fabric_base_config_entry_subs:
         predicates = [
-            ygdata.FNode(_ID_dorsi_rfs__asn, value_match=asn),
+            ygdata.FNode(_ID_dorsi_rfs__name, value_match=name),
         ]
         base_path = self._path!.parent
         return stratoweave_rfs__rfs__fabric_base_config_entry_subs(SubscriptionPath(_ID_dorsi_rfs__fabric_base_config, predicates=predicates, parent=base_path))
 
-    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_asn: u64), ?stratoweave_rfs__rfs__fabric_base_config_entry, ?Exception) -> None) -> ygdata.Dst:
+    proc def dst(self, cb: action(?(rfs_name: str, fabric_base_config_name: str), ?stratoweave_rfs__rfs__fabric_base_config_entry, ?Exception) -> None) -> ygdata.Dst:
         """A destination rooted here: cb gets, one instance at a time,
         the keys of the lists on the way down, this entry as it is
         after a change or None when it is gone, and an error."""
@@ -7356,7 +7372,7 @@ class stratoweave_rfs__rfs__fabric_base_config_subs(SubscriptionNode):
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.asn, self.dynstate, self.role, self.ipv4_address, self.management_address, self.management_gateway, self.evpn, self.fabric_port, self.overlay_peer]
+        direct: list[SubscriptionNode] = [self.name, self.asn, self.dynstate, self.role, self.ipv4_address, self.management_address, self.management_gateway, self.evpn, self.fabric_port, self.overlay_peer]
         return direct
 
 _breaker123: None = None
