@@ -140,11 +140,13 @@ _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
 _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
-# Junos: no server LAG yet, and EVPN
-# sessions of its own between the loopbacks
+# Junos has EVPN sessions of its own between the loopbacks
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
-# Device types that run BFD on the eBGP sessions of the fabric links
-_BFD_TYPES = {"NokiaSRLinux_25_3_2"}
+# The ae interfaces a vJunos-switch makes, ae0 and up
+VJUNOS_LAGS = 128
+# Device types that run BFD on the eBGP sessions of the fabric links. Not Cisco
+# NX-OS: Nexus 9300v takes the configuration and sends no BFD packet.
+_BFD_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _VJUNOS}
 # Device types that take the EVPN-VXLAN overlay
 _OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS, _VJUNOS}
 # Device types that bridge a network in an internal VLAN of the switch
@@ -154,7 +156,13 @@ _VLAN_BRIDGING_TYPES = {_EOS, _CRPD, _VJUNOS}
 def server_lag_name(ports: list[str], switch_type: str) -> str:
     """The LAG of a server on a leaf, named after the lowest of its ports."""
     n = min([_trailing_int(p, 0) for p in ports])
-    return "Port-Channel{n}" if switch_type == _EOS else "lag{n}"
+    if switch_type == _EOS:
+        return "Port-Channel{n}"
+    if switch_type == _VJUNOS:
+        return "ae{n}"
+    if switch_type == _NXOS:
+        return "po{n}"
+    return "lag{n}"
 
 
 def overlay_vlan(vni: int) -> int:
@@ -635,16 +643,17 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                             # VLAN needs no translation
                             if other != "network {att.tenant}/{att.network}":
                                 errors.append("{what}: its VLAN {tag} on {leaf} is the internal VLAN of {other}, the switch would bridge it there")
-                if sw is not None and sw.type == _NXOS and server_uses_lag(server, leaf_ports[leaf]):
-                    errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({_NXOS}) yet")
-                if sw is not None and sw.type in _JUNOS_TYPES:
-                    # Junos bridges a server port as a unit of its VLAN tag. On
-                    # cRPD an untagged port and a LAG did not come up in the
-                    # lab; on vJunos-switch a LAG is not tried yet.
+                if sw is not None and sw.type == _NXOS and server.connectivity.profile == "dual-homed":
+                    # It refuses the configuration of an ethernet segment:
+                    # This platform does not support EVPN multihoming
+                    errors.append("{what}: a dual-homed server cannot be attached on {leaf} ({_NXOS}), it has no EVPN multihoming")
+                if sw is not None and sw.type == _CRPD:
+                    # cRPD bridges a server port as a VLAN subinterface; an
+                    # untagged port and a LAG did not come up in the lab
                     if server_uses_lag(server, leaf_ports[leaf]):
                         errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({sw.type}) yet")
                     for att in server.attachment:
-                        if att.vlan is None and sw.type == _CRPD:
+                        if att.vlan is None:
                             errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({sw.type}) yet, set a vlan")
         if len(server.attachment) > 0 and server.connectivity.profile == "dual-homed":
             es = server_es_name(server.name)
@@ -658,6 +667,8 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                 lag_id = _trailing_int(lag, 0)
                 if lag_id < 1 or lag_id > 1000:
                     errors.append("{what}: the LAG on {leaf} is named after its lowest port, whose number must be 1 to 1000")
+                elif sw is not None and sw.type == _VJUNOS and lag_id >= VJUNOS_LAGS:
+                    errors.append("{what}: the LAG on {leaf} is named after its lowest port, whose number must be below {VJUNOS_LAGS} on {_VJUNOS}")
                 elif key in lags:
                     errors.append("{what}: its LAG on {leaf}, {lag}, is also that of server {lags[key]}")
                 else:
@@ -747,6 +758,8 @@ class Fabric(base.Fabric):
         # The server ports of Cisco NX-OS leaves by leaf and port, which
         # carry the VLANs of their networks (see trunk-vlan)
         nxos_ports: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_port_entry]] = {}
+        # and their LAGs, which carry the same VLANs
+        nxos_lags: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_lag_entry]] = {}
         for server in i.server:
             print("CFS fabric server", server.name, server.connectivity.profile)
             server_interfaces[server.name] = {}
@@ -758,6 +771,11 @@ class Fabric(base.Fabric):
                     server_lag = o.rfs.create(leaf).server_lag.create(interface, server.name, server_lacp_system_id(i.name, server.name), u64(server_lacp_admin_key(i.name, server.name)))
                     if server.connectivity.profile == "dual-homed":
                         server_lag.esi = server_esi(i.name, server.name)
+                    if switches[leaf].type == _NXOS:
+                        server_lag.member = ports
+                        if leaf not in nxos_lags:
+                            nxos_lags[leaf] = {}
+                        nxos_lags[leaf][interface] = server_lag
                 for link in server.connectivity.link:
                     if link.switch == leaf:
                         port = o.rfs.create(leaf).server_port.create(link.switch_port, server=server.name, server_port=link.server_port, profile=server.connectivity.profile)
@@ -793,11 +811,18 @@ class Fabric(base.Fabric):
                                 net_vlan = nxos_network_vlan(i, leaf, tenant.name, network.name, vni)
                                 bridge_vlan = net_vlan
                                 mac_vrf.vlan = u64(net_vlan)
-                                nxos_port = nxos_ports[leaf][interface]
-                                if u64(net_vlan) not in nxos_port.trunk_vlan:
-                                    nxos_port.trunk_vlan.append(u64(net_vlan))
-                                if att.vlan is None:
-                                    nxos_port.native_vlan = u64(net_vlan)
+                                for port_name in server_leaf_ports(server)[leaf]:
+                                    nxos_port = nxos_ports[leaf][port_name]
+                                    if u64(net_vlan) not in nxos_port.trunk_vlan:
+                                        nxos_port.trunk_vlan.append(u64(net_vlan))
+                                    if att.vlan is None:
+                                        nxos_port.native_vlan = u64(net_vlan)
+                                if leaf in nxos_lags and interface in nxos_lags[leaf]:
+                                    nxos_lag = nxos_lags[leaf][interface]
+                                    if u64(net_vlan) not in nxos_lag.trunk_vlan:
+                                        nxos_lag.trunk_vlan.append(u64(net_vlan))
+                                    if att.vlan is None:
+                                        nxos_lag.native_vlan = u64(net_vlan)
                             else:
                                 mac_vrf.vlan = u64(overlay_vlan(vni))
                             mac_vrf.interface.create(interface).vlan = att.vlan

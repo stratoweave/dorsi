@@ -4396,6 +4396,14 @@ SRC_DNODE_CHILD_29: DContainer = DContainer(module='openconfig-network-instance'
         ]),
         DContainer(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='state', config=False, description='State information relating to the BGP neighbor', presence=False, adata_name='state', children=[
             DLeaf(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='session-state', config=False, description='Operational state of the BGP peer', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'IDLE':0, 'CONNECT':1, 'ACTIVE':2, 'OPENSENT':3, 'OPENCONFIRM':4, 'ESTABLISHED':5}), adata_name='session_state')
+        ]),
+        DContainer(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='enable-bfd', config=True, description='Enable BFD for liveliness detection to the next-hop or\n\t             neighbour.', presence=False, adata_name='enable_bfd', children=[
+            DContainer(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='config', config=True, description='Configuration parameters relating to enabling BFD.', presence=False, adata_name='config', children=[
+                DLeaf(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='enabled', config=True, description='When this leaf is set to true, BFD is used to detect the\n\t             liveliness of the remote peer or next-hop.', is_key=False, mandatory=False, type=DTypeBoolean(name='boolean', description=None, reference=None, units=None, exts=[], builtin_type='boolean', default=None), adata_name='enabled'),
+                DLeaf(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='desired-minimum-tx-interval', config=True, description='The minimum interval between transmission of BFD control\n\t             packets that the operator desires. This value is advertised to\n\t             the peer, however the actual interval used is specified by\n\t             taking the maximum of desired-minimum-tx-interval and the\n\t             value of the remote required-minimum-receive interval value.\n\t             This value is specified as an integer number of microseconds.\n\t             The value 0 is reserved and cannot be used.', is_key=False, mandatory=False, reference='section 4.1 of RFC 5880', type=DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), units='microseconds', adata_name='desired_minimum_tx_interval'),
+                DLeaf(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='required-minimum-receive', config=True, description='The minimum interval between received BFD control packets that\n\t             this system should support. This value is advertised to the\n\t             remote peer to indicate the maximum frequency (i.e., minimum\n\t             inter-packet interval) between BFD control packets that is\n\t             acceptable to the local system.', is_key=False, mandatory=False, reference='section 4.1 of RFC 5880', type=DTypeIntegerUnsigned(name='uint32', description=None, reference=None, units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), units='microseconds', adata_name='required_minimum_receive'),
+                DLeaf(module='openconfig-network-instance', namespace='http://openconfig.net/yang/network-instance', prefix='oc-netinst', name='detection-multiplier', config=True, description='The number of packets that must be missed to declare this\n\t             session as down. The detection interval for the BFD session\n\t             is calculated by multiplying the value of the negotiated\n\t             transmission interval by this value.', is_key=False, mandatory=False, reference='section 4.1 of RFC 5880', type=DTypeIntegerUnsigned(name='uint8', description=None, reference=None, units=None, exts=[], builtin_type='uint8', default=None, ranges=Ranges([(1, 255)])), adata_name='detection_multiplier')
+            ])
         ])
     ])
 ])
@@ -72542,9 +72550,12 @@ _ID_openconfig_network_instance__as: ygdata.Id = ygdata.Id(NS_openconfig_network
 _ID_openconfig_network_instance__bgp: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'bgp')
 _ID_openconfig_network_instance__config: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'config')
 _ID_openconfig_network_instance__description: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'description')
+_ID_openconfig_network_instance__desired_minimum_tx_interval: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'desired-minimum-tx-interval')
+_ID_openconfig_network_instance__detection_multiplier: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'detection-multiplier')
 _ID_openconfig_network_instance__dst_protocol: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'dst-protocol')
 _ID_openconfig_network_instance__ebgp: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'ebgp')
 _ID_openconfig_network_instance__ebgp_multihop: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'ebgp-multihop')
+_ID_openconfig_network_instance__enable_bfd: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'enable-bfd')
 _ID_openconfig_network_instance__enabled: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'enabled')
 _ID_openconfig_network_instance__export_policy: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'export-policy')
 _ID_openconfig_network_instance__global: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'global')
@@ -72574,6 +72585,7 @@ _ID_openconfig_network_instance__peer_groups: ygdata.Id = ygdata.Id(NS_openconfi
 _ID_openconfig_network_instance__prefix: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'prefix')
 _ID_openconfig_network_instance__protocol: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'protocol')
 _ID_openconfig_network_instance__protocols: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'protocols')
+_ID_openconfig_network_instance__required_minimum_receive: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'required-minimum-receive')
 _ID_openconfig_network_instance__route_distinguisher: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'route-distinguisher')
 _ID_openconfig_network_instance__router_id: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'router-id')
 _ID_openconfig_network_instance__send_community_type: ygdata.Id = ygdata.Id(NS_openconfig_network_instance, 'send-community-type')
@@ -75469,28 +75481,78 @@ class openconfig_network_instance__network_instances__network_instance__protocol
 
 
 _breaker121: None = None
+class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config(yadata.MNode):
+    enabled: ?bool
+    desired_minimum_tx_interval: ?u64
+    required_minimum_receive: ?u64
+    detection_multiplier: ?u64
+
+    mut def __init__(self, enabled: ?bool=None, desired_minimum_tx_interval: ?u64=None, required_minimum_receive: ?u64=None, detection_multiplier: ?u64=None) -> None:
+        self.enabled = enabled
+        self.desired_minimum_tx_interval = desired_minimum_tx_interval
+        self.required_minimum_receive = required_minimum_receive
+        self.detection_multiplier = detection_multiplier
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['openconfig-network-instance:network-instances', 'network-instance', 'protocols', 'protocol', 'bgp', 'neighbors', 'neighbor', 'enable-bfd', 'config'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config:
+        if n is not None:
+            return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config(enabled=n.get_opt_bool(_ID_openconfig_network_instance__enabled), desired_minimum_tx_interval=n.get_opt_u64(_ID_openconfig_network_instance__desired_minimum_tx_interval), required_minimum_receive=n.get_opt_u64(_ID_openconfig_network_instance__required_minimum_receive), detection_multiplier=n.get_opt_u64(_ID_openconfig_network_instance__detection_multiplier))
+        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config()
+
+    mut def copy(self) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config:
+        """Create a deep copy of this adata object"""
+        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config.from_gdata(self.to_gdata())
+
+
+_breaker122: None = None
+class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd(yadata.MNode):
+    config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config
+
+    mut def __init__(self, config: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config=None) -> None:
+        self.config = config if config is not None else openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config()
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['openconfig-network-instance:network-instances', 'network-instance', 'protocols', 'protocol', 'bgp', 'neighbors', 'neighbor', 'enable-bfd'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd:
+        if n is not None:
+            return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd(config=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__config)))
+        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd()
+
+    mut def copy(self) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd:
+        """Create a deep copy of this adata object"""
+        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd.from_gdata(self.to_gdata())
+
+
+_breaker123: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry(yadata.MNode):
     neighbor_address: str
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config
     state: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state
+    enable_bfd: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd
 
-    mut def __init__(self, neighbor_address: str, config: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config=None, state: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state=None) -> None:
+    mut def __init__(self, neighbor_address: str, config: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config=None, state: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state=None, enable_bfd: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd=None) -> None:
         self.neighbor_address = neighbor_address
         self.config = config if config is not None else openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config()
         self.state = state if state is not None else openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state()
+        self.enable_bfd = enable_bfd if enable_bfd is not None else openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['openconfig-network-instance:network-instances', 'network-instance', 'protocols', 'protocol', 'bgp', 'neighbors', 'neighbor'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry:
-        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry(neighbor_address=n.get_str(_ID_openconfig_network_instance__neighbor_address), config=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__config)), state=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__state)))
+        return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry(neighbor_address=n.get_str(_ID_openconfig_network_instance__neighbor_address), config=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__config)), state=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__state)), enable_bfd=openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd.from_gdata(n.get_opt_cnt(_ID_openconfig_network_instance__enable_bfd)))
 
     mut def copy(self) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry:
         """Create a deep copy of this adata object"""
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker122: None = None
+_breaker124: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor(yadata.MKeyedList[str, openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry]):
     mut def __init__(self, elements: list[openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.neighbor_address, elements)
@@ -75521,7 +75583,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor(elements=copied_elements)
 
 
-_breaker123: None = None
+_breaker125: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors(yadata.MNode):
     neighbor: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor
 
@@ -75542,7 +75604,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors.from_gdata(self.to_gdata())
 
 
-_breaker124: None = None
+_breaker126: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config(yadata.MNode):
     peer_group_name: ?str
     send_community_type: list[str]
@@ -75565,7 +75627,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config.from_gdata(self.to_gdata())
 
 
-_breaker125: None = None
+_breaker127: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config(yadata.MNode):
     local_address: ?str
 
@@ -75586,7 +75648,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config.from_gdata(self.to_gdata())
 
 
-_breaker126: None = None
+_breaker128: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport(yadata.MNode):
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config
 
@@ -75607,7 +75669,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport.from_gdata(self.to_gdata())
 
 
-_breaker127: None = None
+_breaker129: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config(yadata.MNode):
     enabled: ?bool
     multihop_ttl: ?u64
@@ -75630,7 +75692,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config.from_gdata(self.to_gdata())
 
 
-_breaker128: None = None
+_breaker130: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop(yadata.MNode):
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config
 
@@ -75651,7 +75713,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop.from_gdata(self.to_gdata())
 
 
-_breaker129: None = None
+_breaker131: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config(yadata.MNode):
     import_policy: list[str]
     export_policy: list[str]
@@ -75674,7 +75736,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config.from_gdata(self.to_gdata())
 
 
-_breaker130: None = None
+_breaker132: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy(yadata.MNode):
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config
 
@@ -75695,7 +75757,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy.from_gdata(self.to_gdata())
 
 
-_breaker131: None = None
+_breaker133: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config(yadata.MNode):
     afi_safi_name: ?Identityref
     enabled: ?bool
@@ -75718,7 +75780,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config.from_gdata(self.to_gdata())
 
 
-_breaker132: None = None
+_breaker134: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config(yadata.MNode):
     import_policy: list[str]
     export_policy: list[str]
@@ -75741,7 +75803,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config.from_gdata(self.to_gdata())
 
 
-_breaker133: None = None
+_breaker135: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy(yadata.MNode):
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config
 
@@ -75762,7 +75824,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy.from_gdata(self.to_gdata())
 
 
-_breaker134: None = None
+_breaker136: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry(yadata.MNode):
     afi_safi_name: Identityref
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config
@@ -75784,7 +75846,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         """Create a deep copy of this adata object"""
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry.from_gdata(self.to_gdata())
 
-_breaker135: None = None
+_breaker137: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi(yadata.MKeyedList[Identityref, openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry]):
     mut def __init__(self, elements: list[openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.afi_safi_name, elements)
@@ -75815,7 +75877,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi(elements=copied_elements)
 
 
-_breaker136: None = None
+_breaker138: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis(yadata.MNode):
     afi_safi: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi
 
@@ -75836,7 +75898,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis.from_gdata(self.to_gdata())
 
 
-_breaker137: None = None
+_breaker139: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry(yadata.MNode):
     peer_group_name: str
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config
@@ -75864,7 +75926,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         """Create a deep copy of this adata object"""
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry.from_gdata(self.to_gdata())
 
-_breaker138: None = None
+_breaker140: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group(yadata.MKeyedList[str, openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry]):
     mut def __init__(self, elements: list[openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.peer_group_name, elements)
@@ -75895,7 +75957,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group(elements=copied_elements)
 
 
-_breaker139: None = None
+_breaker141: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups(yadata.MNode):
     peer_group: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group
 
@@ -75916,7 +75978,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups.from_gdata(self.to_gdata())
 
 
-_breaker140: None = None
+_breaker142: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp(yadata.MNode):
     global: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global
     neighbors: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors
@@ -75941,7 +76003,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp.from_gdata(self.to_gdata())
 
 
-_breaker141: None = None
+_breaker143: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry(yadata.MNode):
     identifier: Identityref
     name: str
@@ -75967,7 +76029,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         """Create a deep copy of this adata object"""
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry.from_gdata(self.to_gdata())
 
-_breaker142: None = None
+_breaker144: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol(yadata.MKeyedList[(identifier: Identityref, name: str), openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry]):
     mut def __init__(self, elements: list[openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (identifier=e.identifier, name=e.name), elements)
@@ -75998,7 +76060,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols__protocol(elements=copied_elements)
 
 
-_breaker143: None = None
+_breaker145: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols(yadata.MNode):
     protocol: openconfig_network_instance__network_instances__network_instance__protocols__protocol
 
@@ -76019,7 +76081,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return openconfig_network_instance__network_instances__network_instance__protocols.from_gdata(self.to_gdata())
 
 
-_breaker144: None = None
+_breaker146: None = None
 class openconfig_network_instance__network_instances__network_instance_entry(yadata.MNode):
     name: str
     config: openconfig_network_instance__network_instances__network_instance__config
@@ -76047,7 +76109,7 @@ class openconfig_network_instance__network_instances__network_instance_entry(yad
         """Create a deep copy of this adata object"""
         return openconfig_network_instance__network_instances__network_instance_entry.from_gdata(self.to_gdata())
 
-_breaker145: None = None
+_breaker147: None = None
 class openconfig_network_instance__network_instances__network_instance(yadata.MKeyedList[str, openconfig_network_instance__network_instances__network_instance_entry]):
     mut def __init__(self, elements: list[openconfig_network_instance__network_instances__network_instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -76078,7 +76140,7 @@ class openconfig_network_instance__network_instances__network_instance(yadata.MK
         return openconfig_network_instance__network_instances__network_instance(elements=copied_elements)
 
 
-_breaker146: None = None
+_breaker148: None = None
 class openconfig_network_instance__network_instances(yadata.MNode):
     network_instance: openconfig_network_instance__network_instances__network_instance
 
@@ -76099,7 +76161,7 @@ class openconfig_network_instance__network_instances(yadata.MNode):
         return openconfig_network_instance__network_instances.from_gdata(self.to_gdata())
 
 
-_breaker147: None = None
+_breaker149: None = None
 class openconfig_system__system__config(yadata.MNode):
     hostname: ?str
 
@@ -76120,7 +76182,7 @@ class openconfig_system__system__config(yadata.MNode):
         return openconfig_system__system__config.from_gdata(self.to_gdata())
 
 
-_breaker148: None = None
+_breaker150: None = None
 class openconfig_system__system__mac_address__config(yadata.MNode):
     routing_mac: ?str
 
@@ -76141,7 +76203,7 @@ class openconfig_system__system__mac_address__config(yadata.MNode):
         return openconfig_system__system__mac_address__config.from_gdata(self.to_gdata())
 
 
-_breaker149: None = None
+_breaker151: None = None
 class openconfig_system__system__mac_address(yadata.MNode):
     config: openconfig_system__system__mac_address__config
 
@@ -76162,7 +76224,7 @@ class openconfig_system__system__mac_address(yadata.MNode):
         return openconfig_system__system__mac_address.from_gdata(self.to_gdata())
 
 
-_breaker150: None = None
+_breaker152: None = None
 class openconfig_system__system(yadata.MNode):
     config: openconfig_system__system__config
     mac_address: openconfig_system__system__mac_address
@@ -76185,7 +76247,7 @@ class openconfig_system__system(yadata.MNode):
         return openconfig_system__system.from_gdata(self.to_gdata())
 
 
-_breaker151: None = None
+_breaker153: None = None
 class openconfig_lldp__lldp__config(yadata.MNode):
     enabled: ?bool
 
@@ -76206,7 +76268,7 @@ class openconfig_lldp__lldp__config(yadata.MNode):
         return openconfig_lldp__lldp__config.from_gdata(self.to_gdata())
 
 
-_breaker152: None = None
+_breaker154: None = None
 class openconfig_lldp__lldp__interfaces__interface__config(yadata.MNode):
     name: ?str
     enabled: ?bool
@@ -76229,7 +76291,7 @@ class openconfig_lldp__lldp__interfaces__interface__config(yadata.MNode):
         return openconfig_lldp__lldp__interfaces__interface__config.from_gdata(self.to_gdata())
 
 
-_breaker153: None = None
+_breaker155: None = None
 class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state(yadata.MNode):
     system_name: ?str
     id: ?str
@@ -76254,7 +76316,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state(y
         return openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state.from_gdata(self.to_gdata())
 
 
-_breaker154: None = None
+_breaker156: None = None
 class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry(yadata.MNode):
     id: str
     state: openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state
@@ -76274,7 +76336,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry(ya
         """Create a deep copy of this adata object"""
         return openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry.from_gdata(self.to_gdata())
 
-_breaker155: None = None
+_breaker157: None = None
 class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor(yadata.MKeyedList[str, openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry]):
     mut def __init__(self, elements: list[openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.id, elements)
@@ -76305,7 +76367,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor(yadata.M
         return openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor(elements=copied_elements)
 
 
-_breaker156: None = None
+_breaker158: None = None
 class openconfig_lldp__lldp__interfaces__interface__neighbors(yadata.MNode):
     neighbor: openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor
 
@@ -76326,7 +76388,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors(yadata.MNode):
         return openconfig_lldp__lldp__interfaces__interface__neighbors.from_gdata(self.to_gdata())
 
 
-_breaker157: None = None
+_breaker159: None = None
 class openconfig_lldp__lldp__interfaces__interface_entry(yadata.MNode):
     name: str
     config: openconfig_lldp__lldp__interfaces__interface__config
@@ -76348,7 +76410,7 @@ class openconfig_lldp__lldp__interfaces__interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return openconfig_lldp__lldp__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker158: None = None
+_breaker160: None = None
 class openconfig_lldp__lldp__interfaces__interface(yadata.MKeyedList[str, openconfig_lldp__lldp__interfaces__interface_entry]):
     mut def __init__(self, elements: list[openconfig_lldp__lldp__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -76379,7 +76441,7 @@ class openconfig_lldp__lldp__interfaces__interface(yadata.MKeyedList[str, openco
         return openconfig_lldp__lldp__interfaces__interface(elements=copied_elements)
 
 
-_breaker159: None = None
+_breaker161: None = None
 class openconfig_lldp__lldp__interfaces(yadata.MNode):
     interface: openconfig_lldp__lldp__interfaces__interface
 
@@ -76400,7 +76462,7 @@ class openconfig_lldp__lldp__interfaces(yadata.MNode):
         return openconfig_lldp__lldp__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker160: None = None
+_breaker162: None = None
 class openconfig_lldp__lldp(yadata.MNode):
     config: openconfig_lldp__lldp__config
     interfaces: openconfig_lldp__lldp__interfaces
@@ -76423,7 +76485,7 @@ class openconfig_lldp__lldp(yadata.MNode):
         return openconfig_lldp__lldp.from_gdata(self.to_gdata())
 
 
-_breaker161: None = None
+_breaker163: None = None
 class openconfig_lacp__lacp__interfaces__interface__config(yadata.MNode):
     name: ?str
     interval: ?str
@@ -76450,7 +76512,7 @@ class openconfig_lacp__lacp__interfaces__interface__config(yadata.MNode):
         return openconfig_lacp__lacp__interfaces__interface__config.from_gdata(self.to_gdata())
 
 
-_breaker162: None = None
+_breaker164: None = None
 class openconfig_lacp__lacp__interfaces__interface_entry(yadata.MNode):
     name: str
     config: openconfig_lacp__lacp__interfaces__interface__config
@@ -76470,7 +76532,7 @@ class openconfig_lacp__lacp__interfaces__interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return openconfig_lacp__lacp__interfaces__interface_entry.from_gdata(self.to_gdata())
 
-_breaker163: None = None
+_breaker165: None = None
 class openconfig_lacp__lacp__interfaces__interface(yadata.MKeyedList[str, openconfig_lacp__lacp__interfaces__interface_entry]):
     mut def __init__(self, elements: list[openconfig_lacp__lacp__interfaces__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -76501,7 +76563,7 @@ class openconfig_lacp__lacp__interfaces__interface(yadata.MKeyedList[str, openco
         return openconfig_lacp__lacp__interfaces__interface(elements=copied_elements)
 
 
-_breaker164: None = None
+_breaker166: None = None
 class openconfig_lacp__lacp__interfaces(yadata.MNode):
     interface: openconfig_lacp__lacp__interfaces__interface
 
@@ -76522,7 +76584,7 @@ class openconfig_lacp__lacp__interfaces(yadata.MNode):
         return openconfig_lacp__lacp__interfaces.from_gdata(self.to_gdata())
 
 
-_breaker165: None = None
+_breaker167: None = None
 class openconfig_lacp__lacp(yadata.MNode):
     interfaces: openconfig_lacp__lacp__interfaces
 
@@ -76543,7 +76605,7 @@ class openconfig_lacp__lacp(yadata.MNode):
         return openconfig_lacp__lacp.from_gdata(self.to_gdata())
 
 
-_breaker166: None = None
+_breaker168: None = None
 class openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config(yadata.MNode):
     name: ?str
     esi_type: ?str
@@ -76574,7 +76636,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config(
         return openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config.from_gdata(self.to_gdata())
 
 
-_breaker167: None = None
+_breaker169: None = None
 class openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry(yadata.MNode):
     name: str
     config: openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config
@@ -76594,7 +76656,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry(ya
         """Create a deep copy of this adata object"""
         return openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry.from_gdata(self.to_gdata())
 
-_breaker168: None = None
+_breaker170: None = None
 class openconfig_ethernet_segments__ethernet_segments__ethernet_segment(yadata.MKeyedList[str, openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry]):
     mut def __init__(self, elements: list[openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -76625,7 +76687,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment(yadata.M
         return openconfig_ethernet_segments__ethernet_segments__ethernet_segment(elements=copied_elements)
 
 
-_breaker169: None = None
+_breaker171: None = None
 class openconfig_ethernet_segments__ethernet_segments(yadata.MNode):
     ethernet_segment: openconfig_ethernet_segments__ethernet_segments__ethernet_segment
 
@@ -76646,7 +76708,7 @@ class openconfig_ethernet_segments__ethernet_segments(yadata.MNode):
         return openconfig_ethernet_segments__ethernet_segments.from_gdata(self.to_gdata())
 
 
-_breaker170: None = None
+_breaker172: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config(yadata.MNode):
     name: ?str
     route_distinguisher: ?str
@@ -76671,7 +76733,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config(y
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config.from_gdata(self.to_gdata())
 
 
-_breaker171: None = None
+_breaker173: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config(yadata.MNode):
     import: list[str]
     export: list[str]
@@ -76694,7 +76756,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_ta
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config.from_gdata(self.to_gdata())
 
 
-_breaker172: None = None
+_breaker174: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target(yadata.MNode):
     config: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config
 
@@ -76715,7 +76777,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_ta
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target.from_gdata(self.to_gdata())
 
 
-_breaker173: None = None
+_breaker175: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config(yadata.MNode):
     vlan_id: ?u64
 
@@ -76736,7 +76798,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config.from_gdata(self.to_gdata())
 
 
-_breaker174: None = None
+_breaker176: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry(yadata.MNode):
     vlan_id: u64
     config: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config
@@ -76756,7 +76818,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         """Create a deep copy of this adata object"""
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry.from_gdata(self.to_gdata())
 
-_breaker175: None = None
+_breaker177: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan(yadata.MKeyedList[u64, arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry]):
     mut def __init__(self, elements: list[arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.vlan_id, elements)
@@ -76787,7 +76849,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan(elements=copied_elements)
 
 
-_breaker176: None = None
+_breaker178: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans(yadata.MNode):
     vlan: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan
 
@@ -76808,7 +76870,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans(ya
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans.from_gdata(self.to_gdata())
 
 
-_breaker177: None = None
+_breaker179: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry(yadata.MNode):
     name: str
     config: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config
@@ -76832,7 +76894,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry(yad
         """Create a deep copy of this adata object"""
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry.from_gdata(self.to_gdata())
 
-_breaker178: None = None
+_breaker180: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance(yadata.MKeyedList[str, arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry]):
     mut def __init__(self, elements: list[arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -76863,7 +76925,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance(yadata.MK
         return arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance(elements=copied_elements)
 
 
-_breaker179: None = None
+_breaker181: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances(yadata.MNode):
     evpn_instance: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance
 
@@ -76884,7 +76946,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances(yadata.MNode):
         return arista_exp_eos__arista__eos__evpn__evpn_instances.from_gdata(self.to_gdata())
 
 
-_breaker180: None = None
+_breaker182: None = None
 class arista_exp_eos__arista__eos__evpn(yadata.MNode):
     evpn_instances: arista_exp_eos__arista__eos__evpn__evpn_instances
 
@@ -76905,7 +76967,7 @@ class arista_exp_eos__arista__eos__evpn(yadata.MNode):
         return arista_exp_eos__arista__eos__evpn.from_gdata(self.to_gdata())
 
 
-_breaker181: None = None
+_breaker183: None = None
 class arista_exp_eos__arista__eos(yadata.MNode):
     evpn: arista_exp_eos__arista__eos__evpn
 
@@ -76926,7 +76988,7 @@ class arista_exp_eos__arista__eos(yadata.MNode):
         return arista_exp_eos__arista__eos.from_gdata(self.to_gdata())
 
 
-_breaker182: None = None
+_breaker184: None = None
 class arista_exp_eos__arista(yadata.MNode):
     eos: arista_exp_eos__arista__eos
 
@@ -76947,7 +77009,7 @@ class arista_exp_eos__arista(yadata.MNode):
         return arista_exp_eos__arista.from_gdata(self.to_gdata())
 
 
-_breaker183: None = None
+_breaker185: None = None
 class root(yadata.MNode):
     interfaces: openconfig_interfaces__interfaces
     routing_policy: openconfig_routing_policy__routing_policy
@@ -77008,7 +77070,7 @@ def _present(n: ?ygdata.Node) -> ?ygdata.Node:
             return n
     return None
 
-_breaker184: None = None
+_breaker186: None = None
 actor openconfig_interfaces__interfaces__interface__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77054,7 +77116,7 @@ class openconfig_interfaces__interfaces__interface__config_subs(SubscriptionNode
         a = openconfig_interfaces__interfaces__interface__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker185: None = None
+_breaker187: None = None
 actor openconfig_interfaces__interfaces__interface__state_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77094,7 +77156,7 @@ class openconfig_interfaces__interfaces__interface__state_subs(SubscriptionNode)
         a = openconfig_interfaces__interfaces__interface__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker186: None = None
+_breaker188: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__config_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77140,7 +77202,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker187: None = None
+_breaker189: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address__config_dst(cb: action(?(interface_name: str, subinterface_index: u64, address_ip: str), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64, address_ip: str) = None
@@ -77187,7 +77249,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker188: None = None
+_breaker190: None = None
 class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address_entry_subs(SubscriptionNode):
     ip: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address__config_subs
@@ -77201,7 +77263,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         direct: list[SubscriptionNode] = [self.ip, self.config]
         return direct
 
-_breaker189: None = None
+_breaker191: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address_dst(cb: action(?(interface_name: str, subinterface_index: u64, address_ip: str), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses__address_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64, address_ip: str) = None
@@ -77253,7 +77315,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         direct: list[SubscriptionNode] = [self.ip, self.config]
         return direct
 
-_breaker190: None = None
+_breaker192: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77296,7 +77358,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__addresses_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker191: None = None
+_breaker193: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__config_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77341,7 +77403,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker192: None = None
+_breaker194: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77385,7 +77447,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv4_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker193: None = None
+_breaker195: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6__config_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77428,7 +77490,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker194: None = None
+_breaker196: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77470,7 +77532,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         a = openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__ipv6_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker195: None = None
+_breaker197: None = None
 class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_entry_subs(SubscriptionNode):
     index: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__subinterfaces__subinterface__config_subs
@@ -77488,7 +77550,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         direct: list[SubscriptionNode] = [self.index, self.config, self.ipv4, self.ipv6]
         return direct
 
-_breaker196: None = None
+_breaker198: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_dst(cb: action(?(interface_name: str, subinterface_index: u64), ?openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, subinterface_index: u64) = None
@@ -77541,7 +77603,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces__subinterface_
         direct: list[SubscriptionNode] = [self.index, self.config, self.ipv4, self.ipv6]
         return direct
 
-_breaker197: None = None
+_breaker199: None = None
 actor openconfig_interfaces__interfaces__interface__subinterfaces_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__subinterfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77581,7 +77643,7 @@ class openconfig_interfaces__interfaces__interface__subinterfaces_subs(Subscript
         a = openconfig_interfaces__interfaces__interface__subinterfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker198: None = None
+_breaker200: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__ethernet__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77622,7 +77684,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__config_subs(Subscr
         a = openconfig_interfaces__interfaces__interface__ethernet__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker199: None = None
+_breaker201: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77668,7 +77730,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__con
         a = openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker200: None = None
+_breaker202: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress__config_dst(cb: action(?(interface_name: str, ingress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, ingress_translation_key: atom) = None
@@ -77714,7 +77776,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         a = openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker201: None = None
+_breaker203: None = None
 class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress_entry_subs(SubscriptionNode):
     translation_key: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress__config_subs
@@ -77728,7 +77790,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker202: None = None
+_breaker204: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress_dst(cb: action(?(interface_name: str, ingress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__ingress_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, ingress_translation_key: atom) = None
@@ -77779,7 +77841,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker203: None = None
+_breaker205: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress__config_dst(cb: action(?(interface_name: str, egress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, egress_translation_key: atom) = None
@@ -77825,7 +77887,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         a = openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker204: None = None
+_breaker206: None = None
 class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress_entry_subs(SubscriptionNode):
     translation_key: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress__config_subs
@@ -77839,7 +77901,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker205: None = None
+_breaker207: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress_dst(cb: action(?(interface_name: str, egress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation__egress_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, egress_translation_key: atom) = None
@@ -77890,7 +77952,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker206: None = None
+_breaker208: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77934,7 +77996,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vla
         a = openconfig_interfaces__interfaces__interface__ethernet__switched_vlan__vlan_translation_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker207: None = None
+_breaker209: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet__switched_vlan_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__ethernet__switched_vlan, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -77977,7 +78039,7 @@ class openconfig_interfaces__interfaces__interface__ethernet__switched_vlan_subs
         a = openconfig_interfaces__interfaces__interface__ethernet__switched_vlan_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker208: None = None
+_breaker210: None = None
 actor openconfig_interfaces__interfaces__interface__ethernet_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__ethernet, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78019,7 +78081,7 @@ class openconfig_interfaces__interfaces__interface__ethernet_subs(SubscriptionNo
         a = openconfig_interfaces__interfaces__interface__ethernet_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker209: None = None
+_breaker211: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__aggregation__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78060,7 +78122,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__config_subs(Sub
         a = openconfig_interfaces__interfaces__interface__aggregation__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker210: None = None
+_breaker212: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78106,7 +78168,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         a = openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker211: None = None
+_breaker213: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress__config_dst(cb: action(?(interface_name: str, ingress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, ingress_translation_key: atom) = None
@@ -78152,7 +78214,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         a = openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker212: None = None
+_breaker214: None = None
 class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress_entry_subs(SubscriptionNode):
     translation_key: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress__config_subs
@@ -78166,7 +78228,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker213: None = None
+_breaker215: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress_dst(cb: action(?(interface_name: str, ingress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__ingress_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, ingress_translation_key: atom) = None
@@ -78217,7 +78279,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker214: None = None
+_breaker216: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress__config_dst(cb: action(?(interface_name: str, egress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, egress_translation_key: atom) = None
@@ -78263,7 +78325,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         a = openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker215: None = None
+_breaker217: None = None
 class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress_entry_subs(SubscriptionNode):
     translation_key: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress__config_subs
@@ -78277,7 +78339,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker216: None = None
+_breaker218: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress_dst(cb: action(?(interface_name: str, egress_translation_key: atom), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation__egress_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, egress_translation_key: atom) = None
@@ -78328,7 +78390,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         direct: list[SubscriptionNode] = [self.translation_key, self.config]
         return direct
 
-_breaker217: None = None
+_breaker219: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78372,7 +78434,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__
         a = openconfig_interfaces__interfaces__interface__aggregation__switched_vlan__vlan_translation_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker218: None = None
+_breaker220: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation__switched_vlan_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__aggregation__switched_vlan, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78415,7 +78477,7 @@ class openconfig_interfaces__interfaces__interface__aggregation__switched_vlan_s
         a = openconfig_interfaces__interfaces__interface__aggregation__switched_vlan_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker219: None = None
+_breaker221: None = None
 actor openconfig_interfaces__interfaces__interface__aggregation_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__aggregation, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78457,7 +78519,7 @@ class openconfig_interfaces__interfaces__interface__aggregation_subs(Subscriptio
         a = openconfig_interfaces__interfaces__interface__aggregation_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker220: None = None
+_breaker222: None = None
 actor openconfig_interfaces__interfaces__interface__routed_vlan__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__routed_vlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78498,7 +78560,7 @@ class openconfig_interfaces__interfaces__interface__routed_vlan__config_subs(Sub
         a = openconfig_interfaces__interfaces__interface__routed_vlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker221: None = None
+_breaker223: None = None
 actor openconfig_interfaces__interfaces__interface__routed_vlan_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__routed_vlan, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78538,7 +78600,7 @@ class openconfig_interfaces__interfaces__interface__routed_vlan_subs(Subscriptio
         a = openconfig_interfaces__interfaces__interface__routed_vlan_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker222: None = None
+_breaker224: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78581,7 +78643,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__config_subs(Su
         a = openconfig_interfaces__interfaces__interface__arista_vxlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker223: None = None
+_breaker225: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni__config_dst(cb: action(?(interface_name: str, vrf_to_vni_vrf: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, vrf_to_vni_vrf: str) = None
@@ -78626,7 +78688,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__v
         a = openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker224: None = None
+_breaker226: None = None
 class openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni_entry_subs(SubscriptionNode):
     vrf: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni__config_subs
@@ -78640,7 +78702,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__v
         direct: list[SubscriptionNode] = [self.vrf, self.config]
         return direct
 
-_breaker225: None = None
+_breaker227: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni_dst(cb: action(?(interface_name: str, vrf_to_vni_vrf: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__vrf_to_vni_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, vrf_to_vni_vrf: str) = None
@@ -78690,7 +78752,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis__v
         direct: list[SubscriptionNode] = [self.vrf, self.config]
         return direct
 
-_breaker226: None = None
+_breaker228: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78731,7 +78793,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis_su
         a = openconfig_interfaces__interfaces__interface__arista_vxlan__vrf_to_vnis_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker227: None = None
+_breaker229: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni__config_dst(cb: action(?(interface_name: str, vlan_to_vni_vlan: u64), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, vlan_to_vni_vlan: u64) = None
@@ -78776,7 +78838,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__
         a = openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker228: None = None
+_breaker230: None = None
 class openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni_entry_subs(SubscriptionNode):
     vlan: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni__config_subs
@@ -78790,7 +78852,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__
         direct: list[SubscriptionNode] = [self.vlan, self.config]
         return direct
 
-_breaker229: None = None
+_breaker231: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni_dst(cb: action(?(interface_name: str, vlan_to_vni_vlan: u64), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__vlan_to_vni_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, vlan_to_vni_vlan: u64) = None
@@ -78840,7 +78902,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis__
         direct: list[SubscriptionNode] = [self.vlan, self.config]
         return direct
 
-_breaker230: None = None
+_breaker232: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78881,7 +78943,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis_s
         a = openconfig_interfaces__interfaces__interface__arista_vxlan__vlan_to_vnis_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker231: None = None
+_breaker233: None = None
 actor openconfig_interfaces__interfaces__interface__arista_vxlan_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_vxlan, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78925,7 +78987,7 @@ class openconfig_interfaces__interfaces__interface__arista_vxlan_subs(Subscripti
         a = openconfig_interfaces__interfaces__interface__arista_vxlan_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker232: None = None
+_breaker234: None = None
 actor openconfig_interfaces__interfaces__interface__arista_varp__virtual_address__config_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_varp__virtual_address__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -78969,7 +79031,7 @@ class openconfig_interfaces__interfaces__interface__arista_varp__virtual_address
         a = openconfig_interfaces__interfaces__interface__arista_varp__virtual_address__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker233: None = None
+_breaker235: None = None
 actor openconfig_interfaces__interfaces__interface__arista_varp__virtual_address_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_varp__virtual_address, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -79010,7 +79072,7 @@ class openconfig_interfaces__interfaces__interface__arista_varp__virtual_address
         a = openconfig_interfaces__interfaces__interface__arista_varp__virtual_address_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker234: None = None
+_breaker236: None = None
 actor openconfig_interfaces__interfaces__interface__arista_varp_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface__arista_varp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -79050,7 +79112,7 @@ class openconfig_interfaces__interfaces__interface__arista_varp_subs(Subscriptio
         a = openconfig_interfaces__interfaces__interface__arista_varp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker235: None = None
+_breaker237: None = None
 class openconfig_interfaces__interfaces__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_interfaces__interfaces__interface__config_subs
@@ -79078,7 +79140,7 @@ class openconfig_interfaces__interfaces__interface_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config, self.state, self.subinterfaces, self.ethernet, self.aggregation, self.routed_vlan, self.arista_vxlan, self.arista_varp]
         return direct
 
-_breaker236: None = None
+_breaker238: None = None
 actor openconfig_interfaces__interfaces__interface_dst(cb: action(?(interface_name: str), ?openconfig_interfaces__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -79139,7 +79201,7 @@ class openconfig_interfaces__interfaces__interface_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config, self.state, self.subinterfaces, self.ethernet, self.aggregation, self.routed_vlan, self.arista_vxlan, self.arista_varp]
         return direct
 
-_breaker237: None = None
+_breaker239: None = None
 actor openconfig_interfaces__interfaces_dst(cb: action(?openconfig_interfaces__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_interfaces__interfaces = None
@@ -79175,7 +79237,7 @@ class openconfig_interfaces__interfaces_subs(SubscriptionNode):
         a = openconfig_interfaces__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker238: None = None
+_breaker240: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__config_dst(cb: action(?(prefix_set_name: str), ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(prefix_set_name: str) = None
@@ -79219,7 +79281,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         a = openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker239: None = None
+_breaker241: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix__config_dst(cb: action(?(prefix_set_name: str, prefix_ip_prefix: str, prefix_masklength_range: str), ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(prefix_set_name: str, prefix_ip_prefix: str, prefix_masklength_range: str) = None
@@ -79265,7 +79327,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         a = openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker240: None = None
+_breaker242: None = None
 class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix_entry_subs(SubscriptionNode):
     ip_prefix: SubscriptionNode
     masklength_range: SubscriptionNode
@@ -79281,7 +79343,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         direct: list[SubscriptionNode] = [self.ip_prefix, self.masklength_range, self.config]
         return direct
 
-_breaker241: None = None
+_breaker243: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix_dst(cb: action(?(prefix_set_name: str, prefix_ip_prefix: str, prefix_masklength_range: str), ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes__prefix_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(prefix_set_name: str, prefix_ip_prefix: str, prefix_masklength_range: str) = None
@@ -79335,7 +79397,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         direct: list[SubscriptionNode] = [self.ip_prefix, self.masklength_range, self.config]
         return direct
 
-_breaker242: None = None
+_breaker244: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes_dst(cb: action(?(prefix_set_name: str), ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(prefix_set_name: str) = None
@@ -79377,7 +79439,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         a = openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__prefixes_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker243: None = None
+_breaker245: None = None
 class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set__config_subs
@@ -79393,7 +79455,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         direct: list[SubscriptionNode] = [self.name, self.config, self.prefixes]
         return direct
 
-_breaker244: None = None
+_breaker246: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set_dst(cb: action(?(prefix_set_name: str), ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__prefix_set_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(prefix_set_name: str) = None
@@ -79444,7 +79506,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets__pref
         direct: list[SubscriptionNode] = [self.name, self.config, self.prefixes]
         return direct
 
-_breaker245: None = None
+_breaker247: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets__prefix_sets_dst(cb: action(?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_routing_policy__routing_policy__defined_sets__prefix_sets = None
@@ -79482,7 +79544,7 @@ class openconfig_routing_policy__routing_policy__defined_sets__prefix_sets_subs(
         a = openconfig_routing_policy__routing_policy__defined_sets__prefix_sets_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker246: None = None
+_breaker248: None = None
 actor openconfig_routing_policy__routing_policy__defined_sets_dst(cb: action(?openconfig_routing_policy__routing_policy__defined_sets, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_routing_policy__routing_policy__defined_sets = None
@@ -79519,7 +79581,7 @@ class openconfig_routing_policy__routing_policy__defined_sets_subs(SubscriptionN
         a = openconfig_routing_policy__routing_policy__defined_sets_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker247: None = None
+_breaker249: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__config_dst(cb: action(?(policy_definition_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str) = None
@@ -79560,7 +79622,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker248: None = None
+_breaker250: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__config_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79603,7 +79665,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker249: None = None
+_breaker251: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set__config_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79648,7 +79710,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker250: None = None
+_breaker252: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79692,7 +79754,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__match_prefix_set_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker251: None = None
+_breaker253: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions__config_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79737,7 +79799,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker252: None = None
+_breaker254: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79781,7 +79843,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions__bgp_conditions_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker253: None = None
+_breaker255: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79826,7 +79888,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__conditions_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker254: None = None
+_breaker256: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions__config_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79870,7 +79932,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker255: None = None
+_breaker257: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79913,7 +79975,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__actions_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker256: None = None
+_breaker258: None = None
 class openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement__config_subs
@@ -79931,7 +79993,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         direct: list[SubscriptionNode] = [self.name, self.config, self.conditions, self.actions]
         return direct
 
-_breaker257: None = None
+_breaker259: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement_dst(cb: action(?(policy_definition_name: str, statement_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements__statement_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str, statement_name: str) = None
@@ -79985,7 +80047,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         direct: list[SubscriptionNode] = [self.name, self.config, self.conditions, self.actions]
         return direct
 
-_breaker258: None = None
+_breaker260: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements_dst(cb: action(?(policy_definition_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str) = None
@@ -80026,7 +80088,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         a = openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__statements_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker259: None = None
+_breaker261: None = None
 class openconfig_routing_policy__routing_policy__policy_definitions__policy_definition_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_routing_policy__routing_policy__policy_definitions__policy_definition__config_subs
@@ -80042,7 +80104,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         direct: list[SubscriptionNode] = [self.name, self.config, self.statements]
         return direct
 
-_breaker260: None = None
+_breaker262: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions__policy_definition_dst(cb: action(?(policy_definition_name: str), ?openconfig_routing_policy__routing_policy__policy_definitions__policy_definition_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(policy_definition_name: str) = None
@@ -80092,7 +80154,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions__policy_defi
         direct: list[SubscriptionNode] = [self.name, self.config, self.statements]
         return direct
 
-_breaker261: None = None
+_breaker263: None = None
 actor openconfig_routing_policy__routing_policy__policy_definitions_dst(cb: action(?openconfig_routing_policy__routing_policy__policy_definitions, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_routing_policy__routing_policy__policy_definitions = None
@@ -80129,7 +80191,7 @@ class openconfig_routing_policy__routing_policy__policy_definitions_subs(Subscri
         a = openconfig_routing_policy__routing_policy__policy_definitions_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker262: None = None
+_breaker264: None = None
 actor openconfig_routing_policy__routing_policy_dst(cb: action(?openconfig_routing_policy__routing_policy, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_routing_policy__routing_policy = None
@@ -80167,7 +80229,7 @@ class openconfig_routing_policy__routing_policy_subs(SubscriptionNode):
         a = openconfig_routing_policy__routing_policy_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker263: None = None
+_breaker265: None = None
 actor openconfig_network_instance__network_instances__network_instance__config_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -80213,7 +80275,7 @@ class openconfig_network_instance__network_instances__network_instance__config_s
         a = openconfig_network_instance__network_instances__network_instance__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker264: None = None
+_breaker266: None = None
 actor openconfig_network_instance__network_instances__network_instance__table_connections__table_connection__config_dst(cb: action(?(network_instance_name: str, table_connection_src_protocol: Identityref, table_connection_dst_protocol: Identityref, table_connection_address_family: Identityref), ?openconfig_network_instance__network_instances__network_instance__table_connections__table_connection__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, table_connection_src_protocol: Identityref, table_connection_dst_protocol: Identityref, table_connection_address_family: Identityref) = None
@@ -80259,7 +80321,7 @@ class openconfig_network_instance__network_instances__network_instance__table_co
         a = openconfig_network_instance__network_instances__network_instance__table_connections__table_connection__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker265: None = None
+_breaker267: None = None
 class openconfig_network_instance__network_instances__network_instance__table_connections__table_connection_entry_subs(SubscriptionNode):
     src_protocol: SubscriptionNode
     dst_protocol: SubscriptionNode
@@ -80277,7 +80339,7 @@ class openconfig_network_instance__network_instances__network_instance__table_co
         direct: list[SubscriptionNode] = [self.src_protocol, self.dst_protocol, self.address_family, self.config]
         return direct
 
-_breaker266: None = None
+_breaker268: None = None
 actor openconfig_network_instance__network_instances__network_instance__table_connections__table_connection_dst(cb: action(?(network_instance_name: str, table_connection_src_protocol: Identityref, table_connection_dst_protocol: Identityref, table_connection_address_family: Identityref), ?openconfig_network_instance__network_instances__network_instance__table_connections__table_connection_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, table_connection_src_protocol: Identityref, table_connection_dst_protocol: Identityref, table_connection_address_family: Identityref) = None
@@ -80332,7 +80394,7 @@ class openconfig_network_instance__network_instances__network_instance__table_co
         direct: list[SubscriptionNode] = [self.src_protocol, self.dst_protocol, self.address_family, self.config]
         return direct
 
-_breaker267: None = None
+_breaker269: None = None
 actor openconfig_network_instance__network_instances__network_instance__table_connections_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance__table_connections, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -80372,7 +80434,7 @@ class openconfig_network_instance__network_instances__network_instance__table_co
         a = openconfig_network_instance__network_instances__network_instance__table_connections_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker268: None = None
+_breaker270: None = None
 actor openconfig_network_instance__network_instances__network_instance__interfaces__interface__config_dst(cb: action(?(network_instance_name: str, interface_id: str), ?openconfig_network_instance__network_instances__network_instance__interfaces__interface__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, interface_id: str) = None
@@ -80418,7 +80480,7 @@ class openconfig_network_instance__network_instances__network_instance__interfac
         a = openconfig_network_instance__network_instances__network_instance__interfaces__interface__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker269: None = None
+_breaker271: None = None
 class openconfig_network_instance__network_instances__network_instance__interfaces__interface_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__interfaces__interface__config_subs
@@ -80432,7 +80494,7 @@ class openconfig_network_instance__network_instances__network_instance__interfac
         direct: list[SubscriptionNode] = [self.id, self.config]
         return direct
 
-_breaker270: None = None
+_breaker272: None = None
 actor openconfig_network_instance__network_instances__network_instance__interfaces__interface_dst(cb: action(?(network_instance_name: str, interface_id: str), ?openconfig_network_instance__network_instances__network_instance__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, interface_id: str) = None
@@ -80481,7 +80543,7 @@ class openconfig_network_instance__network_instances__network_instance__interfac
         direct: list[SubscriptionNode] = [self.id, self.config]
         return direct
 
-_breaker271: None = None
+_breaker273: None = None
 actor openconfig_network_instance__network_instances__network_instance__interfaces_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -80521,7 +80583,7 @@ class openconfig_network_instance__network_instances__network_instance__interfac
         a = openconfig_network_instance__network_instances__network_instance__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker272: None = None
+_breaker274: None = None
 actor openconfig_network_instance__network_instances__network_instance__vlans__vlan__config_dst(cb: action(?(network_instance_name: str, vlan_vlan_id: u64), ?openconfig_network_instance__network_instances__network_instance__vlans__vlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, vlan_vlan_id: u64) = None
@@ -80565,7 +80627,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         a = openconfig_network_instance__network_instances__network_instance__vlans__vlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker273: None = None
+_breaker275: None = None
 actor openconfig_network_instance__network_instances__network_instance__vlans__vlan__state_dst(cb: action(?(network_instance_name: str, vlan_vlan_id: u64), ?openconfig_network_instance__network_instances__network_instance__vlans__vlan__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, vlan_vlan_id: u64) = None
@@ -80607,7 +80669,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         a = openconfig_network_instance__network_instances__network_instance__vlans__vlan__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker274: None = None
+_breaker276: None = None
 class openconfig_network_instance__network_instances__network_instance__vlans__vlan__members__member__state_subs(SubscriptionNode):
     interface: SubscriptionNode
 
@@ -80619,7 +80681,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         direct: list[SubscriptionNode] = [self.interface]
         return direct
 
-_breaker275: None = None
+_breaker277: None = None
 class openconfig_network_instance__network_instances__network_instance__vlans__vlan__members__member_subs(SubscriptionNode):
     state: openconfig_network_instance__network_instances__network_instance__vlans__vlan__members__member__state_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
@@ -80630,7 +80692,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         direct: list[SubscriptionNode] = [self.state]
         return direct
 
-_breaker276: None = None
+_breaker278: None = None
 actor openconfig_network_instance__network_instances__network_instance__vlans__vlan__members_dst(cb: action(?(network_instance_name: str, vlan_vlan_id: u64), ?openconfig_network_instance__network_instances__network_instance__vlans__vlan__members, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, vlan_vlan_id: u64) = None
@@ -80672,7 +80734,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         a = openconfig_network_instance__network_instances__network_instance__vlans__vlan__members_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker277: None = None
+_breaker279: None = None
 class openconfig_network_instance__network_instances__network_instance__vlans__vlan_entry_subs(SubscriptionNode):
     vlan_id: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__vlans__vlan__config_subs
@@ -80690,7 +80752,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         direct: list[SubscriptionNode] = [self.vlan_id, self.config, self.state, self.members]
         return direct
 
-_breaker278: None = None
+_breaker280: None = None
 actor openconfig_network_instance__network_instances__network_instance__vlans__vlan_dst(cb: action(?(network_instance_name: str, vlan_vlan_id: u64), ?openconfig_network_instance__network_instances__network_instance__vlans__vlan_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, vlan_vlan_id: u64) = None
@@ -80743,7 +80805,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans__v
         direct: list[SubscriptionNode] = [self.vlan_id, self.config, self.state, self.members]
         return direct
 
-_breaker279: None = None
+_breaker281: None = None
 actor openconfig_network_instance__network_instances__network_instance__vlans_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance__vlans, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -80783,7 +80845,7 @@ class openconfig_network_instance__network_instances__network_instance__vlans_su
         a = openconfig_network_instance__network_instances__network_instance__vlans_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker280: None = None
+_breaker282: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -80827,7 +80889,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker281: None = None
+_breaker283: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str) = None
@@ -80871,7 +80933,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker282: None = None
+_breaker284: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str, next_hop_index: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str, next_hop_index: str) = None
@@ -80919,7 +80981,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker283: None = None
+_breaker285: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop_entry_subs(SubscriptionNode):
     index: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop__config_subs
@@ -80933,7 +80995,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.index, self.config]
         return direct
 
-_breaker284: None = None
+_breaker286: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str, next_hop_index: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops__next_hop_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str, next_hop_index: str) = None
@@ -80986,7 +81048,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.index, self.config]
         return direct
 
-_breaker285: None = None
+_breaker287: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str) = None
@@ -81030,7 +81092,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__next_hops_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker286: None = None
+_breaker288: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static_entry_subs(SubscriptionNode):
     prefix: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static__config_subs
@@ -81046,7 +81108,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.prefix, self.config, self.next_hops]
         return direct
 
-_breaker287: None = None
+_breaker289: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes__static_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, static_prefix: str) = None
@@ -81099,7 +81161,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.prefix, self.config, self.next_hops]
         return direct
 
-_breaker288: None = None
+_breaker290: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81141,7 +81203,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__static_routes_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker289: None = None
+_breaker291: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81187,7 +81249,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker290: None = None
+_breaker292: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81235,7 +81297,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker291: None = None
+_breaker293: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81283,7 +81345,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker292: None = None
+_breaker294: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81330,7 +81392,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths__ebgp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker293: None = None
+_breaker295: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81376,7 +81438,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__use_multiple_paths_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker294: None = None
+_breaker296: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81423,7 +81485,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker295: None = None
+_breaker297: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81469,7 +81531,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__next_hop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker296: None = None
+_breaker298: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi_entry_subs(SubscriptionNode):
     afi_safi_name: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi__config_subs
@@ -81487,7 +81549,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.afi_safi_name, self.config, self.use_multiple_paths, self.next_hop]
         return direct
 
-_breaker297: None = None
+_breaker299: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis__afi_safi_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -81544,7 +81606,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.afi_safi_name, self.config, self.use_multiple_paths, self.next_hop]
         return direct
 
-_breaker298: None = None
+_breaker300: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81588,7 +81650,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__afi_safis_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker299: None = None
+_breaker301: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__evpn_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__evpn, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81634,7 +81696,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global__evpn_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker300: None = None
+_breaker302: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81681,7 +81743,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__global_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker301: None = None
+_breaker303: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str) = None
@@ -81734,7 +81796,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker302: None = None
+_breaker304: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str) = None
@@ -81779,23 +81841,122 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker303: None = None
+_breaker305: None = None
+actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str) = None
+        inst: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_openconfig_network_instance__network_instances)
+                e2 = _one(_at(c1, _ID_openconfig_network_instance__network_instance), 'network-instance')
+                c3 = _at(e2, _ID_openconfig_network_instance__protocols)
+                e4 = _one(_at(c3, _ID_openconfig_network_instance__protocol), 'protocol')
+                c5 = _at(e4, _ID_openconfig_network_instance__bgp)
+                c6 = _at(c5, _ID_openconfig_network_instance__neighbors)
+                e7 = _one(_at(c6, _ID_openconfig_network_instance__neighbor), 'neighbor')
+                c8 = _at(e7, _ID_openconfig_network_instance__enable_bfd)
+                c9 = _at(c8, _ID_openconfig_network_instance__config)
+                keys = (network_instance_name=e2.get_str(_ID_openconfig_network_instance__name), protocol_identifier=e4.get_Identityref(_ID_openconfig_network_instance__identifier), protocol_name=e4.get_str(_ID_openconfig_network_instance__name), neighbor_neighbor_address=e7.get_str(_ID_openconfig_network_instance__neighbor_address))
+                here = _present(c9)
+                if here is not None:
+                    inst = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config_subs(SubscriptionNode):
+    enabled: SubscriptionNode
+    desired_minimum_tx_interval: SubscriptionNode
+    required_minimum_receive: SubscriptionNode
+    detection_multiplier: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.enabled = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__enabled, parent=path))
+        self.desired_minimum_tx_interval = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__desired_minimum_tx_interval, parent=path))
+        self.required_minimum_receive = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__required_minimum_receive, parent=path))
+        self.detection_multiplier = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__detection_multiplier, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.enabled, self.desired_minimum_tx_interval, self.required_minimum_receive, self.detection_multiplier]
+        return direct
+
+    proc def dst(self, cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker306: None = None
+actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str) = None
+        inst: ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_openconfig_network_instance__network_instances)
+                e2 = _one(_at(c1, _ID_openconfig_network_instance__network_instance), 'network-instance')
+                c3 = _at(e2, _ID_openconfig_network_instance__protocols)
+                e4 = _one(_at(c3, _ID_openconfig_network_instance__protocol), 'protocol')
+                c5 = _at(e4, _ID_openconfig_network_instance__bgp)
+                c6 = _at(c5, _ID_openconfig_network_instance__neighbors)
+                e7 = _one(_at(c6, _ID_openconfig_network_instance__neighbor), 'neighbor')
+                c8 = _at(e7, _ID_openconfig_network_instance__enable_bfd)
+                keys = (network_instance_name=e2.get_str(_ID_openconfig_network_instance__name), protocol_identifier=e4.get_Identityref(_ID_openconfig_network_instance__identifier), protocol_name=e4.get_str(_ID_openconfig_network_instance__name), neighbor_neighbor_address=e7.get_str(_ID_openconfig_network_instance__neighbor_address))
+                here = _present(c8)
+                if here is not None:
+                    inst = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_subs(SubscriptionNode):
+    config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.config = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd__config_subs(SubscriptionPath(_ID_openconfig_network_instance__config, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.config]
+        return direct
+
+    proc def dst(self, cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this container as it is
+        after a change or None when it is gone, and an error."""
+        a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+_breaker307: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry_subs(SubscriptionNode):
     neighbor_address: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_subs
     state: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_subs
+    enable_bfd: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_subs
 
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.neighbor_address = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__neighbor_address, parent=path))
         self.config = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_subs(SubscriptionPath(_ID_openconfig_network_instance__config, parent=path))
         self.state = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_subs(SubscriptionPath(_ID_openconfig_network_instance__state, parent=path))
+        self.enable_bfd = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_subs(SubscriptionPath(_ID_openconfig_network_instance__enable_bfd, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.neighbor_address, self.config, self.state]
+        direct: list[SubscriptionNode] = [self.neighbor_address, self.config, self.state, self.enable_bfd]
         return direct
 
-_breaker304: None = None
+_breaker308: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, neighbor_neighbor_address: str) = None
@@ -81825,11 +81986,13 @@ class openconfig_network_instance__network_instances__network_instance__protocol
     neighbor_address: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_subs
     state: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_subs
+    enable_bfd: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
         SubscriptionNode.__init__(self, path)
         self.neighbor_address = SubscriptionNode(SubscriptionPath(_ID_openconfig_network_instance__neighbor_address, parent=path))
         self.config = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__config_subs(SubscriptionPath(_ID_openconfig_network_instance__config, parent=path))
         self.state = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__state_subs(SubscriptionPath(_ID_openconfig_network_instance__state, parent=path))
+        self.enable_bfd = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor__enable_bfd_subs(SubscriptionPath(_ID_openconfig_network_instance__enable_bfd, parent=path))
 
     pure def entry(self, neighbor_address: str) -> openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors__neighbor_entry_subs:
         predicates = [
@@ -81846,10 +82009,10 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.neighbor_address, self.config, self.state]
+        direct: list[SubscriptionNode] = [self.neighbor_address, self.config, self.state, self.enable_bfd]
         return direct
 
-_breaker305: None = None
+_breaker309: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -81892,7 +82055,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__neighbors_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker306: None = None
+_breaker310: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -81939,7 +82102,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker307: None = None
+_breaker311: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -81985,7 +82148,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker308: None = None
+_breaker312: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82030,7 +82193,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__transport_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker309: None = None
+_breaker313: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82078,7 +82241,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker310: None = None
+_breaker314: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82123,7 +82286,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__ebgp_multihop_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker311: None = None
+_breaker315: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82171,7 +82334,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker312: None = None
+_breaker316: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82216,7 +82379,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__apply_policy_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker313: None = None
+_breaker317: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -82265,7 +82428,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker314: None = None
+_breaker318: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -82315,7 +82478,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker315: None = None
+_breaker319: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -82362,7 +82525,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__apply_policy_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker316: None = None
+_breaker320: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry_subs(SubscriptionNode):
     afi_safi_name: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi__config_subs
@@ -82378,7 +82541,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.afi_safi_name, self.config, self.apply_policy]
         return direct
 
-_breaker317: None = None
+_breaker321: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis__afi_safi_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str, afi_safi_afi_safi_name: Identityref) = None
@@ -82434,7 +82597,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.afi_safi_name, self.config, self.apply_policy]
         return direct
 
-_breaker318: None = None
+_breaker322: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82479,7 +82642,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__afi_safis_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker319: None = None
+_breaker323: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry_subs(SubscriptionNode):
     peer_group_name: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group__config_subs
@@ -82501,7 +82664,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.peer_group_name, self.config, self.transport, self.ebgp_multihop, self.apply_policy, self.afi_safis]
         return direct
 
-_breaker320: None = None
+_breaker324: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups__peer_group_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str, peer_group_peer_group_name: str) = None
@@ -82561,7 +82724,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.peer_group_name, self.config, self.transport, self.ebgp_multihop, self.apply_policy, self.afi_safis]
         return direct
 
-_breaker321: None = None
+_breaker325: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -82604,7 +82767,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp__peer_groups_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker322: None = None
+_breaker326: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -82650,7 +82813,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols__protocol__bgp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker323: None = None
+_breaker327: None = None
 class openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry_subs(SubscriptionNode):
     identifier: SubscriptionNode
     name: SubscriptionNode
@@ -82670,7 +82833,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.identifier, self.name, self.config, self.static_routes, self.bgp]
         return direct
 
-_breaker324: None = None
+_breaker328: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols__protocol_dst(cb: action(?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols__protocol_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str, protocol_identifier: Identityref, protocol_name: str) = None
@@ -82726,7 +82889,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         direct: list[SubscriptionNode] = [self.identifier, self.name, self.config, self.static_routes, self.bgp]
         return direct
 
-_breaker325: None = None
+_breaker329: None = None
 actor openconfig_network_instance__network_instances__network_instance__protocols_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance__protocols, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -82766,7 +82929,7 @@ class openconfig_network_instance__network_instances__network_instance__protocol
         a = openconfig_network_instance__network_instances__network_instance__protocols_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker326: None = None
+_breaker330: None = None
 class openconfig_network_instance__network_instances__network_instance_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_network_instance__network_instances__network_instance__config_subs
@@ -82788,7 +82951,7 @@ class openconfig_network_instance__network_instances__network_instance_entry_sub
         direct: list[SubscriptionNode] = [self.name, self.config, self.table_connections, self.interfaces, self.vlans, self.protocols]
         return direct
 
-_breaker327: None = None
+_breaker331: None = None
 actor openconfig_network_instance__network_instances__network_instance_dst(cb: action(?(network_instance_name: str), ?openconfig_network_instance__network_instances__network_instance_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(network_instance_name: str) = None
@@ -82843,7 +83006,7 @@ class openconfig_network_instance__network_instances__network_instance_subs(Subs
         direct: list[SubscriptionNode] = [self.name, self.config, self.table_connections, self.interfaces, self.vlans, self.protocols]
         return direct
 
-_breaker328: None = None
+_breaker332: None = None
 actor openconfig_network_instance__network_instances_dst(cb: action(?openconfig_network_instance__network_instances, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_network_instance__network_instances = None
@@ -82879,7 +83042,7 @@ class openconfig_network_instance__network_instances_subs(SubscriptionNode):
         a = openconfig_network_instance__network_instances_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker329: None = None
+_breaker333: None = None
 actor openconfig_system__system__config_dst(cb: action(?openconfig_system__system__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_system__system__config = None
@@ -82916,7 +83079,7 @@ class openconfig_system__system__config_subs(SubscriptionNode):
         a = openconfig_system__system__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker330: None = None
+_breaker334: None = None
 actor openconfig_system__system__mac_address__config_dst(cb: action(?openconfig_system__system__mac_address__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_system__system__mac_address__config = None
@@ -82954,7 +83117,7 @@ class openconfig_system__system__mac_address__config_subs(SubscriptionNode):
         a = openconfig_system__system__mac_address__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker331: None = None
+_breaker335: None = None
 actor openconfig_system__system__mac_address_dst(cb: action(?openconfig_system__system__mac_address, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_system__system__mac_address = None
@@ -82991,7 +83154,7 @@ class openconfig_system__system__mac_address_subs(SubscriptionNode):
         a = openconfig_system__system__mac_address_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker332: None = None
+_breaker336: None = None
 actor openconfig_system__system_dst(cb: action(?openconfig_system__system, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_system__system = None
@@ -83029,7 +83192,7 @@ class openconfig_system__system_subs(SubscriptionNode):
         a = openconfig_system__system_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker333: None = None
+_breaker337: None = None
 actor openconfig_lldp__lldp__config_dst(cb: action(?openconfig_lldp__lldp__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_lldp__lldp__config = None
@@ -83066,7 +83229,7 @@ class openconfig_lldp__lldp__config_subs(SubscriptionNode):
         a = openconfig_lldp__lldp__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker334: None = None
+_breaker338: None = None
 actor openconfig_lldp__lldp__interfaces__interface__config_dst(cb: action(?(interface_name: str), ?openconfig_lldp__lldp__interfaces__interface__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -83109,7 +83272,7 @@ class openconfig_lldp__lldp__interfaces__interface__config_subs(SubscriptionNode
         a = openconfig_lldp__lldp__interfaces__interface__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker335: None = None
+_breaker339: None = None
 actor openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state_dst(cb: action(?(interface_name: str, neighbor_id: str), ?openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, neighbor_id: str) = None
@@ -83156,7 +83319,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state_s
         a = openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker336: None = None
+_breaker340: None = None
 class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     state: openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor__state_subs
@@ -83170,7 +83333,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry_su
         direct: list[SubscriptionNode] = [self.id, self.state]
         return direct
 
-_breaker337: None = None
+_breaker341: None = None
 actor openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_dst(cb: action(?(interface_name: str, neighbor_id: str), ?openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str, neighbor_id: str) = None
@@ -83220,7 +83383,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors__neighbor_subs(Sub
         direct: list[SubscriptionNode] = [self.id, self.state]
         return direct
 
-_breaker338: None = None
+_breaker342: None = None
 actor openconfig_lldp__lldp__interfaces__interface__neighbors_dst(cb: action(?(interface_name: str), ?openconfig_lldp__lldp__interfaces__interface__neighbors, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -83261,7 +83424,7 @@ class openconfig_lldp__lldp__interfaces__interface__neighbors_subs(SubscriptionN
         a = openconfig_lldp__lldp__interfaces__interface__neighbors_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker339: None = None
+_breaker343: None = None
 class openconfig_lldp__lldp__interfaces__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_lldp__lldp__interfaces__interface__config_subs
@@ -83277,7 +83440,7 @@ class openconfig_lldp__lldp__interfaces__interface_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config, self.neighbors]
         return direct
 
-_breaker340: None = None
+_breaker344: None = None
 actor openconfig_lldp__lldp__interfaces__interface_dst(cb: action(?(interface_name: str), ?openconfig_lldp__lldp__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -83327,7 +83490,7 @@ class openconfig_lldp__lldp__interfaces__interface_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config, self.neighbors]
         return direct
 
-_breaker341: None = None
+_breaker345: None = None
 actor openconfig_lldp__lldp__interfaces_dst(cb: action(?openconfig_lldp__lldp__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_lldp__lldp__interfaces = None
@@ -83364,7 +83527,7 @@ class openconfig_lldp__lldp__interfaces_subs(SubscriptionNode):
         a = openconfig_lldp__lldp__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker342: None = None
+_breaker346: None = None
 actor openconfig_lldp__lldp_dst(cb: action(?openconfig_lldp__lldp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_lldp__lldp = None
@@ -83402,7 +83565,7 @@ class openconfig_lldp__lldp_subs(SubscriptionNode):
         a = openconfig_lldp__lldp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker343: None = None
+_breaker347: None = None
 actor openconfig_lacp__lacp__interfaces__interface__config_dst(cb: action(?(interface_name: str), ?openconfig_lacp__lacp__interfaces__interface__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -83449,7 +83612,7 @@ class openconfig_lacp__lacp__interfaces__interface__config_subs(SubscriptionNode
         a = openconfig_lacp__lacp__interfaces__interface__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker344: None = None
+_breaker348: None = None
 class openconfig_lacp__lacp__interfaces__interface_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_lacp__lacp__interfaces__interface__config_subs
@@ -83463,7 +83626,7 @@ class openconfig_lacp__lacp__interfaces__interface_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config]
         return direct
 
-_breaker345: None = None
+_breaker349: None = None
 actor openconfig_lacp__lacp__interfaces__interface_dst(cb: action(?(interface_name: str), ?openconfig_lacp__lacp__interfaces__interface_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(interface_name: str) = None
@@ -83511,7 +83674,7 @@ class openconfig_lacp__lacp__interfaces__interface_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.config]
         return direct
 
-_breaker346: None = None
+_breaker350: None = None
 actor openconfig_lacp__lacp__interfaces_dst(cb: action(?openconfig_lacp__lacp__interfaces, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_lacp__lacp__interfaces = None
@@ -83548,7 +83711,7 @@ class openconfig_lacp__lacp__interfaces_subs(SubscriptionNode):
         a = openconfig_lacp__lacp__interfaces_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker347: None = None
+_breaker351: None = None
 actor openconfig_lacp__lacp_dst(cb: action(?openconfig_lacp__lacp, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_lacp__lacp = None
@@ -83584,7 +83747,7 @@ class openconfig_lacp__lacp_subs(SubscriptionNode):
         a = openconfig_lacp__lacp_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker348: None = None
+_breaker352: None = None
 actor openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config_dst(cb: action(?(ethernet_segment_name: str), ?openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(ethernet_segment_name: str) = None
@@ -83634,7 +83797,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config_
         a = openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker349: None = None
+_breaker353: None = None
 class openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: openconfig_ethernet_segments__ethernet_segments__ethernet_segment__config_subs
@@ -83648,7 +83811,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry_su
         direct: list[SubscriptionNode] = [self.name, self.config]
         return direct
 
-_breaker350: None = None
+_breaker354: None = None
 actor openconfig_ethernet_segments__ethernet_segments__ethernet_segment_dst(cb: action(?(ethernet_segment_name: str), ?openconfig_ethernet_segments__ethernet_segments__ethernet_segment_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(ethernet_segment_name: str) = None
@@ -83695,7 +83858,7 @@ class openconfig_ethernet_segments__ethernet_segments__ethernet_segment_subs(Sub
         direct: list[SubscriptionNode] = [self.name, self.config]
         return direct
 
-_breaker351: None = None
+_breaker355: None = None
 actor openconfig_ethernet_segments__ethernet_segments_dst(cb: action(?openconfig_ethernet_segments__ethernet_segments, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?openconfig_ethernet_segments__ethernet_segments = None
@@ -83731,7 +83894,7 @@ class openconfig_ethernet_segments__ethernet_segments_subs(SubscriptionNode):
         a = openconfig_ethernet_segments__ethernet_segments_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker352: None = None
+_breaker356: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config_dst(cb: action(?(evpn_instance_name: str), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str) = None
@@ -83778,7 +83941,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config_s
         a = arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker353: None = None
+_breaker357: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config_dst(cb: action(?(evpn_instance_name: str), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str) = None
@@ -83824,7 +83987,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_ta
         a = arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker354: None = None
+_breaker358: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target_dst(cb: action(?(evpn_instance_name: str), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str) = None
@@ -83867,7 +84030,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_ta
         a = arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__route_target_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker355: None = None
+_breaker359: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config_dst(cb: action(?(evpn_instance_name: str, vlan_vlan_id: u64), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str, vlan_vlan_id: u64) = None
@@ -83912,7 +84075,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         a = arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker356: None = None
+_breaker360: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry_subs(SubscriptionNode):
     vlan_id: SubscriptionNode
     config: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan__config_subs
@@ -83926,7 +84089,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         direct: list[SubscriptionNode] = [self.vlan_id, self.config]
         return direct
 
-_breaker357: None = None
+_breaker361: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_dst(cb: action(?(evpn_instance_name: str, vlan_vlan_id: u64), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__vlan_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str, vlan_vlan_id: u64) = None
@@ -83978,7 +84141,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans__v
         direct: list[SubscriptionNode] = [self.vlan_id, self.config]
         return direct
 
-_breaker358: None = None
+_breaker362: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans_dst(cb: action(?(evpn_instance_name: str), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str) = None
@@ -84021,7 +84184,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans_su
         a = arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__vlans_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker359: None = None
+_breaker363: None = None
 class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     config: arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance__config_subs
@@ -84039,7 +84202,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry_sub
         direct: list[SubscriptionNode] = [self.name, self.config, self.route_target, self.vlans]
         return direct
 
-_breaker360: None = None
+_breaker364: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_dst(cb: action(?(evpn_instance_name: str), ?arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(evpn_instance_name: str) = None
@@ -84093,7 +84256,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances__evpn_instance_subs(Subs
         direct: list[SubscriptionNode] = [self.name, self.config, self.route_target, self.vlans]
         return direct
 
-_breaker361: None = None
+_breaker365: None = None
 actor arista_exp_eos__arista__eos__evpn__evpn_instances_dst(cb: action(?arista_exp_eos__arista__eos__evpn__evpn_instances, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?arista_exp_eos__arista__eos__evpn__evpn_instances = None
@@ -84132,7 +84295,7 @@ class arista_exp_eos__arista__eos__evpn__evpn_instances_subs(SubscriptionNode):
         a = arista_exp_eos__arista__eos__evpn__evpn_instances_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker362: None = None
+_breaker366: None = None
 actor arista_exp_eos__arista__eos__evpn_dst(cb: action(?arista_exp_eos__arista__eos__evpn, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?arista_exp_eos__arista__eos__evpn = None
@@ -84170,7 +84333,7 @@ class arista_exp_eos__arista__eos__evpn_subs(SubscriptionNode):
         a = arista_exp_eos__arista__eos__evpn_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker363: None = None
+_breaker367: None = None
 actor arista_exp_eos__arista__eos_dst(cb: action(?arista_exp_eos__arista__eos, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?arista_exp_eos__arista__eos = None
@@ -84207,7 +84370,7 @@ class arista_exp_eos__arista__eos_subs(SubscriptionNode):
         a = arista_exp_eos__arista__eos_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker364: None = None
+_breaker368: None = None
 actor arista_exp_eos__arista_dst(cb: action(?arista_exp_eos__arista, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?arista_exp_eos__arista = None
@@ -84243,7 +84406,7 @@ class arista_exp_eos__arista_subs(SubscriptionNode):
         a = arista_exp_eos__arista_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker365: None = None
+_breaker369: None = None
 class root_subs(SubscriptionNode):
     interfaces: openconfig_interfaces__interfaces_subs
     routing_policy: openconfig_routing_policy__routing_policy_subs

@@ -172,6 +172,9 @@ neighbor_element.failure_detection.enable_bfd = True
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.229'
 neighbor_element = bgp.neighbor.create('10.100.0.229', admin_state='enable', description='Link to spine2 [Ethernet1]', peer_as=u64(4200100101), peer_group='fabric')
 
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.229']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
 # List /network-instance (srl_nokia-network-instance) element: 'mgmt'
 network_instance_element = leaf1.network_instance.create('mgmt', type=Identityref('ip-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst'), admin_state='enable', description='Management network instance')
 
@@ -256,6 +259,9 @@ bfd = leaf1.create_bfd()
 
 # List /bfd/subinterface element: 'ethernet-1/49.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/49.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
+
+# List /bfd/subinterface element: 'ethernet-1/50.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/50.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
 # device leaf2
 # YANG module (prefix) and namespace:
@@ -425,6 +431,9 @@ group_element.import_policy = ['accept-all']
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.101'
 neighbor_element = bgp.neighbor.create('10.100.1.101', admin_state='enable', description='Link to spine2 [Ethernet2]', peer_as=u64(4200100101), peer_group='fabric')
 
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.1.101']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.99'
 neighbor_element = bgp.neighbor.create('10.100.1.99', admin_state='enable', description='Link to spine1 [ethernet-1/2]', peer_as=u64(4200100101), peer_group='fabric')
 
@@ -515,6 +524,9 @@ bfd = leaf2.create_bfd()
 
 # List /bfd/subinterface element: 'ethernet-1/49.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/49.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
+
+# List /bfd/subinterface element: 'ethernet-1/50.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/50.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
 # device leaf3
 # YANG module (prefix) and namespace:
@@ -849,6 +861,12 @@ neighbor_element.config.enabled = True
 neighbor_element.config.peer_as = u64(4200100101)
 neighbor_element.config.description = 'Link to spine1 [ethernet-1/3]'
 
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.227']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
 # List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.1.229'
 neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.1.229')
 
@@ -858,6 +876,12 @@ neighbor_element.config.neighbor_address = '10.100.1.229'
 neighbor_element.config.enabled = True
 neighbor_element.config.peer_as = u64(4200100101)
 neighbor_element.config.description = 'Link to spine2 [Ethernet3]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.229']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
 
 # List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group element: 'fabric'
 peer_group_element = protocol_element.bgp.peer_groups.peer_group.create('fabric')
@@ -1073,6 +1097,9 @@ neighbor_element.failure_detection.enable_bfd = True
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.226'
 neighbor_element = bgp.neighbor.create('10.100.1.226', admin_state='enable', description='Link to leaf3 [Ethernet49]', peer_as=u64(4200000003), peer_group='fabric')
 
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.1.226']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
 # List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.1.98'
 neighbor_element = bgp.neighbor.create('10.100.1.98', admin_state='enable', description='Link to leaf2 [ethernet-1/49]', peer_as=u64(4200000002), peer_group='fabric')
 
@@ -1129,6 +1156,9 @@ subinterface_element_2 = bfd.subinterface.create('ethernet-1/1.0', admin_state='
 
 # List /bfd/subinterface element: 'ethernet-1/2.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/2.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
+
+# List /bfd/subinterface element: 'ethernet-1/3.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/3.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
 # device spine2
 # YANG module (prefix) and namespace:
@@ -1430,6 +1460,12 @@ neighbor_element.config.enabled = True
 neighbor_element.config.peer_as = u64(4200000001)
 neighbor_element.config.description = 'Link to leaf1 [ethernet-1/50]'
 
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.0.228']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
 # List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.1.100'
 neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.1.100')
 
@@ -1440,6 +1476,12 @@ neighbor_element.config.enabled = True
 neighbor_element.config.peer_as = u64(4200000002)
 neighbor_element.config.description = 'Link to leaf2 [ethernet-1/50]'
 
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.100']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
 # List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.1.228'
 neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.1.228')
 
@@ -1449,6 +1491,12 @@ neighbor_element.config.neighbor_address = '10.100.1.228'
 neighbor_element.config.enabled = True
 neighbor_element.config.peer_as = u64(4200000003)
 neighbor_element.config.description = 'Link to leaf3 [Ethernet50]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.228']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
 
 # List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group element: 'fabric'
 peer_group_element = protocol_element.bgp.peer_groups.peer_group.create('fabric')

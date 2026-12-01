@@ -53,7 +53,7 @@ Verified 2026-11-30:
 - `make check-routed` passes on the first deploy (with server3 still tagged), and
   2 x 300 pings lose none. One commit per switch. Restarting dorsi loses no ping.
 - Over each spine alone. Pausing a vJunos spine is a poor test: it loses 70 to 87 s
-  until the BGP hold time runs out (no BFD), and 50 to 70 s more about a minute
+  until the BGP hold time runs out (measured before BFD), and 50 to 70 s more about a minute
   after it resumes, when Junos restarts its FPC with BGP up.
 - From routed to bridged nothing of the routing is left; and back.
 - Untagged: 300 pings lose none, web stays tagged on the same port, and going
@@ -61,4 +61,30 @@ Verified 2026-11-30:
 - The state of VRFs and networks is up/up.
 - Right after a change the first `check-routed` can lose a reply; run it again.
 
-Not in dorsi yet: server LAGs (validation refuses them), and BFD.
+## Server LAGs
+
+`ip-fabric-lag.xml` (`make check-lag`) adds server4 to web, on an all-active
+ESI-LAG of leaf2 and leaf3 (`ae3` on both, with LACP fast, the same system ID
+and ESI).
+
+Verified 2026-11-30: `make check-lag` passes and 900 pings lose none. Disabling the
+port of one leaf costs 0.8 to 2.7 s in some flows, enabling it none, without
+duplicates. The state of the LAG follows on each leaf. Removing server4 leaves
+nothing of it and the other servers lose no ping.
+
+Right after server4 starts to talk, `check-lag` can see duplicates for about 0.4 s;
+run it again. leaf1 floods an unknown unicast frame to both leaves, and the one
+that has the MAC locally forwards it as a known one: the transient duplicates of
+RFC 8365, section 8.3.3.
+
+The state of the ethernet segment is up, and down with the port of its leaf. A LAG
+to one leaf has no ethernet segment; it passed 150 pings with one of its two
+ports cabled.
+
+## BFD
+
+1 s x 3 on every link, SR Linux to Junos and Junos to Junos. Verified 2026-11-30:
+every session is up after the first deploy with one commit per switch. Pausing
+spine2 (SR Linux) or spine1 (vJunos) for 40 s costs at most 2.8 s (70 to 87 s
+without BFD). In a quiet lab no session went down in 5 minutes and 600 pings lost
+none. Removing and restoring a link takes its BFD with it.

@@ -122,3 +122,10 @@ docker exec -d dorsi-fabric-3stage-mixed-sweave sh -c '/dorsi ip-fabric.xml > /d
 
 Stop other labs first: three SR Linux nodes and two cEOS nodes need most of
 the memory the fabric-3stage lab does.
+
+## BFD
+
+1 s x 3 on every link, SR Linux to EOS too. Verified 2026-11-30 on the ARM lab: all
+sessions seen were up, `make check-overlay` passes, and 300 quiet pings lose none with
+no BFD transition. Pausing spine2 (EOS) for 30 s costs at most 2.8 s. Pausing spine1
+(SR Linux) cost nothing, as no flow of the test crossed it.

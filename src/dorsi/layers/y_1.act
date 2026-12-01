@@ -221,6 +221,9 @@ SRC_DNODE_CHILD_26: DList = DList(module='dorsi-rfs', namespace='http://example.
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='lacp-system-id', config=True, is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='lacp_system_id'),
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='lacp-admin-key', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(1, 65535)])), adata_name='lacp_admin_key'),
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='esi', config=True, description='Ethernet segment identifier of a dual-homed server,\nabsent for a single-homed one.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='esi'),
+    DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='member', config=True, description='Its ports, on a switch that keeps them with the LAG,\nCisco NX-OS.', min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='member'),
+    DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='trunk-vlan', config=True, description='The VLANs of the networks of the server, on Cisco NX-OS,\nas on a server-port.', min_elements=0, ordered_by='system', type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 4094)])), adata_name='trunk_vlan'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='native-vlan', config=True, description='The one of them that is untagged.', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 4094)])), adata_name='native_vlan'),
     DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='dynstate', config=True, description='What the device reports of the LAG. EOS takes an\nethernet segment only on a LAG that is already there,\nso the transform adds it once the LAG is.', presence=False, exts=[
             DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='dynstate', arg=None, exts=[])
         ], adata_name='dynstate', children=[
@@ -574,6 +577,26 @@ SRC_YANG_0: str = r"""module dorsi-rfs {
                     "Ethernet segment identifier of a dual-homed server,
                      absent for a single-homed one.";
                 type string;
+            }
+            leaf-list member {
+                description
+                    "Its ports, on a switch that keeps them with the LAG,
+                     Cisco NX-OS.";
+                type string;
+            }
+            leaf-list trunk-vlan {
+                description
+                    "The VLANs of the networks of the server, on Cisco NX-OS,
+                     as on a server-port.";
+                type uint16 {
+                    range "2..4094";
+                }
+            }
+            leaf native-vlan {
+                description "The one of them that is untagged.";
+                type uint16 {
+                    range "2..4094";
+                }
             }
             container dynstate {
                 description
@@ -3009,6 +3032,7 @@ _ID_dorsi_rfs__lag_present: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'lag-present')
 _ID_dorsi_rfs__mac_vrf: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'mac-vrf')
 _ID_dorsi_rfs__management_address: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'management-address')
 _ID_dorsi_rfs__management_gateway: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'management-gateway')
+_ID_dorsi_rfs__member: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'member')
 _ID_dorsi_rfs__name: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'name')
 _ID_dorsi_rfs__native_vlan: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'native-vlan')
 _ID_dorsi_rfs__overlay_peer: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'overlay-peer')
@@ -4392,20 +4416,26 @@ class stratoweave_rfs__rfs__server_lag_entry(yadata.MNode):
     lacp_system_id: str
     lacp_admin_key: u64
     esi: ?str
+    member: list[str]
+    trunk_vlan: list[u64]
+    native_vlan: ?u64
 
-    mut def __init__(self, name: str, server: str, lacp_system_id: str, lacp_admin_key: u64, esi: ?str=None) -> None:
+    mut def __init__(self, name: str, server: str, lacp_system_id: str, lacp_admin_key: u64, esi: ?str=None, member: ?list[str]=None, trunk_vlan: ?list[u64]=None, native_vlan: ?u64=None) -> None:
         self.name = name
         self.server = server
         self.lacp_system_id = lacp_system_id
         self.lacp_admin_key = lacp_admin_key
         self.esi = esi
+        self.member = member if member is not None else []
+        self.trunk_vlan = trunk_vlan if trunk_vlan is not None else []
+        self.native_vlan = native_vlan
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=False, root_path=['stratoweave-rfs:rfs', 'dorsi-rfs:server-lag'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> stratoweave_rfs__rfs__server_lag_entry:
-        return stratoweave_rfs__rfs__server_lag_entry(name=n.get_str(_ID_dorsi_rfs__name), server=n.get_str(_ID_dorsi_rfs__server), lacp_system_id=n.get_str(_ID_dorsi_rfs__lacp_system_id), lacp_admin_key=n.get_u64(_ID_dorsi_rfs__lacp_admin_key), esi=n.get_opt_str(_ID_dorsi_rfs__esi))
+        return stratoweave_rfs__rfs__server_lag_entry(name=n.get_str(_ID_dorsi_rfs__name), server=n.get_str(_ID_dorsi_rfs__server), lacp_system_id=n.get_str(_ID_dorsi_rfs__lacp_system_id), lacp_admin_key=n.get_u64(_ID_dorsi_rfs__lacp_admin_key), esi=n.get_opt_str(_ID_dorsi_rfs__esi), member=n.get_opt_strs(_ID_dorsi_rfs__member), trunk_vlan=n.get_opt_u64s(_ID_dorsi_rfs__trunk_vlan), native_vlan=n.get_opt_u64(_ID_dorsi_rfs__native_vlan))
 
     mut def copy(self) -> stratoweave_rfs__rfs__server_lag_entry:
         """Create a deep copy of this adata object"""
@@ -4416,7 +4446,7 @@ class stratoweave_rfs__rfs__server_lag(yadata.MKeyedList[str, stratoweave_rfs__r
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__server_lag_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, server: str, lacp_system_id: str, lacp_admin_key: u64, esi: ?str=None) -> stratoweave_rfs__rfs__server_lag_entry:
+    mut def create(self, key: str, server: str, lacp_system_id: str, lacp_admin_key: u64, esi: ?str=None, native_vlan: ?u64=None) -> stratoweave_rfs__rfs__server_lag_entry:
         e = self.get(key)
         if e is not None:
             e.server = server
@@ -4424,9 +4454,11 @@ class stratoweave_rfs__rfs__server_lag(yadata.MKeyedList[str, stratoweave_rfs__r
             e.lacp_admin_key = lacp_admin_key
             if esi is not None:
                 e.esi = esi
+            if native_vlan is not None:
+                e.native_vlan = native_vlan
             return e
         name = key
-        res = stratoweave_rfs__rfs__server_lag_entry(name=name, server=server, lacp_system_id=lacp_system_id, lacp_admin_key=lacp_admin_key, esi=esi)
+        res = stratoweave_rfs__rfs__server_lag_entry(name=name, server=server, lacp_system_id=lacp_system_id, lacp_admin_key=lacp_admin_key, esi=esi, native_vlan=native_vlan)
         self._append(res)
         return res
 

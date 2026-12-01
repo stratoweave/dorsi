@@ -86,6 +86,9 @@ _NXOS_IPV4_UNICAST = "ipv4-ucast"
 # only with these flags
 _NXOS_ROUTED_PORT_FLAGS = "admin_layer,admin_mtu,admin_state"
 _NXOS_L2VPN_EVPN = "l2vpn-evpn"
+# BGP timers of the fabric sessions, in seconds
+_NXOS_BGP_KEEPALIVE = 3
+_NXOS_BGP_HOLD_TIME = 9
 # The VTEP, nve1
 _NXOS_VTEP = 1
 # A spine passes the EVPN routes on with the next hop of the leaf that sent
@@ -201,6 +204,8 @@ def _crpd_accept_term(dev: crpd244.root, policy: str, term: str):
 # management-address and management-gateway of the switch, as for EOS.
 _VJUNOS_MODULE = "junos-conf-interfaces"
 _VJUNOS_LOOPBACK = "lo0"
+# As many as VJUNOS_LAGS of the CFS
+_VJUNOS_LAGS = 128
 _VJUNOS_MGMT_INTERFACE = "fxp0"
 _VJUNOS_MGMT_INSTANCE = "mgmt_junos"
 # The mtu of a Junos interface is that of the media and includes the 14 bytes
@@ -420,12 +425,19 @@ class FabricBaseConfig(base.FabricBaseConfig):
             dev.System.bgp_items.inst_items.asn = str(i.asn)
             dom = _nxos_bgp_domain(dev, _NXOS_DEFAULT_VRF)
             dom.rtrId = i.ipv4_address
+            # No graceful restart, which NX-OS announces by default: a peer
+            # that helps (Junos, NX-OS) would go on sending through a switch
+            # that hangs for minutes after its session went down
+            dom.gr_items.ctrl = ""
             af = dom.af_items.DomAf_list.create(_NXOS_IPV4_UNICAST)
             af.maxExtEcmp = u64(_FABRIC_ECMP_PATHS)
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_EXPORT_POLICY
-            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP)
+            # No BFD on the links of NX-OS (see _BFD_TYPES of the CFS), so short
+            # timers instead. The ends of a session use the shorter hold time
+            # of the two, so the other end needs no change.
+            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP, kaIntvl=u64(_NXOS_BGP_KEEPALIVE), holdIntvl=u64(_NXOS_BGP_HOLD_TIME))
             template_af = template.af_items.PeerAf_list.create(_NXOS_IPV4_UNICAST)
             template_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _FABRIC_EXPORT_POLICY
             template_af.rtctrl_items.RtCtrlP_list.create("in").rtMap = _FABRIC_IMPORT_POLICY
@@ -451,6 +463,19 @@ class FabricBaseConfig(base.FabricBaseConfig):
                     nh = _nxos_route_map(dev, _NXOS_EVPN_NEXT_HOP_POLICY)
                     nh.nhpa_items.v4Unchange = "enabled"
                     template_evpn.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+
+                    if len(i.overlay_peer) > 0:
+                        # EVPN only, between the loopbacks, with the leaves
+                        # that need it (Junos)
+                        overlay = dom.peercont_items.PeerCont_list.create(_OVERLAY_GROUP, srcIf=_NXOS_LOOPBACK, ttl=u64(_OVERLAY_MAX_HOPS))
+                        overlay_af = overlay.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
+                        overlay_af.sendComExt = "enabled"
+                        overlay_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+                        for peer in i.overlay_peer:
+                            overlay_peer = dom.peer_items.Peer_list.create(peer.address)
+                            overlay_peer.asn = str(peer.asn)
+                            overlay_peer.name = _overlay_description(peer.device)
+                            overlay_peer.peerImp = _OVERLAY_GROUP
                 else:
                     # The VTEP on the loopback, flooding by ingress
                     # replication with EVPN routes of type 3
@@ -651,6 +676,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             # Despite its name, per-packet balances the flows over the paths
             ecmp.then.load_balance.per_packet = True
 
+            if i.role == "leaf":
+                # Junos makes the ae interfaces of the server LAGs by number
+                conf.chassis.aggregated_devices.ethernet.device_count = u64(_VJUNOS_LAGS)
+
             if i.evpn:
                 exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
                 exp_evpn.from.family = "evpn"
@@ -822,6 +851,11 @@ class FabricInterface(base.FabricInterface):
             neighbor.config.peer_as = i.bgp.peer_asn
             neighbor.config.enabled = True
             neighbor.config.description = if_description
+            if i.bgp.bfd:
+                neighbor.enable_bfd.config.enabled = True
+                neighbor.enable_bfd.config.desired_minimum_tx_interval = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.enable_bfd.config.required_minimum_receive = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.enable_bfd.config.detection_multiplier = u64(_BFD_MULTIPLIER)
 
             return dev
 
@@ -838,7 +872,10 @@ class FabricInterface(base.FabricInterface):
 
             # eBGP session to the other end of the link
             group = conf.protocols.bgp.group.create(_FABRIC_GROUP)
-            group.neighbor.create(i.bgp.peer_address, description=if_description, peer_as=str(i.bgp.peer_asn))
+            neighbor = group.neighbor.create(i.bgp.peer_address, description=if_description, peer_as=str(i.bgp.peer_asn))
+            if i.bgp.bfd:
+                neighbor.bfd_liveness_detection.minimum_interval = u64(_BFD_INTERVAL_US // 1000)
+                neighbor.bfd_liveness_detection.multiplier = u64(_BFD_MULTIPLIER)
 
             return dev
 
@@ -1499,7 +1536,10 @@ class ServerPort(base.ServerPort):
             # As on cRPD
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper vJunos-switch", err=True)
             dev = vjunos244.root()
-            dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            port = dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            lag = i.lag
+            if lag is not None:
+                port.gigether_options.ieee_802_3ad.bundle = lag
             dev.configuration.protocols.lldp.interface.create(i.name)
             return dev
 
@@ -1508,8 +1548,6 @@ class ServerPort(base.ServerPort):
             # of networks trunks their VLANs, the untagged one as its native
             # VLAN
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Cisco NX-OS", err=True)
-            if i.lag is not None:
-                raise ValueError("server-port {i.name}: dorsi cannot put a server port in a LAG on Cisco NX-OS yet")
             dev = nxos1064.root()
             phys = dev.System.intf_items.phys_items.PhysIf_list.create(i.name)
             phys.descr = if_description
@@ -1517,7 +1555,10 @@ class ServerPort(base.ServerPort):
                 # NX-OS takes the port down and up when its VLANs change.
                 # Without an edge port, spanning tree then blocks every VLAN
                 # of it for 30 s.
-                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+                # The port of a LAG has none of its own, the LAG is one
+                # (see ServerLag).
+                if i.lag is None:
+                    dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
                 phys.mode = "trunk"
                 phys.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
                 native = i.native_vlan
@@ -1955,6 +1996,42 @@ class ServerLag(base.ServerLag):
                 es.config.interface = i.name
             return dev
 
+        if _VJUNOS_MODULE in di.modules:
+            dev = vjunos244.root()
+            ae = dev.configuration.interfaces.interface.create(i.name, description="Server {i.server}")
+            lacp = ae.aggregated_ether_options.lacp
+            lacp.active = True
+            lacp.periodic = "fast"
+            lacp.system_id = i.lacp_system_id
+            lacp.admin_key = i.lacp_admin_key
+            esi = i.esi
+            if esi is not None:
+                # All-active ethernet segment, shared with the other leaf
+                ae.esi.identifier = esi
+                ae.esi.all_active = True
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            # A port channel with LACP on one leaf. It trunks the VLANs of the
+            # networks of the server, as its ports do.
+            if i.esi is not None:
+                raise ValueError("server-lag {i.name}: Cisco NX-OS has no EVPN multihoming on Nexus 9300v")
+            dev = nxos1064.root()
+            po = dev.System.intf_items.aggr_items.AggrIf_list.create(i.name)
+            po.descr = "Server {i.server}"
+            po.layer = "Layer2"
+            po.pcMode = "active"
+            for member in i.member:
+                po.rsmbrIfs_items.RsMbrIfs_list.create("/System/intf-items/phys-items/PhysIf-list[id='{member}']", isMbrForce=True)
+            if len(i.trunk_vlan) > 0:
+                po.mode = "trunk"
+                po.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
+                native = i.native_vlan
+                if native is not None:
+                    po.nativeVlan = nxos_vlan(int(native))
+                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+            return dev
+
         raise UnsupportedDevice()
 
 
@@ -2330,6 +2407,14 @@ def nxos_vrf_request(name: str, vni: u64) -> xml.Node:
     return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
 
 
+def nxos_lag_request(name: str) -> xml.Node:
+    """The <get> of the state of a port channel on an NX-OS."""
+    lag = _nxos_path(["intf-items", "aggr-items"],
+        _nxos_entry("AggrIf-list", "id", name, [xml.Node("aggrif-items", children=[xml.Node("operSt")])]))
+    system = xml.Node("System", nsdefs=[(None, _NXOS_NAMESPACE)], children=[lag])
+    return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
+
+
 def _nxos_up_down(state: ?str) -> ?str:
     """up or down from an NX-OS state, which some objects spell Up and
     Down, unknown for any other."""
@@ -2353,6 +2438,9 @@ def nxos_network_status(reply: xml.Node) -> (?str, ?str):
     vrf = _xml_find(reply, "Inst-list")
     if vrf is not None:
         oper_status = _nxos_up_down(_xml_text(vrf, "operState"))
+    lag = _xml_find(reply, "AggrIf-list")
+    if lag is not None:
+        oper_status = _nxos_up_down(_xml_text(lag, "operSt"))
     nw = _xml_find(reply, "OperNw-list")
     if nw is not None:
         evpn_status = _nxos_up_down(_xml_text(nw, "state"))
@@ -2593,6 +2681,59 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
             vjunos_poll.stop()
 
 
+def vjunos_es_status(reply: xml.Node, esi: str) -> ?str:
+    """The state of an ethernet segment from get-evpn-instance-information
+    extensive: up while the LAG is up in some network of the server, None while
+    no network has the segment."""
+    status: ?str = None
+    for segment in _xml_find_all(reply, "evpn-esi"):
+        if _xml_text(segment, "evpn-esi-value") == esi:
+            for local in _xml_find_all(segment, "evpn-esi-local-intf-status"):
+                text = local.text
+                if text is not None and text.strip().startswith("Up"):
+                    return "up"
+                status = "down"
+    return status
+
+
+actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: proc(?str)->None):
+    """Polls the state of an ethernet segment on a vJunos-switch. After
+    _STALE_AFTER_NS without a reply the state is reported unknown."""
+    var _esi: ?str = None
+    var _running = True
+    var _last_reply: ?int = None
+    var _stale = False
+
+    def watch(esi: ?str):
+        _esi = esi
+        if esi is None:
+            on_state(None)
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception):
+        esi = _esi
+        if _running and err is None and reply is not None and esi is not None:
+            _last_reply = time.monotonic_ns()
+            _stale = False
+            on_state(vjunos_es_status(reply, esi))
+
+    def _poll():
+        if not _running:
+            return
+        if _esi is not None:
+            dev.rpc_xml(on_reply, xml.Node("get-evpn-instance-information", children=[xml.Node("extensive")]))
+        last = _last_reply
+        if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
+            _stale = True
+            on_state(None)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     dynstate = base.ServerLag.dynstate_type()()
@@ -2602,8 +2743,16 @@ proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->Non
 actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
     _oper = base.ServerLag.new_state(path)
     _dynstate = dynstate
+    var _running = True
+    var _vjunos_poll: ?_CrpdPortPoll = None
+    var _vjunos_es_poll: ?_VjunosEsPoll = None
+    var _vjunos_oper: ?str = None
+    var _vjunos_es: ?str = None
+    var _nxos_poll: ?_NxosVniPoll = None
 
     def publish(oper_status: ?str, es_status: ?str):
+        if not _running:
+            return
         _oper.state.oper_status = oper_status
         _oper.state.es_status = es_status
         update_oper(_oper)
@@ -2645,6 +2794,47 @@ actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->N
             srl_subs.add(es.oper_state.subscribe(period=_POLL_PERIOD))
         eos_subs = {eos436_oper.subs.interfaces.interface.entry(conf.name).state.oper_status.subscribe(period=_POLL_PERIOD)}
         _poll.declare(srl_subs, eos_subs)
+        if _VJUNOS_MODULE in dev.get_modules().0:
+            poll = _vjunos_poll
+            if poll is not None:
+                poll.watch(conf.name, None)
+            else:
+                new_poll = _CrpdPortPoll(path, dev, on_vjunos, True)
+                new_poll.watch(conf.name, None)
+                _vjunos_poll = new_poll
+            es_poll = _vjunos_es_poll
+            if es_poll is not None:
+                es_poll.watch(conf.esi)
+            else:
+                new_es_poll = _VjunosEsPoll(dev, on_vjunos_es)
+                new_es_poll.watch(conf.esi)
+                _vjunos_es_poll = new_es_poll
+        elif _NXOS_MODULE in dev.get_modules().0:
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(nxos_lag_request(conf.name))
+            else:
+                new_nxos_poll = _NxosVniPoll(path, dev, publish)
+                new_nxos_poll.watch(nxos_lag_request(conf.name))
+                _nxos_poll = new_nxos_poll
+
+    def on_vjunos(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
+        _vjunos_oper = oper_status
+        publish(oper_status, _vjunos_es)
+
+    def on_vjunos_es(es_status: ?str):
+        _vjunos_es = es_status
+        publish(_vjunos_oper, es_status)
 
     def shutdown():
+        _running = False
+        poll = _vjunos_poll
+        if poll is not None:
+            poll.stop()
+        es_poll = _vjunos_es_poll
+        if es_poll is not None:
+            es_poll.stop()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
         _poll.shutdown()

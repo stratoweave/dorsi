@@ -79,4 +79,21 @@ Verified 2026-11-26:
   one reply, while the gateway resolves the host (ARP glean). Run
   `check-routed` again if that happens.
 
-Not yet on NX-OS: server LAGs, and the state of a server LAG.
+### Server LAGs
+
+`ip-fabric-lag.xml` (`make check-lag`) adds server4 to web, on a port channel with
+LACP of two ports of leaf2. Verified 2026-11-30: `make check-lag` passes on the first
+deploy. Shutting either member, bringing it back, and restarting dorsi lose no
+ping (5 per second). Removing server4 leaves nothing of it. The state of the LAG
+is reported. It needs `feature lacp`, in `n9kv-startup.cfg`.
+
+Not possible on Nexus 9300v, as the switch itself says:
+- A dual-homed server: `This platform does not support EVPN multihoming`. The CFS
+  refuses it. A vPC would need a link between the two leaves.
+- BFD: NX-OS takes the configuration, but every session stays down and it sends no
+  BFD packet (`Hardware offload is not supported`). dorsi runs no BFD on links to
+  NX-OS. Its BGP sessions have short timers instead, 3 s and 9 s, which the other
+  end takes over. A hung spine1 (NX-OS, paused 45 s) cut flows for up to 8.2 s, 80 s
+  with the default timers. NX-OS spreads the packets of a flow over its paths, so
+  flows also lose some packets without a long gap: 63 to 79 of 325 pings, measured
+  before dorsi turned off BGP graceful restart (see fabric-3stage-mixed-all). No session dropped in a quiet lab in 3 minutes.
