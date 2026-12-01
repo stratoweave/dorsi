@@ -38,10 +38,11 @@ def _rfs_of(name: str) -> gdata.Node:
 actor Recompute(dev_registry: swdev.DeviceRegistry, rfs: ttt.Layer):
     # The modules of each device as last seen, by their ID
     var _modules: dict[str, str] = {}
+    # The devices that have had committed RFS entries
+    var _seen: set[str] = set()
 
     def _in_rfs(name: str) -> bool:
-        """Whether the device still has RFS entries: the edit would make an
-        entry for one that is gone."""
+        """Whether the device has committed RFS entries."""
         entries = rfs.get().get_opt_list(gdata.Id(_NS_RFS, "rfs"))
         if entries is not None:
             for e in entries.entries():
@@ -50,8 +51,14 @@ actor Recompute(dev_registry: swdev.DeviceRegistry, rfs: ttt.Layer):
         return False
 
     def _recompute(name: str):
+        # A device that is gone must not get an entry again. One that was never
+        # there may be waiting for this very edit: the transaction that makes
+        # its entries does not commit before the device has them.
         if _in_rfs(name):
-            rfs.edit_config(_rfs_of(name))
+            _seen.add(name)
+        elif name in _seen:
+            return
+        rfs.edit_config(_rfs_of(name))
 
     def _poll():
         for name in list(dev_registry.list()):
