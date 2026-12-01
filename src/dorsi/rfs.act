@@ -14,6 +14,7 @@ from stratoweave.exception import UnsupportedDevice
 from stratoweave.adapters.adapter import NotConnectedError
 
 import dorsi.devices.AristaEOS_4_36_3_2M as eos436
+import dorsi.devices.CiscoNXOS_10_6_4M as nxos1064
 import dorsi.devices.AristaEOS_4_36_3_2M_oper as eos436_oper
 from dorsi.devices.AristaEOS_4_36_3_2M_oper import root as eos436_oper_root
 import dorsi.devices.JuniperCRPD_24_4R1_9 as crpd244
@@ -60,6 +61,104 @@ _OVERLAY_MAX_HOPS = 2
 # Arista EOS is configured through OpenConfig. SR Linux can serve OpenConfig
 # too, so EOS is told apart by a module only EOS has.
 _EOS_MODULE = "arista-netinst-augments"
+
+# Cisco NX-OS (Nexus 9300v) is configured through its native model
+_NXOS_MODULE = "Cisco-NX-OS-device"
+
+# The physical ports of a Nexus 9300v (nexus9300v64), eth1/1 to eth1/64.
+# NX-OS refuses to delete a physical port ("Cannot delete object of
+# class:l1PhysIf") and reports the layer, MTU and admin state of every port,
+# also when they are the defaults. dorsi owns these, so the base config
+# renders every port: a fabric port routed, any other with the defaults
+# NX-OS reports. Only one transform may set them, as two that differ do not
+# merge.
+_NXOS_PHYSICAL_PORTS = 64
+_NXOS_LOOPBACK = "lo0"
+_NXOS_MGMT_INTERFACE = "mgmt0"
+_NXOS_MGMT_VRF = "management"
+_NXOS_DEFAULT_VRF = "default"
+# NX-OS makes this BGP domain of its own with the first BGP configuration,
+# with an IPv4 unicast address family, and would have it deleted otherwise
+_NXOS_BGP_INTERNAL_DOMAIN = "egress-loadbalance-resolution-"
+_NXOS_IPV4_UNICAST = "ipv4-ucast"
+# NX-OS applies the layer, MTU and admin state of a port set over NETCONF
+# only with these flags
+_NXOS_ROUTED_PORT_FLAGS = "admin_layer,admin_mtu,admin_state"
+_NXOS_L2VPN_EVPN = "l2vpn-evpn"
+# The VTEP, nve1
+_NXOS_VTEP = 1
+# A spine passes the EVPN routes on with the next hop of the leaf that sent
+# them, its VTEP
+_NXOS_EVPN_NEXT_HOP_POLICY = "evpn-next-hop-unchanged"
+
+def nxos_physical_ports() -> list[str]:
+    return ["eth1/{n}" for n in range(1, _NXOS_PHYSICAL_PORTS + 1)]
+
+def _nxos_ipv4_address(dev: nxos1064.root, vrf: str, interface: str, address: str):
+    """address with its prefix length, as 10.0.0.1/32"""
+    dom = dev.System.ipv4_items.inst_items.dom_items.Dom_list.create(vrf)
+    dom.if_items.If_list.create(interface).addr_items.Addr_list.create(address)
+
+def _nxos_bgp_domain(dev: nxos1064.root, name: str):
+    return dev.System.bgp_items.inst_items.dom_items.Dom_list.create(name)
+
+def _nxos_vrf(dev: nxos1064.root, name: str):
+    """A VRF with its domain, of the same name"""
+    vrf = dev.System.inst_items.Inst_list.create(name)
+    vrf.dom_items.Dom_list.create(name)
+    return vrf
+
+def _nxos_svi(dev: nxos1064.root, vlan: int, vrf: str) -> str:
+    """The VLAN interface of a VLAN, up, in a VRF. Returns its name."""
+    name = "vlan{vlan}"
+    svi = dev.System.intf_items.svi_items.If_list.create(name)
+    svi.adminSt = "up"
+    svi.rtvrfMbr_items.tDn = "/System/inst-items/Inst-list[name='{vrf}']"
+    return name
+
+def _nxos_route_map(dev: nxos1064.root, name: str):
+    """A route map with a single permit entry"""
+    entry = dev.System.rpm_items.rtmap_items.Rule_list.create(name).ent_items.Entry_list.create(u64(10))
+    entry.action_ = "permit"
+    return entry
+
+
+def nxos_vlan(vlan: int) -> str:
+    """A VLAN as NX-OS names it in its native model, such as vlan-30."""
+    return "vlan-{vlan}"
+
+
+def nxos_vlan_list(vlans: list[int]) -> str:
+    """VLANs as NX-OS writes the VLANs of a trunk: in order, with the runs
+    of consecutive VLANs as ranges, such as 10-12,30."""
+    parts: list[str] = []
+    ordered = sorted(vlans)
+    k = 0
+    while k < len(ordered):
+        first = ordered[k]
+        last = first
+        while k + 1 < len(ordered) and ordered[k + 1] <= last + 1:
+            k += 1
+            last = ordered[k]
+        parts.append(str(first) if first == last else "{first}-{last}")
+        k += 1
+    return ",".join(parts)
+
+
+def nxos_route_target(rt: str) -> str:
+    """A route target such as target:100:10030 as NX-OS has it:
+    route-target:as2-nn2:100:10030, as2-nn4 for a number above 65535."""
+    value = rt[len("target:"):] if rt.startswith("target:") else rt
+    parts = value.split(":")
+    kind = "as2-nn2" if int(parts[1]) <= 65535 else "as2-nn4"
+    return "route-target:{kind}:{value}"
+
+
+def nxos_route_distinguisher(rd: str) -> str:
+    """A route distinguisher such as 10.0.0.3:30 as NX-OS has it:
+    rd:ipv4-nn2:10.0.0.3:30."""
+    return "rd:ipv4-nn2:{rd}"
+
 
 # The VRF of Management0 on EOS. In the default VRF the management default
 # route would carry fabric traffic whenever the fabric has no route for it.
@@ -238,6 +337,100 @@ class FabricBaseConfig(base.FabricBaseConfig):
                 for peer in i.overlay_peer:
                     bgp.neighbor.create(peer.address, peer_group=_OVERLAY_GROUP, peer_as=peer.asn, admin_state="enable", description=_overlay_description(peer.device))
 
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            print("RFS /rfs{{{di.name}}}/fabric-base-config transform running {i.role} for Cisco NX-OS", err=True)
+            dev = nxos1064.root()
+            dev.System.name = di.name
+
+            for port in nxos_physical_ports():
+                phys = dev.System.intf_items.phys_items.PhysIf_list.create(port)
+                if port in i.fabric_port:
+                    phys.layer = "Layer3"
+                    phys.mtu = u64(_FABRIC_IP_MTU)
+                    phys.adminSt = "up"
+                    phys.userCfgdFlags = _NXOS_ROUTED_PORT_FLAGS
+                else:
+                    phys.layer = "Layer2"
+                    phys.mtu = u64(1500)
+                    phys.adminSt = "up"
+                    phys.userCfgdFlags = ""
+                    # NX-OS has a spanning tree entry for every layer 2 port,
+                    # and only for those (see NxosKeepStpEntries)
+                    dev.System.stp_items.inst_items.if_items.If_list.create(port)
+
+            # Management. Its address is in the IPv4 configuration dorsi
+            # manages, so it has to be in the target or dorsi removes it. The
+            # default route of the management VRF is left as it is.
+            mgmt = i.management_address
+            if mgmt is not None:
+                _nxos_ipv4_address(dev, _NXOS_MGMT_VRF, _NXOS_MGMT_INTERFACE, mgmt)
+
+            # Loopback
+            lo = dev.System.intf_items.lb_items.LbRtdIf_list.create(_NXOS_LOOPBACK)
+            lo.adminSt = "up"
+            _nxos_ipv4_address(dev, _NXOS_DEFAULT_VRF, _NXOS_LOOPBACK, "{i.ipv4_address}/32")
+
+            # Advertise the loopbacks and accept everything the fabric sends us
+            pl = dev.System.rpm_items.pfxlistv4_items.RuleV4_list.create(_FABRIC_LOOPBACK_PREFIX_SET)
+            pl_entry = pl.ent_items.Entry_list.create(u64(5))
+            pl_entry.action_ = "permit"
+            pl_entry.criteria = "inexact"
+            pl_entry.pfx = "10.0.0.0/16"
+            pl_entry.fromPfxLen = u64(32)
+            pl_entry.toPfxLen = u64(32)
+            exp = _nxos_route_map(dev, _FABRIC_EXPORT_POLICY)
+            exp.mrtdst_items.rsrtDstAtt_items.RsRtDstAtt_list.create("/System/rpm-items/pfxlistv4-items/RuleV4-list[name='{_FABRIC_LOOPBACK_PREFIX_SET}']")
+            _nxos_route_map(dev, _FABRIC_IMPORT_POLICY)
+
+            # BGP with ECMP. NX-OS advertises only routes in BGP: redistribute
+            # the connected routes, of which the export policy lets only the
+            # loopbacks out. The peer template carries the policies.
+            dev.System.bgp_items.inst_items.asn = str(i.asn)
+            dom = _nxos_bgp_domain(dev, _NXOS_DEFAULT_VRF)
+            dom.rtrId = i.ipv4_address
+            af = dom.af_items.DomAf_list.create(_NXOS_IPV4_UNICAST)
+            af.maxExtEcmp = u64(_FABRIC_ECMP_PATHS)
+            leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
+            leak.asn = "none"
+            leak.rtMap = _FABRIC_EXPORT_POLICY
+            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP)
+            template_af = template.af_items.PeerAf_list.create(_NXOS_IPV4_UNICAST)
+            template_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _FABRIC_EXPORT_POLICY
+            template_af.rtctrl_items.RtCtrlP_list.create("in").rtMap = _FABRIC_IMPORT_POLICY
+            _nxos_bgp_domain(dev, _NXOS_BGP_INTERNAL_DOMAIN).af_items.DomAf_list.create(_NXOS_IPV4_UNICAST)
+
+            # VLAN 1 and its VLAN interface, shut, and the VRFs NX-OS has of
+            # its own, which it does not remove
+            dev.System.bd_items.bd_items.BD_list.create(nxos_vlan(1))
+            dev.System.intf_items.svi_items.If_list.create("vlan1").adminSt = "down"
+            for vrf_name in [_NXOS_DEFAULT_VRF, _NXOS_MGMT_VRF, _NXOS_BGP_INTERNAL_DOMAIN]:
+                _nxos_vrf(dev, vrf_name)
+
+            if i.evpn:
+                # EVPN on the same eBGP sessions as the underlay, with the
+                # route targets, extended communities. A spine keeps the
+                # routes it imports into no network and passes them on with
+                # their next hop, the VTEP of the leaf that sent them.
+                evpn_af = dom.af_items.DomAf_list.create(_NXOS_L2VPN_EVPN)
+                template_evpn = template.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
+                template_evpn.sendComExt = "enabled"
+                if i.role != "leaf":
+                    evpn_af.retainRttAll = "enabled"
+                    nh = _nxos_route_map(dev, _NXOS_EVPN_NEXT_HOP_POLICY)
+                    nh.nhpa_items.v4Unchange = "enabled"
+                    template_evpn.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+                else:
+                    # The VTEP on the loopback, flooding by ingress
+                    # replication with EVPN routes of type 3
+                    vtep = dev.System.eps_items.epId_items.Ep_list.create(u64(_NXOS_VTEP))
+                    vtep.adminSt = "enabled"
+                    vtep.hostReach = "bgp"
+                    vtep.sourceInterface = _NXOS_LOOPBACK
+                    # The MAC address of the anycast gateways, as NX-OS
+                    # writes it
+                    dev.System.hmm_items.fwdinst_items.amac = _ANYCAST_GW_MAC.upper()
             return dev
 
         if _EOS_MODULE in di.modules:
@@ -486,6 +679,21 @@ class FabricInterface(base.FabricInterface):
                 bfd.detection_multiplier = u64(_BFD_MULTIPLIER)
                 neighbor.failure_detection.enable_bfd = True
 
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            print("RFS /rfs{{{di.name}}}/fabric-interface transform running [{i.name}] <-> {i.remote.device} [{i.remote.interface}] for Cisco NX-OS", err=True)
+            dev = nxos1064.root()
+            # The base config makes the port routed, from fabric-port
+            dev.System.intf_items.phys_items.PhysIf_list.create(i.name).descr = if_description
+            _nxos_ipv4_address(dev, _NXOS_DEFAULT_VRF, i.name, "%s/%s" % (i.ipv4_address, str(i.ipv4_prefix_length)))
+
+            # eBGP session to the other end of the link, with the peer
+            # template of the fabric
+            peer = _nxos_bgp_domain(dev, _NXOS_DEFAULT_VRF).peer_items.Peer_list.create(i.bgp.peer_address)
+            peer.asn = str(i.bgp.peer_asn)
+            peer.name = if_description
+            peer.peerImp = _FABRIC_GROUP
             return dev
 
         if _EOS_MODULE in di.modules:
@@ -796,6 +1004,132 @@ actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str,
         _poll()
 
 
+# Cisco NX-OS has the state of a port, of its LLDP neighbor and of its BGP
+# session in the native model, config false below the PhysIf-list, the LLDP
+# If-list and the BGP Peer-list. The LLDP If-list is configuration that NX-OS
+# has for every port, which dorsi would own, and delete, if it were in the
+# schema of the device type. So the state is read with a <get> and a subtree
+# filter, as raw XML, like the state of a cRPD.
+_NXOS_NAMESPACE = "http://cisco.com/ns/yang/cisco-nx-os-device"
+
+
+def _nxos_path(tags: list[str], leaf: xml.Node) -> xml.Node:
+    """Nested elements tags, outermost first, around leaf."""
+    node = leaf
+    for tag in reversed(tags):
+        node = xml.Node(tag, children=[node])
+    return node
+
+
+def _nxos_entry(tag: str, key: str, value: str, children: list[xml.Node]) -> xml.Node:
+    return xml.Node(tag, children=[xml.Node(key, text=value)] + children)
+
+
+def nxos_state_request(port: str, peer_address: ?str) -> xml.Node:
+    """The <get> of the oper state and the LLDP neighbors of a port and, for
+    a fabric port, of the state of the BGP session to peer_address."""
+    parts = [
+        _nxos_path(["intf-items", "phys-items"],
+            _nxos_entry("PhysIf-list", "id", port, [xml.Node("phys-items", children=[xml.Node("operSt")])])),
+        _nxos_path(["lldp-items", "inst-items", "if-items"],
+            _nxos_entry("If-list", "id", port, [xml.Node("adj-items")])),
+    ]
+    if peer_address is not None:
+        peer = _nxos_entry("Peer-list", "addr", peer_address, [
+            _nxos_path(["ent-items", "PeerEntry-list"], xml.Node("operSt"))])
+        parts.append(_nxos_path(["bgp-items", "inst-items", "dom-items"],
+            _nxos_entry("Dom-list", "name", _NXOS_DEFAULT_VRF, [xml.Node("peer-items", children=[peer])])))
+    system = xml.Node("System", nsdefs=[(None, _NXOS_NAMESPACE)], children=parts)
+    return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
+
+
+def nxos_oper_status(reply: xml.Node, port: str) -> ?str:
+    """The operSt of a port from the reply to nxos_state_request: up, down,
+    or unknown for the others, such as link-up or sfp-missing."""
+    intf = _xml_find(reply, "intf-items")
+    if intf is not None:
+        for phys in _xml_find_all(intf, "PhysIf-list"):
+            if _xml_text(phys, "id") == port:
+                state = _xml_text(phys, "operSt")
+                if state == "up" or state == "down":
+                    return state
+                if state is not None:
+                    return "unknown"
+    return None
+
+
+def nxos_lldp_neighbor(reply: xml.Node) -> (?str, ?str):
+    """System name and port ID of the LLDP neighbor from the reply to
+    nxos_state_request, like _srl_lldp_neighbor."""
+    lldp = _xml_find(reply, "lldp-items")
+    if lldp is not None:
+        neighbor = _xml_find(lldp, "AdjEp-list")
+        if neighbor is not None:
+            return (_xml_text(neighbor, "sysName"), _xml_text(neighbor, "portIdV"))
+    return (None, None)
+
+
+def nxos_bgp_status(reply: xml.Node, peer_address: str) -> ?str:
+    """The state of the BGP session to peer_address from the reply to
+    nxos_state_request; None while the peer is not configured."""
+    bgp = _xml_find(reply, "bgp-items")
+    if bgp is not None:
+        for entry in _xml_find_all(bgp, "PeerEntry-list"):
+            if _xml_text(entry, "addr") == peer_address:
+                state = _xml_text(entry, "operSt")
+                if state == "established":
+                    return "up"
+                if state is not None:
+                    # idle, connect, active, open-sent, open-confirm, shut
+                    # and the others
+                    return "down"
+    return None
+
+
+actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str, ?str)->None):
+    """Polls the state of a port of an NX-OS and of the BGP session over it,
+    with one <get> per poll. A device that does not answer passes on
+    nothing."""
+    var _port: ?str = None
+    var _peer_address: ?str = None
+    var _running = True
+    var _error_logged = False
+
+    def watch(port: str, peer_address: ?str):
+        _port = port
+        _peer_address = peer_address
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception, port: str, peer_address: ?str):
+        if not _running:
+            return
+        if err is not None:
+            # Not connected is for the watchdog of the transform to report;
+            # any other failure is logged once until the next reply
+            if not isinstance(err, NotConnectedError) and not _error_logged:
+                print("{path}: polling the NX-OS failed: {err}", err=True)
+                _error_logged = True
+        elif reply is not None:
+            _error_logged = False
+            bgp_status = nxos_bgp_status(reply, peer_address) if peer_address is not None else None
+            neighbor = nxos_lldp_neighbor(reply)
+            on_state(nxos_oper_status(reply, port), bgp_status, neighbor.0, neighbor.1)
+
+    def _poll():
+        if not _running:
+            return
+        port = _port
+        if port is not None:
+            peer_address = _peer_address
+            dev.rpc_xml(lambda r, e: on_reply(r, e, port, peer_address), nxos_state_request(port, peer_address))
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def FabricInterfaceTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     return FabricInterfaceTransformActor(path, update_oper, dev, provider)
@@ -817,6 +1151,7 @@ actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweav
     var _eos_no_neighbor_since: ?int = None
     var _eos_no_neighbor_logged = False
     var _crpd_poll: ?_CrpdPortPoll = None
+    var _nxos_poll: ?_NxosPortPoll = None
 
     def _watchdog():
         if not _running:
@@ -913,7 +1248,7 @@ actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweav
         _eos_bgp_status_seen = bgp_status
         _eos_publish()
 
-    def on_crpd_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
+    def on_polled_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
         _last_delivery = time.monotonic_ns()
         _stale = False
         publish(oper_status, bgp_status, neighbor_device, neighbor_interface)
@@ -938,9 +1273,17 @@ actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweav
             if poll is not None:
                 poll.watch(conf.name, conf.bgp.peer_address)
             else:
-                new_poll = _CrpdPortPoll(path, dev, on_crpd_state)
+                new_poll = _CrpdPortPoll(path, dev, on_polled_state)
                 new_poll.watch(conf.name, conf.bgp.peer_address)
                 _crpd_poll = new_poll
+        elif _NXOS_MODULE in modset:
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(conf.name, conf.bgp.peer_address)
+            else:
+                new_nxos_poll = _NxosPortPoll(path, dev, on_polled_state)
+                new_nxos_poll.watch(conf.name, conf.bgp.peer_address)
+                _nxos_poll = new_nxos_poll
         _subs.declare(want)
 
     def shutdown():
@@ -948,6 +1291,9 @@ actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweav
         poll = _crpd_poll
         if poll is not None:
             poll.stop()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
 
     proc def __startup__():
         after _POLL_PERIOD: _watchdog()
@@ -994,6 +1340,28 @@ class ServerPort(base.ServerPort):
             dev = crpd244.root()
             dev.configuration.interfaces.interface.create(i.name, description=if_description)
             dev.configuration.protocols.lldp.interface.create(i.name)
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            # The base configuration has the port as a layer 2 port; a port
+            # of networks trunks their VLANs, the untagged one as its native
+            # VLAN
+            print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Cisco NX-OS", err=True)
+            if i.lag is not None:
+                raise ValueError("server-port {i.name}: dorsi cannot put a server port in a LAG on Cisco NX-OS yet")
+            dev = nxos1064.root()
+            phys = dev.System.intf_items.phys_items.PhysIf_list.create(i.name)
+            phys.descr = if_description
+            if len(i.trunk_vlan) > 0:
+                # NX-OS takes the port down and up when its VLANs change.
+                # Without an edge port, spanning tree then blocks every VLAN
+                # of it for 30 s.
+                dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+                phys.mode = "trunk"
+                phys.trunkVlans = nxos_vlan_list([int(v) for v in i.trunk_vlan])
+                native = i.native_vlan
+                if native is not None:
+                    phys.nativeVlan = nxos_vlan(int(native))
             return dev
 
         raise UnsupportedDevice()
@@ -1174,6 +1542,36 @@ class MacVrf(base.MacVrf):
                 bd.interface.create("{itf.name}.{tag}")
             return dev
 
+        if _NXOS_MODULE in di.modules:
+            if i.vlan is None:
+                raise ValueError("mac-vrf {i.name}: Cisco NX-OS needs the VLAN of the network")
+            dev = nxos1064.root()
+            # The VLAN of the network and its VNI on the VTEP, flooded by
+            # ingress replication. The server ports trunk the VLAN (see
+            # ServerPort).
+            bd = dev.System.bd_items.bd_items.BD_list.create(nxos_vlan(int(i.vlan!)))
+            bd.accEncap = "vxlan-{i.vni}"
+            vtep = dev.System.eps_items.epId_items.Ep_list.create(u64(_NXOS_VTEP))
+            vtep.nws_items.vni_items.Nw_list.create(i.vni).IngRepl_items.proto = "bgp"
+            # Its EVPN instance
+            evi = dev.System.evpn_items.bdevi_items.BDEvi_list.create("vxlan-{i.vni}")
+            evi.rd = nxos_route_distinguisher(i.route_distinguisher)
+            rt = nxos_route_target(i.route_target)
+            evi.rttp_items.RttP_list.create("import").ent_items.RttEntry_list.create(rt)
+            evi.rttp_items.RttP_list.create("export").ent_items.RttEntry_list.create(rt)
+
+            nxos_irb = i.irb
+            if nxos_irb is not None:
+                # The anycast gateway, on the VLAN interface of the network
+                # in its VRF
+                irb_vrf = nxos_irb.vrf
+                if irb_vrf is None:
+                    raise ValueError("mac-vrf {i.name}: Cisco NX-OS needs the VRF of the network")
+                svi = _nxos_svi(dev, int(i.vlan!), irb_vrf!)
+                _nxos_ipv4_address(dev, irb_vrf!, svi, nxos_irb.gateway)
+                dev.System.hmm_items.fwdinst_items.if_items.FwdIf_list.create(svi).mode = "anycastGW"
+            return dev
+
         raise UnsupportedDevice()
 
 
@@ -1244,6 +1642,37 @@ class IpVrf(base.IpVrf):
             tc.config.src_protocol = eos436.openconfig_policy_types_DIRECTLY_CONNECTED
             tc.config.dst_protocol = eos436.openconfig_policy_types_BGP
             tc.config.address_family = eos436.openconfig_types_IPV4
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            if i.vlan is None:
+                raise ValueError("ip-vrf {i.name}: Cisco NX-OS needs the VLAN of its layer 3 VNI")
+            l3_vlan = int(i.vlan!)
+            dev = nxos1064.root()
+            # The VRF with its layer 3 VNI, and its routes in EVPN
+            vrf = _nxos_vrf(dev, i.name)
+            vrf.encap = "vxlan-{i.vni}"
+            dom = vrf.dom_items.Dom_list.create(i.name)
+            dom.rd = nxos_route_distinguisher(i.route_distinguisher)
+            ctrl = dom.af_items.DomAf_list.create(_NXOS_IPV4_UNICAST).ctrl_items.AfCtrl_list.create(_NXOS_L2VPN_EVPN)
+            rt = nxos_route_target(i.route_target)
+            ctrl.rttp_items.RttP_list.create("import").ent_items.RttEntry_list.create(rt)
+            ctrl.rttp_items.RttP_list.create("export").ent_items.RttEntry_list.create(rt)
+
+            # The layer 3 VNI is routed on a VLAN of its own and its VLAN
+            # interface, on the VTEP as the VNI of the VRF
+            dev.System.bd_items.bd_items.BD_list.create(nxos_vlan(l3_vlan)).accEncap = "vxlan-{i.vni}"
+            svi = _nxos_svi(dev, l3_vlan, i.name)
+            dev.System.ipv4_items.inst_items.dom_items.Dom_list.create(i.name).if_items.If_list.create(svi).forward = "enabled"
+            dev.System.eps_items.epId_items.Ep_list.create(u64(_NXOS_VTEP)).nws_items.vni_items.Nw_list.create(i.vni).associateVrfFlag = True
+
+            # BGP in the VRF: the subnets of its networks, its connected
+            # routes, go out as IP prefix routes
+            af = _nxos_bgp_domain(dev, i.name).af_items.DomAf_list.create(_NXOS_IPV4_UNICAST)
+            af.advertL2vpnEvpn = "enabled"
+            leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
+            leak.asn = "none"
+            leak.rtMap = _FABRIC_IMPORT_POLICY
             return dev
 
         raise UnsupportedDevice()
@@ -1329,6 +1758,7 @@ actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs
     var _stale = False
     var _running = True
     var _crpd_poll: ?_CrpdPortPoll = None
+    var _nxos_poll: ?_NxosPortPoll = None
 
     def _watchdog():
         if not _running:
@@ -1376,7 +1806,7 @@ actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
 
-    def on_crpd_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
+    def on_polled_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
         _last_delivery = time.monotonic_ns()
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
@@ -1395,9 +1825,17 @@ actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs
             if poll is not None:
                 poll.watch(conf.name, None)
             else:
-                new_poll = _CrpdPortPoll(path, dev, on_crpd_state)
+                new_poll = _CrpdPortPoll(path, dev, on_polled_state)
                 new_poll.watch(conf.name, None)
                 _crpd_poll = new_poll
+        elif _NXOS_MODULE in modset:
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(conf.name, None)
+            else:
+                new_nxos_poll = _NxosPortPoll(path, dev, on_polled_state)
+                new_nxos_poll.watch(conf.name, None)
+                _nxos_poll = new_nxos_poll
         _subs.declare(want)
 
     def shutdown():
@@ -1405,6 +1843,9 @@ actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs
         poll = _crpd_poll
         if poll is not None:
             poll.stop()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
 
     proc def __startup__():
         after _POLL_PERIOD: _watchdog()
@@ -1649,6 +2090,108 @@ actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->No
         _poll()
 
 
+def nxos_network_request(vlan: u64, vni: u64) -> xml.Node:
+    """The <get> of the state of a network on an NX-OS: its VLAN and its
+    VNI on the VTEP."""
+    bd = _nxos_path(["bd-items", "bd-items"],
+        _nxos_entry("BD-list", "fabEncap", nxos_vlan(int(vlan)), [xml.Node("operSt")]))
+    nw = _nxos_path(["eps-items", "epId-items"],
+        _nxos_entry("Ep-list", "epId", str(_NXOS_VTEP), [_nxos_path(["nws-items", "opervni-items"],
+            _nxos_entry("OperNw-list", "vni", str(vni), [xml.Node("state")]))]))
+    system = xml.Node("System", nsdefs=[(None, _NXOS_NAMESPACE)], children=[bd, nw])
+    return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
+
+
+def nxos_vrf_request(name: str, vni: u64) -> xml.Node:
+    """The <get> of the state of a VRF on an NX-OS and of its layer 3 VNI
+    on the VTEP. The VLAN of that VNI has no port, so it is down while the
+    VRF routes."""
+    vrf = _nxos_path(["inst-items"], _nxos_entry("Inst-list", "name", name, [xml.Node("operState")]))
+    nw = _nxos_path(["eps-items", "epId-items"],
+        _nxos_entry("Ep-list", "epId", str(_NXOS_VTEP), [_nxos_path(["nws-items", "opervni-items"],
+            _nxos_entry("OperNw-list", "vni", str(vni), [xml.Node("state")]))]))
+    system = xml.Node("System", nsdefs=[(None, _NXOS_NAMESPACE)], children=[vrf, nw])
+    return xml.Node("get", children=[xml.Node("filter", attributes=[("type", "subtree")], children=[system])])
+
+
+def _nxos_up_down(state: ?str) -> ?str:
+    """up or down from an NX-OS state, which some objects spell Up and
+    Down, unknown for any other."""
+    if state is not None:
+        value = state.lower()
+        if value == "up" or value == "down":
+            return value
+        return "unknown"
+    return None
+
+
+def nxos_network_status(reply: xml.Node) -> (?str, ?str):
+    """The state of the VLAN of a network, or of a VRF, and of its VNI on
+    the VTEP from the reply to nxos_network_request or nxos_vrf_request;
+    None for what NX-OS does not have."""
+    oper_status: ?str = None
+    evpn_status: ?str = None
+    bd = _xml_find(reply, "BD-list")
+    if bd is not None:
+        oper_status = _nxos_up_down(_xml_text(bd, "operSt"))
+    vrf = _xml_find(reply, "Inst-list")
+    if vrf is not None:
+        oper_status = _nxos_up_down(_xml_text(vrf, "operState"))
+    nw = _xml_find(reply, "OperNw-list")
+    if nw is not None:
+        evpn_status = _nxos_up_down(_xml_text(nw, "state"))
+    return (oper_status, evpn_status)
+
+
+actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
+    """Polls the state of a network or a VRF and of its VNI on an NX-OS with
+    one <get> per poll, as _NxosPortPoll does for a port. After _STALE_AFTER_NS without a reply the state is
+    reported unknown."""
+    var _request: ?xml.Node = None
+    var _running = True
+    var _last_reply: ?int = None
+    var _stale = False
+    var _error_logged = False
+
+    def watch(request: xml.Node):
+        """Poll with request, from nxos_network_request or
+        nxos_vrf_request."""
+        _request = request
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception):
+        if not _running:
+            return
+        if err is not None:
+            if not isinstance(err, NotConnectedError) and not _error_logged:
+                print("{path}: polling the NX-OS failed: {err}", err=True)
+                _error_logged = True
+        elif reply is not None:
+            _last_reply = time.monotonic_ns()
+            _stale = False
+            _error_logged = False
+            oper_status, evpn_status = nxos_network_status(reply)
+            on_state(oper_status, evpn_status)
+
+    def _poll():
+        if not _running:
+            return
+        request = _request
+        if request is not None:
+            dev.rpc_xml(on_reply, request)
+        last = _last_reply
+        if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
+            print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
+            _stale = True
+            on_state(None, None)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def MacVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     return MacVrfTransformActor(path, update_oper, dev, provider)
@@ -1658,6 +2201,7 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
     _oper = base.MacVrf.new_state(path)
     var _running = True
     var _crpd_poll: ?_CrpdMacVrfPoll = None
+    var _nxos_poll: ?_NxosVniPoll = None
 
     def publish(oper_status: ?str, evpn_status: ?str):
         # A reply to a poll sent before the network was removed would bring
@@ -1692,6 +2236,14 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
                 new_poll = _CrpdMacVrfPoll(path, dev, publish)
                 new_poll.watch(conf.name, conf.vni)
                 _crpd_poll = new_poll
+        elif _NXOS_MODULE in dev.get_modules().0 and vlan is not None:
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(nxos_network_request(vlan, conf.vni))
+            else:
+                new_nxos_poll = _NxosVniPoll(path, dev, publish)
+                new_nxos_poll.watch(nxos_network_request(vlan, conf.vni))
+                _nxos_poll = new_nxos_poll
 
     def shutdown():
         _running = False
@@ -1699,6 +2251,9 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
         poll = _crpd_poll
         if poll is not None:
             poll.stop()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
 
 
 proc def IpVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
@@ -1708,12 +2263,19 @@ proc def IpVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__
 
 actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _oper = base.IpVrf.new_state(path)
+    var _running = True
+    var _nxos_poll: ?_NxosVniPoll = None
 
-    def on_srl(root: ?srl25_oper_root):
-        oper_status, evpn_status = _srl_network_instance_status(root)
+    def publish(oper_status: ?str, evpn_status: ?str):
+        if not _running:
+            return
         _oper.state.oper_status = oper_status
         _oper.state.evpn_status = evpn_status
         update_oper(_oper)
+
+    def on_srl(root: ?srl25_oper_root):
+        oper_status, evpn_status = _srl_network_instance_status(root)
+        publish(oper_status, evpn_status)
 
     def on_eos(root: ?eos436_oper_root, err: ?Exception):
         # EOS has no OpenConfig state of a VRF that dorsi reads yet
@@ -1723,9 +2285,23 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
 
     def on_conf(conf: y_1.stratoweave_rfs__rfs__ip_vrf_entry):
         _poll.declare(_srl_network_instance_subscriptions(conf.name), set())
+        if _NXOS_MODULE in dev.get_modules().0:
+            # On NX-OS the state of the VRF and of its layer 3 VNI on the
+            # VTEP
+            nxos_poll = _nxos_poll
+            if nxos_poll is not None:
+                nxos_poll.watch(nxos_vrf_request(conf.name, conf.vni))
+            else:
+                new_nxos_poll = _NxosVniPoll(path, dev, publish)
+                new_nxos_poll.watch(nxos_vrf_request(conf.name, conf.vni))
+                _nxos_poll = new_nxos_poll
 
     def shutdown():
+        _running = False
         _poll.shutdown()
+        nxos_poll = _nxos_poll
+        if nxos_poll is not None:
+            nxos_poll.stop()
 
 
 proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):

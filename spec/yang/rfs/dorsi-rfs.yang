@@ -72,6 +72,14 @@ module dorsi-rfs {
                 type boolean;
                 default false;
             }
+            leaf-list fabric-port {
+                description
+                    "The ports of the switch's fabric links. Cisco NX-OS
+                     cannot delete a physical port and reports every setting
+                     of every port, so its base configuration renders all
+                     its physical ports, these as routed ports.";
+                type string;
+            }
             list overlay-peer {
                 description
                     "An eBGP session between loopbacks that carries EVPN
@@ -154,6 +162,13 @@ module dorsi-rfs {
                     type string;
                     mandatory true;
                 }
+                leaf vrf {
+                    description
+                        "The ip-vrf of the network. Cisco NX-OS keeps the
+                         gateway address and the VRF membership on the VLAN
+                         interface of the network.";
+                    type string;
+                }
             }
             container state {
                 config false;
@@ -229,6 +244,14 @@ module dorsi-rfs {
             leaf-list irb-interface {
                 description "IRB subinterfaces of its networks, such as irb0.10.";
                 type string;
+            }
+            leaf vlan {
+                description
+                    "The VLAN of the layer 3 VNI, on a switch that routes it
+                     on a VLAN interface, Cisco NX-OS.";
+                type uint16 {
+                    range "2..4094";
+                }
             }
             container state {
                 config false;
@@ -428,6 +451,23 @@ module dorsi-rfs {
             leaf lag {
                 description "The server-lag the port is a member of.";
                 type string;
+            }
+            leaf-list trunk-vlan {
+                description
+                    "The VLANs of the networks of the port, on a switch that
+                     sets the VLANs a trunk carries in one value, Cisco NX-OS,
+                     where the network VLAN is the VLAN tag of its servers.";
+                type uint16 {
+                    range "1..4094";
+                }
+            }
+            leaf native-vlan {
+                description
+                    "The VLAN of the network that the port carries untagged,
+                     on Cisco NX-OS, among trunk-vlan.";
+                type uint16 {
+                    range "1..4094";
+                }
             }
 
             container state {

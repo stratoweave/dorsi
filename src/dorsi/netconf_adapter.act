@@ -1,0 +1,2920 @@
+# Copied from StratoWeave bae8b09 (src/adapters/netconf.act) so that dorsi can
+# give the NETCONF client fixups of its own: StratoWeave offers no way to add
+# them from an application. Keep it in step with the StratoWeave dorsi uses; the
+# only changes are the imports and the lines marked "Changed for dorsi".
+#
+# Copyright (C) Deutsche Telekom AG, SPDX-License-Identifier: BSD-3-Clause
+
+from pipe import actor_pipe_pair
+import std.hash.wyhash as wyhash
+import logging
+import net
+import ssh
+import time
+import testing
+import stratoweave.subscriptions as subscriptions
+import std.xml as xml
+
+import yang.schema as yschema
+import yang.gdata as ygdata
+import yang.filter_xpath as filter_xpath
+import yang.xml as yxml
+import yang.ypatch as ypatch
+
+import stratoweave.netconf as netconf
+import stratoweave.netconf.events as ncevents
+import stratoweave.netconf.yp as nyp
+import stratoweave.yp as yp
+import stratoweave.yp.events as ypevents
+from stratoweave.yp.engine import YangPushBackend
+import stratoweave.device as swdev
+import stratoweave.device_schema as swds
+import stratoweave.ietf_yang_library as yl
+import stratoweave.monitoring as monitoring
+import stratoweave.schema_filter as schema_filter
+from stratoweave.device_schema import DeviceSchema
+from stratoweave.device_meta_config import \
+    stratoweave_rfs__device_entry as DeviceMetaConfig
+import stratoweave.adapters.adapter as swadapt
+from stratoweave.adapters.adapter import \
+    DeviceAdapter, ModCap, DISCONNECTED, CONNECTING, CONNECTED, TRANSACTION, \
+    NotConnectedError, BusyError, LockedError, TxidMismatchError, ConfigError, \
+    PermanentError, \
+    DeviceStream, Subscription, parse_cap, ssh_transport_config, dmc_for_log, \
+    subscription_delay, merge_subscription_tree, \
+    SubscriptionStatus, SUBSCRIPTION_YANG_PUSH, SUBSCRIPTION_POLL, SUBSCRIPTION_CONNECTING
+
+from dorsi.netconf_fixups import DORSI_FIXUPS  # Changed for dorsi
+
+MODULE_YANG_PUSH = "ietf-yang-push"
+MODULE_SUBSCRIBED_NOTIFICATIONS = "ietf-subscribed-notifications"
+MODULE_EVENT_NOTIFICATIONS = "ietf-event-notifications"
+MODULE_PREFIX_IOSXR = "Cisco-IOS-XR-"
+MODULE_PREFIX_ARCOS = "arcos-"
+NS_NC_1_0 = "urn:ietf:params:xml:ns:netconf:base:1.0"
+# Seconds before connecting again after an SSH failure that only a change on
+# the device or in its settings fixes: refused credentials, an untrusted host
+# key, no SSH algorithm in common. Retrying sooner piles up failed logins,
+# which some devices count towards locking the account. A change of the
+# settings connects at once.
+RETRY_AFTER_SSH_REFUSAL = 60.0
+
+# The IOS XE native-event stream for the draft establish-subscription dialect.
+# The stream leaf there is an identityref. IOS XE accepts the bare name, which
+# resolves in the RPC's default (ietf-event-notifications) namespace, and
+# rejects yp:yang-notif-native with invalid-value.
+XE_STREAM_YANG_NOTIF_NATIVE = "yang-notif-native"
+
+def extract_txid(conf: ?xml.Node) -> ?str:
+    """Attempt to extract a txid from configuration
+
+    On JUNOS we use commit-seconds, which is a proprietary extension that JUNOS
+    sets as an XML attribute on the configuration XML tag
+    """
+    if conf is not None:
+        if len(conf.children) == 1 and conf.children[0].tag == "configuration":
+            configuration_tag = conf.children[0]
+            for attr_name, attr_value in configuration_tag.attributes:
+                if attr_name == "junos:commit-seconds":
+                    return attr_value
+
+
+def _is_iosxr(modules: dict[str, ModCap]) -> bool:
+    for name in modules.keys():
+        if name.startswith(MODULE_PREFIX_IOSXR):
+            return True
+    return False
+
+
+def _is_arcos(modules: dict[str, ModCap]) -> bool:
+    for name in modules.keys():
+        if name.startswith(MODULE_PREFIX_ARCOS):
+            return True
+    return False
+
+
+def _yang_push_event_notifs(modules: dict[str, ModCap], telemetry: ?str) -> ?bool:
+    """Return the YANG Push RPC dialect, or None to poll.
+
+    False means the standard RFC 8639/8641 combination: ietf-yang-push over
+    ietf-subscribed-notifications. True means IOS XE's non-standard
+    ietf-yang-push over ietf-event-notifications shape.
+
+    telemetry is the telemetry setting of the device. poll polls. None
+    polls IOS XR and ArcOS.
+    """
+    if telemetry is not None:
+        if telemetry == "poll":
+            return None
+    elif _is_iosxr(modules):
+        # TODO: IOS XRd advertises the YANG Push modules but it only works over UDP-Notif (WIP)
+        return None
+    elif _is_arcos(modules):
+        # ArcOS refuses every other RPC on a session that holds a
+        # subscription, a second subscription included.
+        return None
+    if MODULE_YANG_PUSH not in modules:
+        return None
+    if MODULE_SUBSCRIBED_NOTIFICATIONS in modules:
+        return False
+    if MODULE_EVENT_NOTIFICATIONS in modules:
+        return True
+    return None
+
+
+def _test_yang_push_dialect():
+    # Advertised module names and the telemetry setting, and the dialect they
+    # resolve to. None means no dynamic YANG Push, so the device is driven by
+    # polling instead.
+    standard = [MODULE_YANG_PUSH, MODULE_SUBSCRIBED_NOTIFICATIONS]
+    arcos = standard + ["arcos-openconfig-system-augments"]
+    iosxr = standard + ["Cisco-IOS-XR-um-hostname-cfg"]
+    cases: list[(list[str], ?str, ?bool)] = [
+        (standard + [MODULE_EVENT_NOTIFICATIONS], None, False),
+        ([MODULE_YANG_PUSH, MODULE_EVENT_NOTIFICATIONS], None, True),
+        ([MODULE_YANG_PUSH], None, None),
+        (iosxr, None, None),
+        ([MODULE_YANG_PUSH, MODULE_EVENT_NOTIFICATIONS, "Cisco-IOS-XE-native"], None, True),
+        (arcos, None, None),
+        (standard, "poll", None),
+        ([MODULE_YANG_PUSH, MODULE_EVENT_NOTIFICATIONS], "poll", None),
+        (standard, "push", False),
+        (arcos, "push", False),
+        (iosxr, "push", False),
+        ([MODULE_YANG_PUSH], "push", None),
+    ]
+    for names, telemetry, want in cases:
+        modules = {name: ModCap(name, "") for name in names}
+        testing.assertEqual(_yang_push_event_notifs(modules, telemetry), want, "modules: {names}, telemetry: {telemetry}")
+
+
+def _xe_native_event_module(module: str) -> bool:
+    """Return True if IOS XE sends the notifications of module on yang-notif-native.
+
+    IOS XE sends the notifications of its native event modules only on the
+    yang-notif-native stream. These modules are named Cisco-IOS-XE-*-events and
+    Cisco-IOS-XE-*-events-oper. RFC 6470 notifications and converted traps go
+    on the RFC 5277 streams.
+    """
+    return module.startswith("Cisco-IOS-XE-") and (module.endswith("-events") or module.endswith("-events-oper"))
+
+
+def _test_xe_native_event_modules():
+    cases: list[(str, bool)] = [
+        ("Cisco-IOS-XE-install-events", True),
+        ("Cisco-IOS-XE-verify-events", True),
+        ("Cisco-IOS-XE-ios-events-oper", True),
+        ("Cisco-IOS-XE-im-events-oper", True),
+        ("Cisco-IOS-XE-install-oper", False),
+        ("Cisco-IOS-XE-native", False),
+        ("ietf-netconf-notifications", False),
+        ("Cisco-IOS-XR-um-logging-events-cfg", False),
+    ]
+    for module, want in cases:
+        testing.assertEqual(_xe_native_event_module(module), want, "module: {module}")
+
+
+def _has_wildcard(filt: ygdata.FNode) -> bool:
+    vm = filt.value_match
+    if vm is not None and isinstance(vm, ygdata.VWildcard):
+        return True
+    for child in filt.children:
+        if _has_wildcard(child):
+            return True
+    return False
+
+
+def _event_notifs_xpath_filter(schema: yschema.DRoot, filt: ygdata.FNode) -> (xpath: str, nsdefs: list[(?str, str)]):
+    """Render filt as the XPath filter for YANG Push filter
+
+    This has been tested with IOS XE:
+    - multiple filters are combined with a union
+    - wildcards rendered as a quoted literal are interpreted as such
+    TODO: reject VWildcard in filter_xpath.to_xpaths?!
+    """
+    if _has_wildcard(filt):
+        raise ValueError("event-notifications yang-push does not support wildcard subscription filters")
+    res = filter_xpath.to_xpaths(schema, filt)
+    return (xpath=" | ".join(res.paths), nsdefs=res.nsdefs)
+
+
+def _test_event_notifs_xpath_filter_list_predicate():
+    ns = "urn:ietf:params:xml:ns:yang:ietf-yang-library"
+    res = _event_notifs_xpath_filter(yl.SRC_DNODE, ygdata.FNode(children=[
+        ygdata.FNode(ygdata.Id(ns, "yang-library"), children=[
+            ygdata.FNode(ygdata.Id(ns, "module-set"), children=[
+                ygdata.FNode(ygdata.Id(ns, "name"), value_match="default"),
+                ygdata.FNode(ygdata.Id(ns, "module"), children=[
+                    ygdata.FNode(ygdata.Id(ns, "name"), value_match="ietf-ip"),
+                    ygdata.FNode(ygdata.Id(ns, "revision"))
+                ])
+            ])
+        ])
+    ]))
+    testing.assertEqual(res.xpath, "/yanglib:yang-library/yanglib:module-set[yanglib:name='default']/yanglib:module[yanglib:name='ietf-ip']/yanglib:revision")
+    testing.assertEqual(res.nsdefs, [("yanglib", ns)])
+
+
+def _test_event_notifs_xpath_filter_multi_branch_union():
+    ns = "urn:ietf:params:xml:ns:yang:ietf-yang-library"
+    res = _event_notifs_xpath_filter(yl.SRC_DNODE, ygdata.FNode(children=[
+        ygdata.FNode(ygdata.Id(ns, "yang-library"), children=[
+            ygdata.FNode(ygdata.Id(ns, "content-id")),
+            ygdata.FNode(ygdata.Id(ns, "module-set"))
+        ])
+    ]))
+    testing.assertEqual(res.xpath, "/yanglib:yang-library/yanglib:content-id | /yanglib:yang-library/yanglib:module-set")
+    testing.assertEqual(res.nsdefs, [("yanglib", ns)])
+
+
+def _test_event_notifs_xpath_filter_rejects_wildcard():
+    ns = "urn:ietf:params:xml:ns:yang:ietf-yang-library"
+    try:
+        _event_notifs_xpath_filter(yl.SRC_DNODE, ygdata.FNode(children=[
+            ygdata.FNode(ygdata.Id(ns, "yang-library"), children=[
+                ygdata.FNode(ygdata.Id(ns, "module-set"), children=[
+                    ygdata.FNode(ygdata.Id(ns, "name"), value_match="default"),
+                    ygdata.FNode(ygdata.Id(ns, "module"), children=[
+                        ygdata.FNode(ygdata.Id(ns, "name"), value_match=ygdata.VWildcard("ietf-*")),
+                        ygdata.FNode(ygdata.Id(ns, "revision"))
+                    ])
+                ])
+            ])
+        ]))
+        testing.error("Expected a wildcard filter to fail")
+    except ValueError as e:
+        testing.assertIn("wildcard", e.error_message)
+
+
+def filter_missing_node(schema: yschema.DRoot, filt: ygdata.FNode) -> ?str:
+    """Return the path of the first node in filt that a reply parsed with
+    schema would not have, or None when it would have all of them.
+
+    A get reply is parsed with the device's schema. The parse keeps only the
+    containers, lists, leaves and leaf-lists that the schema has. It drops
+    other nodes and gives no error, so a get for such a node gives no data.
+    """
+    # TODO: upstream to acton-yang filter_xpath
+    tops = filt.children if filt.name is None else [filt]
+    for c in tops:
+        missing = _missing_node(schema, schema, c, "")
+        if missing is not None:
+            return missing
+    return None
+
+
+def _missing_node(root: yschema.DRoot, parent: yschema.DNodeInner, fn: ygdata.FNode, path: str) -> ?str:
+    s = _child_schema(parent, fn)
+    if s is not None:
+        here = path + "/" + _path_step(parent, s.module, s.namespace, s.name)
+        if isinstance(s, yschema.DNodeInner):
+            for c in fn.children:
+                missing = _missing_node(root, s, c, here)
+                if missing is not None:
+                    return missing
+        return None
+    name = fn.name
+    if name is not None:
+        meta = root.module_metadata.get(name.q)
+        if meta is not None:
+            return path + "/" + _path_step(parent, meta.name, name.q, name.name)
+        # The schema has no module with this namespace.
+        return "{path}/{name.name} in namespace {name.q}"
+    return None
+
+
+def _child_schema(parent: yschema.DNodeInner, fn: ygdata.FNode) -> ?yschema.DNode:
+    # Only the nodes that the parse keeps: not anydata, anyxml or operations.
+    try:
+        s = filter_xpath.child_schema(parent, fn)
+        if isinstance(s, yschema.DContainer) or isinstance(s, yschema.DList) or isinstance(s, yschema.DNodeLeaf):
+            return s
+    except ValueError:
+        pass
+    return None
+
+
+def _path_step(parent: yschema.DNodeInner, module: str, namespace: str, name: str) -> str:
+    # A node from another module than its parent: name the module.
+    if namespace != parent.namespace:
+        return "{module}:{name}"
+    return name
+
+
+def _test_filter_missing_node():
+    ns = "urn:ietf:params:xml:ns:yang:ietf-yang-library"
+    other = "urn:example:other"
+
+    def q(name: str) -> ygdata.Id:
+        return ygdata.Id(ns, name)
+
+    cases: list[(label: str, filt: ygdata.FNode, want: ?str)] = [
+        (label="every-node-known",
+         filt=ygdata.FNode(children=[
+             ygdata.FNode(q("yang-library"), children=[
+                 ygdata.FNode(q("module-set"), children=[
+                     ygdata.FNode(q("name"), value_match="default"),
+                     ygdata.FNode(q("module"), children=[ygdata.FNode(q("revision"))])
+                 ])
+             ])
+         ]),
+         want=None),
+        (label="top-node-given-directly",
+         filt=ygdata.FNode(q("yang-library"), children=[ygdata.FNode(q("content-id"))]),
+         want=None),
+        (label="whole-datastore", filt=ygdata.FNode(), want=None),
+        (label="unknown-module",
+         filt=ygdata.FNode(children=[ygdata.FNode(ygdata.Id(other, "box"))]),
+         want="/box in namespace urn:example:other"),
+        (label="unknown-leaf",
+         filt=ygdata.FNode(children=[
+             ygdata.FNode(q("yang-library"), children=[
+                 ygdata.FNode(q("module-set"), children=[ygdata.FNode(q("serial"))])
+             ])
+         ]),
+         want="/ietf-yang-library:yang-library/module-set/serial"),
+        (label="second-top-node-unknown",
+         filt=ygdata.FNode(children=[
+             ygdata.FNode(q("yang-library")),
+             ygdata.FNode(q("platform"))
+         ]),
+         want="/ietf-yang-library:platform"),
+    ]
+    for c in cases:
+        testing.assertEqual(c.want, filter_missing_node(yl.SRC_DNODE, c.filt), c.label)
+
+
+def modset_from_capabilities(capabilities: list[str]) -> dict[str, ModCap]:
+    """The modset of a device that lists its modules in its hello, as one
+    without yang-library or netconf-monitoring does.
+
+    A capability with module= in its query is a YANG module. A device from
+    before YANG lists none, but its other capabilities, like Junos's
+    http://xml.juniper.net/netconf/junos/1.0, also say what it supports, so
+    they are in the modset too, with the URI as both name and namespace. The
+    NETCONF protocol capabilities, like base and candidate, are left out, as
+    they are about the session rather than the device.
+    """
+    new_modset: dict[str, ModCap] = {}
+    for cap in capabilities:
+        if "?module=" not in cap and "&module=" not in cap:
+            if cap.startswith("urn:ietf:params:netconf:") or cap.startswith("urn:ietf:params:xml:ns:netconf:"):
+                continue
+        m = parse_cap(cap)
+        new_modset[m.name] = m
+    return new_modset
+
+
+def _test_modset_from_capabilities():
+    # The hello of a Junos 10.4, which has no YANG
+    junos_10_4 = modset_from_capabilities([
+        "urn:ietf:params:xml:ns:netconf:base:1.0",
+        "urn:ietf:params:xml:ns:netconf:capability:candidate:1.0",
+        "urn:ietf:params:xml:ns:netconf:capability:confirmed-commit:1.0",
+        "urn:ietf:params:xml:ns:netconf:capability:validate:1.0",
+        "urn:ietf:params:xml:ns:netconf:capability:url:1.0?protocol=http,ftp,file",
+        "http://xml.juniper.net/netconf/junos/1.0",
+        "http://xml.juniper.net/dmi/system/1.0",
+    ])
+    testing.assertEqual(sorted(list(junos_10_4.keys())),
+                        ["http://xml.juniper.net/dmi/system/1.0", "http://xml.juniper.net/netconf/junos/1.0"])
+    testing.assertEqual(junos_10_4["http://xml.juniper.net/netconf/junos/1.0"].namespace,
+                        "http://xml.juniper.net/netconf/junos/1.0")
+
+    with_modules = modset_from_capabilities([
+        "urn:ietf:params:netconf:base:1.1",
+        "urn:ietf:params:netconf:capability:candidate:1.0",
+        "urn:ietf:params:xml:ns:netconf:base:1.0?module=ietf-netconf&revision=2011-06-01",
+        "urn:ietf:params:xml:ns:yang:ietf-interfaces?module=ietf-interfaces&revision=2018-02-20",
+    ])
+    testing.assertEqual(sorted(list(with_modules.keys())), ["ietf-interfaces", "ietf-netconf"])
+    testing.assertEqual(with_modules["ietf-interfaces"].revision, "2018-02-20")
+
+
+def _private_key(dmc: DeviceMetaConfig) -> ?str:
+    """Return the first private key of the device credentials, or None.
+
+    The NETCONF client takes one key.
+    """
+    for k in dmc.credentials.key:
+        material = k.private_key
+        if material is not None:
+            return material
+    return None
+
+
+def _mock_capabilities_from_dmc(new_dmc: DeviceMetaConfig) -> list[str]:
+    """True protocol capabilities for the mock device hello exchange.
+    """
+    caps: list[str] = [netconf.CAP_NC_1_0, netconf.CAP_NC_1_1,
+        "urn:ietf:params:netconf:capability:writable-running:1.0",
+        "urn:ietf:params:netconf:capability:candidate:1.0"]
+    for mock_cap in new_dmc.mock.module:
+        cap = mock_cap.namespace + "?module=" + mock_cap.name
+        rev = mock_cap.revision
+        if rev is not None:
+            cap = cap + "&revision=" + rev
+        features = mock_cap.feature
+        if len(features) > 0:
+            cap = cap + "&features=" + ",".join(features)
+        caps.append(cap)
+    return caps
+
+
+class _MockPushBackend(YangPushBackend):
+    """Fronts a NetconfMockServer's operational datastore for YANG-push: snapshot and
+    sample return the current oper data, change returns a yang-patch of what changed
+    since the last push. The two procs are the server's own methods, so the data is
+    read live in the server actor (the class-in-front-of-an-actor pattern)."""
+    @property
+    _prep: proc(?list[xml.Node]) -> ?ygdata.FNode
+    @property
+    _snap: proc(?ygdata.FNode) -> list[xml.Node]
+    @property
+    _chg: proc(?ygdata.FNode) -> ?xml.Node
+
+    def __init__(self, prep: proc(?list[xml.Node]) -> ?ygdata.FNode,
+                 snap: proc(?ygdata.FNode) -> list[xml.Node],
+                 chg: proc(?ygdata.FNode) -> ?xml.Node):
+        self._prep = prep
+        self._snap = snap
+        self._chg = chg
+
+    def prepare_filter(self, subtree_filter: ?list[xml.Node]) -> ?ygdata.FNode:
+        return self._prep(subtree_filter)
+
+    def snapshot(self, filter: ?ygdata.FNode) -> list[xml.Node]:
+        return self._snap(filter)
+
+    def sample(self, filter: ?ygdata.FNode) -> list[xml.Node]:
+        # The mock's oper data changes only via set_oper_ds, so a periodic sample is
+        # the current snapshot (no synthetic advance).
+        return self._snap(filter)
+
+    def change(self, filter: ?ygdata.FNode) -> ?xml.Node:
+        return self._chg(filter)
+
+
+actor NetconfMockServer(pipe, log_handler: logging.Handler, capabilities: list[str], bundled_schema: DeviceSchema, event_hub: ?ypevents.EventStreamHub=None):
+    # `capabilities` carries true NETCONF protocol capabilities only.
+    # The config root of bundled_schema parses <get-config> filters. The oper
+    # root, which holds the config nodes too, parses <get> filters and lists
+    # the modules.
+    _log = logging.Logger(log_handler)
+
+    config_schema = bundled_schema.src_dnode
+    operational_schema = bundled_schema.oper_src_dnode
+
+    # Schemas are mutable so tests can swap them on the fly via set_*_ds(...).
+    var conf_schema = config_schema
+    var oper_schema = operational_schema
+    # The mock starts with no operational data; tests that exercise <get>
+    # side-load it via set_oper_ds(...). Fabricating ambient operational state
+    # here would leak non-deterministically into transforms that read it.
+    var oper_ds = ygdata.Container({})
+    var conf_ds = ygdata.Container({})
+    # Callback for every RPC the mock server does not implement itself,
+    # installed with set_rpc_cb(...).
+    var rpc_cb: ?action(xml.Node, action(children: ?list[xml.Node], tag: ?str, message: ?str) -> None) -> None = None
+    var rpc_overrides: set[str] = set()
+    # Raw operation XML observed by the mock when a test enables recording.
+    # Normal mock devices do not retain an unbounded RPC history.
+    var rpc_history: ?list[str] = None
+    # The latest source change is shared by all on-change subscribers.
+    var _yp_previous: ?ygdata.Node = None
+    var yp_service: ?nyp.NetconfSubscriptionService = None
+    # Event notifications: RFC 5277 create-subscription is served by an event
+    # service over the hub; establish-subscription with a <stream> (the XE draft
+    # dialect for native events, or RFC 8639 event streams) is served here with
+    # ids well above the yang-push service's so delete-subscription routes
+    # unambiguously. The hub may be shared with a second mock session — the
+    # dedicated notification session a driver opens — so injected events reach
+    # whichever session subscribed.
+    hub = event_hub if event_hub is not None else ypevents.EventStreamHub(log_handler)
+    var notif_service: ?ncevents.NetconfEventService = None
+    var event_sub_rids: dict[int, int] = {}   # establish sub id -> hub receiver id
+    var event_sub_next_id: int = 1000000
+
+    # Serve ietf-yang-library only when the device's inventory implements it.
+    # Otherwise the modules are advertised as additiona "?module=..." capabilities.
+    initial_yl_view = monitoring.build_yl_view(operational_schema)
+    var yl_view = initial_yl_view
+    all_capabilities = capabilities + monitoring.module_capabilities(operational_schema, initial_yl_view)
+
+    def _extract_filter(op: xml.Node) -> (?xml.Node, ?str):
+        for child in op.children:
+            if child.tag == "filter":
+                filter_type = None
+                for attr_name, attr_val in child.attributes:
+                    if attr_name == "type" or attr_name.split(":", -1)[-1] == "type":
+                        filter_type = attr_val
+                        break
+                if filter_type is None:
+                    filter_type = "subtree"
+                return (child, filter_type)
+        return (None, None)
+
+    def _filtered_oper_data(filter_node: ?xml.Node) -> list[xml.Node]:
+        current: ygdata.Node = oper_ds
+
+        if filter_node is not None:
+            filt = yxml.from_filter_xml(oper_schema, filter_node)
+            filtered: ?ygdata.Node = ygdata.filter(current, filt)
+            if filtered is not None:
+                return filtered.to_xml(deterministic=True)
+            return []
+
+        return current.to_xml(deterministic=True)
+
+    def _filtered_conf_data(filter_node: ?xml.Node) -> list[xml.Node]:
+        current: ygdata.Node = conf_ds
+
+        if filter_node is not None:
+            filt = yxml.from_filter_xml(conf_schema, filter_node)
+            filtered: ?ygdata.Node = ygdata.filter(current, filt)
+            if filtered is not None:
+                return filtered.to_xml(deterministic=True)
+            return []
+
+        return current.to_xml(deterministic=True)
+
+    def _get_data() -> ygdata.Node:
+        base = ygdata.merge(conf_ds, oper_ds)
+        if yl_view is not None:
+            return ygdata.merge(base, yl_view.root)
+        return base
+
+    def _filtered_get_data(filter_node: ?xml.Node) -> list[xml.Node]:
+        current = _get_data()
+
+        if filter_node is not None:
+            filt = yxml.from_filter_xml(oper_schema, filter_node)
+            filtered: ?ygdata.Node = ygdata.filter(current, filt)
+            if filtered is not None:
+                return filtered.to_xml(deterministic=True)
+            return []
+
+        return current.to_xml(deterministic=True)
+
+    def _extract_config(op: xml.Node) -> ?xml.Node:
+        for child in op.children:
+            if isinstance(child, xml.Node) and child.tag == "config":
+                return child
+        return None
+
+    def _expect_xml_node(n: ?xml.Node, ctx: str) -> xml.Node:
+        if n is not None:
+            return n
+        raise ValueError("expected xml.Node for: {ctx}")
+
+    def _expect_gdata_node(n: ?ygdata.Node, ctx: str) -> ygdata.Node:
+        if n is not None:
+            return n
+        raise ValueError("expected gdata.Node for: {ctx}")
+
+    def _parse_config_patch(config_node: xml.Node) -> ygdata.Container:
+        data_children: list[xml.Node] = []
+        for child in config_node.children:
+            if isinstance(child, xml.Node):
+                data_children.append(child)
+        wrapper = xml.Node("data", children=data_children)
+        return yxml.from_xml(conf_schema, wrapper, loose=True)
+
+    def _yp_prepare_filter(subtree_filter: ?list[xml.Node]) -> ?ygdata.FNode:
+        if subtree_filter is not None:
+            wrapper = xml.Node("filter", attributes=[("type", "subtree")], children=subtree_filter)
+            return yxml.from_filter_xml(oper_schema, wrapper)
+        return None
+
+    def _yp_snapshot(filter: ?ygdata.FNode) -> list[xml.Node]:
+        if filter is not None:
+            filtered = ygdata.filter(oper_ds, filter)
+            if filtered is not None:
+                return filtered.to_xml(deterministic=True)
+            return []
+        return oper_ds.to_xml(deterministic=True)
+
+    def _yp_change(filter: ?ygdata.FNode) -> ?xml.Node:
+        # Every subscriber receives the same source change, narrowed by its
+        # filter. Reading the delta must not consume it for the next subscriber.
+        prev: ?ygdata.Node = _yp_previous
+        cur: ?ygdata.Node = oper_ds
+        if filter is not None:
+            prev = ygdata.filter(prev, filter)
+            cur = ygdata.filter(cur, filter)
+        # A YANG Patch targets list entries, not a whole top-level list.
+        # Keep empty lists here so diff retains each removed entry's keys.
+        children = dict(cur.children.items()) if cur is not None else {}
+        if prev is not None:
+            for name, old in prev.children.items():
+                if name not in children and isinstance(old, ygdata.List):
+                    children[name] = old.like([])
+        d = ygdata.diff(prev, ygdata.Container(children))
+        if d is not None:
+            return ypatch.diff_to_patch(d, "mock-change").to_xml()
+        return None
+
+    def on_rpc(s: netconf.Server, message_id: str, op: xml.Node):
+        _log.debug("NetconfMockServer received rpc", {"message_id": message_id, "op": op.tag, "rpc_xml": op.encode()})
+        history = rpc_history
+        if history is not None:
+            history!.append(op.encode())
+
+        if op.tag in rpc_overrides:
+            _custom_rpc(s, message_id, op)
+            return
+        if yp.is_create_subscription(op.tag):
+            nsv = notif_service
+            if nsv is not None:
+                nsv.handle_rpc(message_id, op)
+            else:
+                s.send_error(message_id, "operation-failed", "notification service not ready")
+            return
+        if yp.is_subscription_rpc(op.tag):
+            if op.tag == "establish-subscription":
+                est = yp.parse_establish_subscription(op)
+                est_stream = est.stream
+                # The XE dialect spells datastore yang-push with an explicit
+                # <stream>yp:yang-push</stream>; only other streams are event
+                # streams — yang-push must keep flowing to the push service.
+                if est_stream is not None and est_stream.split(":", -1)[-1] != "yang-push":
+                    _event_establish(s, message_id, est_stream, est.subtree_filter, est.xpath_filter)
+                    return
+            elif op.tag == "delete-subscription":
+                del_id = yp.parse_delete_subscription(op)
+                if del_id is not None and del_id in event_sub_rids:
+                    hub.detach(event_sub_rids[del_id])
+                    del event_sub_rids[del_id]
+                    s.send_ok(message_id)
+                    return
+            if yp_service is not None:
+                yp_service.handle_rpc(message_id, op)
+            else:
+                s.send_error(message_id, "operation-failed", "subscription service not ready")
+            return
+        if op.tag == "get" or op.tag == "get-config":
+            filter_node, filter_type = _extract_filter(op)
+            if filter_type is not None and filter_type != "subtree":
+                s.send_error(message_id, "operation-not-supported", "Unsupported filter type: {filter_type}")
+                return
+
+            data_children: list[xml.Node] = []
+            try:
+                if op.tag == "get":
+                    data_children = _filtered_get_data(filter_node)
+                else:
+                    data_children = _filtered_conf_data(filter_node)
+            except Exception as e:
+                s.send_error(message_id, "invalid-value", "Failed to apply subtree filter: {e}")
+                return
+
+            s.send_reply(message_id, [xml.Node("data", [(None, NS_NC_1_0)], children=data_children)])
+        elif op.tag == "edit-config":
+            config_node = _extract_config(op)
+            if config_node is None:
+                s.send_error(message_id, "missing-element", "Missing <config> in <edit-config>")
+                return
+            cfg = _expect_xml_node(config_node, "edit-config config")
+            try:
+                patch = _parse_config_patch(cfg)
+                next_conf_opt = ygdata.patch(conf_ds, patch)
+                if next_conf_opt is None:
+                    conf_ds = ygdata.Container({})
+                else:
+                    conf_ds = _expect_gdata_node(next_conf_opt, "edit-config result")
+            except Exception as e:
+                s.send_error(message_id, "invalid-value", "Failed to apply edit-config: {e}")
+                return
+            s.send_ok(message_id)
+        elif op.tag == "commit" or op.tag == "discard-changes" or op.tag == "lock" or op.tag == "unlock":
+            s.send_ok(message_id)
+        else:
+            _custom_rpc(s, message_id, op)
+
+    def _custom_rpc(s: netconf.Server, message_id: str, op: xml.Node):
+        h = rpc_cb
+        if h is not None:
+            def respond(children: ?list[xml.Node], tag: ?str, message: ?str) -> None:
+                if tag is not None:
+                    s.send_error(message_id, tag,
+                                 message if message is not None else tag)
+                else:
+                    s.send_reply(message_id, children if children is not None else [])
+            h(op, respond)
+        else:
+            s.send_error(message_id, "operation-not-supported", "Unsupported RPC operation: {op.tag}")
+
+    def _event_establish(s: netconf.Server, message_id: str, stream_ref: str,
+                         subtree_filter: ?list[xml.Node], xpath_filter: ?str):
+        # An event-stream establish-subscription. The stream may arrive as an
+        # identityref ("notif-bis:yang-notif-native") or plain name; a mock
+        # accepts any stream by its local name. An XE-shaped XPath filter names
+        # a whole notification ("/pfx:verify-event"): match on the local name,
+        # leniently, since the prefix's namespace is not resolved here.
+        stream_name = stream_ref.split(":", -1)[-1]
+        hub.define_stream(stream_name)
+        names: ?list[(?str, str)] = yp.filter_names(subtree_filter)
+        if names is None and xpath_filter is not None:
+            names = [(None, xpath_filter.split("/", -1)[-1].split(":", -1)[-1])]
+        rid = hub.attach((lambda n: s.send_notification(n)), stream_name, names)
+        if rid is not None:
+            sid = event_sub_next_id
+            event_sub_next_id += 1
+            event_sub_rids[sid] = rid
+            s.send_reply(message_id, [yp.build_subscription_id_reply(sid)])
+        else:
+            s.send_error(message_id, "invalid-value", "no such event stream: " + stream_name)
+
+    def _end_event_subscriptions():
+        nsv = notif_service
+        if nsv is not None:
+            nsv.shutdown()
+        for rid in event_sub_rids.values():
+            hub.detach(rid)
+        event_sub_rids = {}
+
+    def on_connect(s: netconf.Server, err: ?Exception):
+        # Dynamic subscriptions end with their session (RFC 8639), and so does
+        # an RFC 5277 subscription. A client restart starts a new session on
+        # the same pipe (err is None). The end of the transport sets err.
+        if yp_service is not None:
+            yp_service.shutdown()
+        _end_event_subscriptions()
+
+    var server: netconf.Server = netconf.Server(pipe=pipe, on_connect=on_connect, on_rpc=on_rpc, log_handler=log_handler, capabilities=all_capabilities)
+
+    proc def __startup__():
+        yp_service = nyp.NetconfSubscriptionService(server, _MockPushBackend(_yp_prepare_filter, _yp_snapshot, _yp_change), log_handler)
+        notif_service = ncevents.NetconfEventService(server, hub, log_handler)
+
+
+    def emit_event(payload: xml.Node, stream: str="NETCONF", event_time: ?str=None):
+        """Test hook: emit an event notification to this mock device's
+        subscribers, whichever session and mechanism they subscribed with."""
+        hub.define_stream(stream)
+        hub.publish(payload, stream, event_time)
+
+    def define_stream(name: str):
+        """Test hook: declare an event stream before anything subscribes to it
+        (create-subscription on an unknown stream is rejected, as on a real
+        device)."""
+        hub.define_stream(name)
+
+    def send_notification(notification: xml.Node):
+        """Send raw notification XML, including malformed updates in client tests."""
+        server.send_notification(notification)
+
+    def shutdown_session():
+        """End this session's event subscriptions. Call this when the driver
+        drops the session: closing the client end of an actor pipe does not
+        tell the server end, so the shared hub would keep framing events for
+        a dead pipe."""
+        _end_event_subscriptions()
+
+    def set_oper_ds(new_oper_ds: ygdata.Node, schema: ?yschema.DRoot=None):
+        """Set the operational datastore (and optionally its schema) for <get>."""
+        _yp_previous = oper_ds
+        oper_ds = new_oper_ds
+        if schema is not None:
+            oper_schema = schema
+            yl_view = monitoring.build_yl_view(oper_schema)
+        # Operational data changed: fan out an on-change push-change-update to any
+        # on-change subscribers (no-op when there are none).
+        if yp_service is not None:
+            yp_service.trigger_change()
+
+    def set_conf_ds(new_conf_ds: ygdata.Node, schema: ?yschema.DRoot=None):
+        """Set the configuration datastore (and optionally its schema) for <get-config>."""
+        conf_ds = new_conf_ds
+        if schema is not None:
+            conf_schema = schema
+
+    def clear_rpc_history() -> None:
+        rpc_history = []
+
+    def get_rpc_history() -> list[str]:
+        history = rpc_history
+        if history is not None:
+            return list(history!)
+        return []
+
+    def set_rpc_cb(cb: action(xml.Node, action(children: ?list[xml.Node], tag: ?str, message: ?str) -> None) -> None, overrides: set[str]=set()):
+        """Install the callback for every RPC the mock server does not implement.
+
+        The mock server answers the datastore RPCs itself: get, get-config,
+        edit-config, commit, discard-changes, lock, unlock and the subscription
+        RPCs. Everything else goes to this callback, which is called with the
+        request element and a `respond` action, and answers when it is ready:
+
+            respond([node])                     reply with these children
+            respond([])                         reply <ok/>
+            respond(tag="invalid-value",
+                    message="no such image")    reply with an rpc-error
+
+        Arguments are optional and named, so each call says only what it
+        means. A `tag` makes it an rpc-error and any children are ignored;
+        without one it is a reply, and no children means <ok/>.
+
+        Answer exactly once. Never answering leaves the session waiting,
+        since RFC 6241 dispatch is serialized and the next RPC only runs
+        once this one is answered.
+
+        One callback rather than one per RPC tag, because what sits behind it
+        is a mock of a device: it decides what it supports and dispatches on
+        the request itself, the same way a real device does. Because it also
+        holds state of its own, it can model a real sequence, such as an
+        install that only succeeds after the image was added, or an activate
+        that changes what a later get reports.
+
+        Request and reply are raw XML on purpose. Mocks are usually written
+        from debug dumps of real NETCONF sessions, which paste in verbatim as
+        XML, and only XML can express a malformed reply for testing how the
+        client copes. Where a typed reply reads better, build it as gdata and
+        convert with to_xml(deterministic=True).
+
+        `overrides` also routes the named built-in operations to the callback,
+        for example to refuse establishment before allowing a retry. An empty
+        set restores the built-in handlers.
+        """
+        rpc_cb = cb
+        rpc_overrides = set(overrides)
+
+
+class _Notif5277Channel(object):
+    """One dedicated RFC 5277 notification session: its stream, the session's
+    client, and where it is in its lifecycle ("connecting" | "active"). In
+    mock mode the channel also holds its per-session mock server, so closing
+    the channel can detach that session's receivers from the shared hub."""
+    stream: str
+    client: ?netconf.Client
+    state: str
+    mock: ?NetconfMockServer
+
+    def __init__(self, stream: str):
+        self.stream = stream
+        self.client = None
+        self.state = "connecting"
+        self.mock = None
+
+
+actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc: DeviceMetaConfig, schema_registry: swdev.SchemaRegistry, log_handler: logging.Handler, env: ?Env):
+    """NETCONF device adapter
+
+    It is possible to configure a device using different transaction commit
+    procedures. Devices that have the writable-running capability allow
+    edit-config RPC to directly target the running datastore so that we can push
+    an entire configuration in a single operation which implicitly also
+    "commits". This is often ideal since we can easily form the complete
+    configuration as a single config payload to apply with a single RPC.
+
+    Many devices support a candidate datastore ("candidate" capability) to which
+    configuration can first be pushed, possibly using multiple edit-config
+    calls, and then committed at which point the configuration goes from the
+    candidate datastore to running. This mimics CLI use by a human where a
+    configuration session to candidate allows editing the configuration in
+    multiple operations and reviewing the result before a commit is performed.
+    There is no real inherent benefit of using candidate mode for a system like
+    StratoWeave, the one exception being that it enables the use of confirmed
+    commits (another capability).
+
+    Confirmed commits enables a confirmation timeout for a commit, so that after
+    the commit is performed, it must be confirmed within this time period or it
+    is rolled back. This allows the device to rollback a potentially bad change
+    if it means we lost connectivity to the device and thus we weren't able to
+    confirm the commit. This is ideal from a network automation perspective
+    since we get sort of built-in support for rolling back bad changes.
+
+    Some devices do not support writable-running but do support candidate, such
+    as IOS XR, which forces us to always go through the candidate datastore.
+
+    In order of preference, we have these alternative commit procedures:
+    - write to candidate + confirmed-commit, if confirmed-commit is supported
+    - write directly to running, if writable-running is supported
+    - write to candidate + commit
+
+    What we actually push to the device is a diff that is computed based on the
+    current running configuration which we fetch from the device and the new
+    target configuration that we computed from the transforms in the TTT
+    transaction engine. The diff is then pushed to the device. To ensure correct
+    operations, we take a lock on the datastore on the device for the duration
+    of the entire commit procedure.
+
+    """
+    _log = logging.Logger(log_handler)
+    _con_log_handler = logging.Handler("ssh")
+
+    system_mock = env is None
+
+    # The currently running configuration on the device (which in NMDA lingo is
+    # the "intended configuration" of the device)
+    var running_conf: ?ygdata.Node = None
+
+    # An unchecked transaction advances running_conf optimistically. Before a
+    # later checked transaction may use that view for its diff, DeviceMgr must
+    # fetch the device configuration again.
+    var unchecked_since_sync = False
+
+    # The device's meta configuration, like address, credentials, etc.
+    var dmc: DeviceMetaConfig = init_dmc
+
+    # The NETCONF client connection to the device
+    var client: ?netconf.Client = None
+    var mock_server: ?NetconfMockServer = None
+
+    var state: int = DISCONNECTED
+
+    var modset: dict[str, ModCap] = {}
+    # Key of the fetched schema in the schema registry
+    var schema_key: ?swds.SchemaKey = None
+    # The schema download of this driver, which waiting devices depend on
+    var _fetch: ?(key: swds.SchemaKey, session: int) = None
+    # Counts sessions, so callbacks from an earlier session are ignored
+    var _session = 0
+
+    var streams: dict[ygdata.SubscriptionSpec, DeviceStream] = {}
+    var subscribers: dict[str, Subscription] = {}
+
+    # How we monitor this device, decided from its advertised modules at connect
+    # time (None until connected): yang-push when usable, else periodic <get>
+    # polling. _yp_event_notifs selects IOS XE's event-notifications
+    # RPC dialect; False is the standard subscribed-notifications dialect. When
+    # using yang-push we establish device-side subscriptions and route their
+    # push-update notifications back to the matching shared spec via these id maps;
+    # yp_pending guards against establishing twice while an establish-subscription
+    # is in flight.
+    var _yang_push: ?bool = None
+    var _yp_event_notifs = False
+    var yp_subid_spec: dict[int, ygdata.SubscriptionSpec] = {}
+    var yp_spec_subid: dict[ygdata.SubscriptionSpec, int] = {}
+    var yp_pending: set[ygdata.SubscriptionSpec] = set()
+
+    # Event notification subscriptions. Owners declare name-keyed NotifSpecs;
+    # the driver reconciles those into channels: dedicated RFC 5277 sessions
+    # (one per stream, since 5277 allows one subscription per session) and
+    # establish-based subscriptions riding the main session (RFC 8639 event
+    # streams, or the XE draft's yang-notif-native for native event modules).
+    # Demux is by qualified notification name — the wire carries no ids for
+    # event streams — so wire filters are only bandwidth optimizations.
+    # _notif_ready gates reconciliation until finish_connect has determined the
+    # dialect; establish state is per-connection like the yp_* maps above.
+    var notif_owners: dict[str, swadapt.NotifOwner] = {}
+    var notif_5277: dict[str, _Notif5277Channel] = {}
+    var notif_estab_ids: dict[str, int] = {}
+    var notif_estab_pending: set[str] = set()
+    var _notif_ready = False
+    var mock_event_hub: ?ypevents.EventStreamHub = None
+
+    def _supports_schema_discovery(capabilities: list[str]) -> bool:
+        for cap in capabilities:
+            if "urn:ietf:params:netconf:capability:yang-library" in cap:
+                return True
+            if "urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring" in cap:
+                return True
+        return False
+
+    def _modset_from_schema_list(schema_list: list[(identifier: str, namespace: str, version: str, format: str)]) -> dict[str, ModCap]:
+        new_modset = {}
+        for s in schema_list:
+            if s.format != "yang":
+                continue
+            revision = None
+            if len(s.version) > 0:
+                revision = s.version
+            new_modset[s.identifier] = ModCap(s.identifier, s.namespace, revision)
+        return new_modset
+
+    def _has_capability(capability: str) -> bool:
+        if client is not None:
+            return capability in client.get_capabilities()
+        return False
+
+    def _is_stale(c: ?netconf.Client, error: ?Exception=None) -> bool:
+        if isinstance(error, netconf.SessionClosedError):
+            return True
+        cur = client
+        if c is not None and cur is not None:
+            return c is not cur
+        return True
+
+    def _retry(c: netconf.Client):
+        """Connect c again, unless another client has replaced it."""
+        if not _is_stale(c):
+            c.restart()
+
+    def _abandon_fetch():
+        """Release the schema download of a session that has ended, so that
+        the devices that wait for it can download the modules themselves."""
+        f = _fetch
+        if f is not None:
+            _fetch = None
+            schema_registry.fetch_failed(f.key, NotConnectedError())
+
+    def _on_connect(c: netconf.Client, err):
+        if _is_stale(c):
+            _log.debug("Device._on_connect: ignoring callback from stale client")
+            return
+
+        _abandon_fetch()
+        _session += 1
+        session = _session
+        schemas = []
+        failed_modules: list[str] = []
+        sw = time.Stopwatch()
+        schema_modset: dict[str, ModCap] = {}
+
+        def finish_connect(new_modset: dict[str, ModCap], new_schema_key: ?swds.SchemaKey=None):
+            modset = new_modset
+            schema_key = new_schema_key
+            # Pick the monitoring method from the device's modules. A fresh
+            # client session invalidates any prior device-side subscriptions, so
+            # drop the stale id maps and (re-)establish for this connection.
+            yp_event_notifs = _yang_push_event_notifs(new_modset, dmc.telemetry)
+            _yang_push = yp_event_notifs is not None
+            _yp_event_notifs = False
+            if yp_event_notifs is not None:
+                _yp_event_notifs = yp_event_notifs
+            yp_subid_spec = {}
+            yp_spec_subid = {}
+            yp_pending = set()
+            # Start each stream with the method of this connection. A stream
+            # that the old connection pushed starts to poll when the method
+            # changed to poll.
+            for spec in list(streams.keys()):
+                if spec in streams and streams[spec].active:
+                    _stream_start(streams[spec])
+            # Establish-based event subscriptions died with the old session;
+            # reconcile re-establishes them (5277 channels are separate
+            # sessions and survive a main-session reconnect).
+            notif_estab_ids = {}
+            notif_estab_pending = set()
+            _notif_ready = True
+            _notif_reconcile()
+            dev.on_connect(modset, schema_key, dmc.type)
+
+        def list_schemas(c1: netconf.Client, schema_list: list[(identifier: str, namespace: str, version: str, format: str)], error: ?netconf.NetconfError):
+            if _is_stale(c1, error):
+                _log.debug("Device._on_connect.list_schemas: ignoring callback from stale client")
+                return
+
+            if error is not None:
+                if _supports_schema_discovery(c.get_capabilities()):
+                    _log.error("Device._on_connect: schema discovery failed", {"error": str(error)})
+                    modset = {}
+                    after now 1: c.restart()
+                else:
+                    details = {"reason": "no schema discovery method advertised", "error": str(error)}
+                    _log.info("Device._on_connect: falling back to YANG module capabilities", details)
+                    finish_connect(modset_from_capabilities(c.get_capabilities()))
+                return
+
+            schema_modset = _modset_from_schema_list(schema_list)
+            if len(schema_modset) == 0:
+                _log.warning("Device._on_connect: schema discovery returned no YANG modules")
+                finish_connect(schema_modset)
+                return
+
+            if not dmc.feature_flags.runtime_schema_fetch:
+                finish_connect(schema_modset)
+                return
+
+            schemas_to_download = []
+            for s in schema_list:
+                if s.format != "yang":
+                    continue
+                broken = schema_filter.known_broken_module(s.identifier)
+                if broken is not None:
+                    _log.debug("Device._on_connect: skipping broken schema", {"identifier": s.identifier, "reason": broken})
+                    continue
+                schemas_to_download.append((identifier=s.identifier, version=s.version, format=s.format))
+
+            if len(schemas_to_download) == 0:
+                _log.warning("Device._on_connect: no schemas available for download")
+                finish_connect(schema_modset)
+                return
+            key = swds.schema_key([(name=s.identifier, revision=s.version) for s in schemas_to_download], bundled_schema.transforms)
+            if schema_registry.request_schema(schema_ready, key):
+                _log.debug("Device._on_connect: found schemas to download", {"count": len(schemas_to_download)})
+                _fetch = (key=key, session=session)
+                netconf.SchemaGetter(c1).download(schema_download, lambda sg: download_complete(), schemas_to_download)
+            else:
+                _log.debug("Device._on_connect: schema of these modules is known, not downloading", {"count": len(schemas_to_download)})
+
+        def schema_download(sg, index: int, total: int, schema_id: (identifier: str, version: ?str, format: ?str), schema_data, error):
+            if _is_stale(c):
+                _log.debug("Device._on_connect.schema_download: ignoring callback from stale client")
+                return
+            if error is not None:
+                _log.error("Device._on_connect: error downloading schema", {"error": str(error), "identifier": schema_id.identifier})
+                failed_modules.append(schema_id.identifier)
+            elif schema_data is None:
+                _log.error("Device._on_connect: error downloading schema", {"error": "empty schema data", "identifier": schema_id.identifier})
+                failed_modules.append(schema_id.identifier)
+            elif schema_data is not None:
+                _log.debug("Device._on_connect: downloaded schema", {"index": index, "total": total, "identifier": schema_id.identifier})
+                schemas.append(schema_data)
+
+        def download_complete():
+            f = _fetch
+            if f is not None and f.session == session:
+                _fetch = None
+                if len(failed_modules) > 0:
+                    # Without all of its modules, the schema is not compiled
+                    modules = ", ".join(failed_modules)
+                    _log.error("Device._on_connect: failed to download schemas", {"modules": modules})
+                    schema_registry.fetch_failed(f.key, ValueError("no schema for {modules}"))
+                else:
+                    _log.debug("Device._on_connect: finished downloading schemas", {"count": len(schemas), "duration": sw.elapsed().to_float()})
+                    schema_registry.add_schema(f.key, schemas, bundled_schema.transforms)
+            else:
+                _log.debug("Device._on_connect.download_complete: ignoring abandoned download")
+
+        def schema_ready(new_schema_key: ?swds.SchemaKey, error: ?Exception):
+            if _is_stale(c) or session != _session:
+                _log.debug("Device._on_connect.schema_ready: ignoring callback from earlier session")
+                return
+            if isinstance(error, swdev.SchemaFetchError):
+                _log.error("Device._on_connect: failed to download device schema", {"error": str(error)})
+                modset = {}
+                after now 1: c.restart()
+            elif error is not None:
+                _log.error("Device._on_connect: failed to build device schema", {"error": str(error)})
+                finish_connect(schema_modset)
+            else:
+                _log.debug("Device._on_connect: device schema ready", {"duration": sw.elapsed().to_float()})
+                finish_connect(schema_modset, new_schema_key)
+
+        if err is not None:
+            if state == CONNECTING:
+                _log.error("Device._on_connect: error connecting to device", {"error": str(err)})
+            else:
+                _log.debug("Device._on_connect: connection failed", {"error": str(err)})
+            modset = {}
+            schema_key = None
+            # Establish-based event subscriptions die with the main session;
+            # owners get the documented channel-trouble cue, and the maps are
+            # cleared so the reconnect's reconcile re-establishes cleanly.
+            if len(notif_estab_ids) > 0 or len(notif_estab_pending) > 0:
+                lost: set[str] = set()
+                for key in notif_estab_ids.keys():
+                    lost.add("estab:" + key)
+                for key in notif_estab_pending:
+                    lost.add("estab:" + key)
+                notif_estab_ids = {}
+                notif_estab_pending = set()
+                _notif_channel_error(lost, NotConnectedError("main session lost"))
+            _notif_ready = False
+            dev.on_disconnect(dmc.type)
+            if isinstance(err, ssh.AuthenticationError) or isinstance(err, ssh.HostKeyError) or isinstance(err, ssh.KeyExchangeError):
+                after now RETRY_AFTER_SSH_REFUSAL: _retry(c)
+            else:
+                after now 1: _retry(c)
+            return
+        else:
+            _log.info("Device._on_connect: connected to device")
+            state = CONNECTED
+            c.list_schemas(list_schemas)
+
+    def _on_notif(c, n):
+        if _is_stale(c):
+            _log.debug("Device._on_notif: ignoring callback from stale client")
+            return
+        # A yang-push push-update is a full datastore snapshot; route it to the
+        # subscription whose device-side id it carries and publish like a poll.
+        pu = yp.parse_push_update(n)
+        if pu is not None:
+            sid = pu.sub_id
+            if sid is not None and sid in yp_subid_spec:
+                spec = yp_subid_spec[sid]
+                if spec in streams and streams[spec].active:
+                    # An unparseable snapshot is an error, not an empty sample.
+                    # Periodic streams can recover on their next snapshot;
+                    # on-change streams need a new baseline. No contents is a
+                    # valid sample when the filter matched nothing.
+                    parsed: ?ygdata.Node = ygdata.Container({})
+                    if len(pu.contents) > 0:
+                        try:
+                            parsed = _parse_data_node(xml.Node("data", children=pu.contents))
+                        except Exception:
+                            parsed = None
+                    if parsed is not None:
+                        _stream_snapshot(spec, parsed)
+                    else:
+                        err = ValueError("unparseable push-update for subscription id={sid} (no usable device schema?)")
+                        if spec.period is None:
+                            _stream_failed(spec, err)
+                        else:
+                            _stream_error(spec, err)
+            return
+        # A push-change-update is an on-change yang-patch delta; apply it onto the
+        # retained selected state, seeded by the sync-on-start baseline. Rooted
+        # destinations receive complete changed instances; others receive the tree.
+        pcu = yp.parse_push_change_update(n)
+        if pcu is not None:
+            csid = pcu.sub_id
+            if csid is not None and csid in yp_subid_spec:
+                cspec = yp_subid_spec[csid]
+                if cspec in streams and streams[cspec].active:
+                    _apply_push_change(cspec, csid, pcu)
+            return
+        # Anything else on the main session is an event notification (from an
+        # establish-based event subscription).
+        _notif_deliver(n, None)
+
+    def set_dmc(new_dmc: DeviceMetaConfig):
+        old_g = dmc.to_gdata()
+        new_g = new_dmc.to_gdata()
+        if logging.DEBUG <= log_handler.get_level():
+            _log.debug("Device.set_dmc", {"dmc": dmc_for_log(dmc), "new_dmc": dmc_for_log(new_dmc)})
+        # TODO: implement Eq for adata so we can compare without going via gdata
+        if old_g == new_g:
+            _log.debug("Device.set_dmc: ignoring new device meta-config identical to current device meta-config")
+            return
+
+        con_log_level = logging.TRACE if new_dmc.debug.connection else logging.WARNING
+        _con_log_handler.set_output_level(con_log_level)
+
+        # Reconnect only when session parameters, feature-flags or telemetry change
+        ns = "http://stratoweave.org/yang/stratoweave-rfs"
+        if not (old_g.get_opt_cnt(ygdata.Id(ns, "credentials")) == new_g.get_opt_cnt(ygdata.Id(ns, "credentials"))
+                and old_g.get_opt_list(ygdata.Id(ns, "address")) == new_g.get_opt_list(ygdata.Id(ns, "address"))
+                and old_g.get_opt_cnt(ygdata.Id(ns, "mock")) == new_g.get_opt_cnt(ygdata.Id(ns, "mock"))
+                and old_g.get_opt_cnt(ygdata.Id(ns, "ssh")) == new_g.get_opt_cnt(ygdata.Id(ns, "ssh"))
+                and old_g.get_opt_cnt(ygdata.Id(ns, "feature-flags")) == new_g.get_opt_cnt(ygdata.Id(ns, "feature-flags"))
+                and old_g.get_opt_leaf(ygdata.Id(ns, "telemetry")) == new_g.get_opt_leaf(ygdata.Id(ns, "telemetry"))):
+            _log.debug("Device.set_dmc: reconnect required, reconnecting")
+            # Through close() so the dedicated notification sessions are torn
+            # down too: they hold the old endpoint/credentials (and in mock
+            # mode the old hub) and would otherwise keep delivering from the
+            # old device forever. finish_connect's reconcile reopens them
+            # against the new endpoint.
+            close(lambda: _connect(new_dmc))
+        else:
+            _log.debug("Device.set_dmc: no reconnect required, keeping client")
+        dmc = new_dmc
+
+    def _ssh_transport(new_dmc: DeviceMetaConfig) -> ?ssh.TransportConfig:
+        """Build the SSH transport config, or None if the config is unusable.
+
+        An unusable SSH config is a configuration error, not a transient
+        connection failure, so the caller stays disconnected instead of
+        retrying a connection that can never come up.
+        """
+        try:
+            return ssh_transport_config(new_dmc.ssh)
+        except ValueError as exc:
+            _log.error("Invalid SSH configuration, not connecting", {"err": exc})
+            return None
+
+    def _connect(new_dmc):
+        # Gate notification reconciliation until this connection's
+        # finish_connect has determined the dialect; a declare landing
+        # mid-handshake must not fire RPCs into a half-open session.
+        _notif_ready = False
+        use_mock_server = system_mock or new_dmc.mock.enabled or len(new_dmc.mock.module) > 0
+
+        username = new_dmc.credentials.username
+        password = new_dmc.credentials.password
+        key = _private_key(new_dmc)
+
+        if use_mock_server:
+            state = CONNECTING
+            pipes = actor_pipe_pair()
+            # The mock owns its module-facing output: it derives its module
+            # inventory from the bundled schema and serves ietf-yang-library iff
+            # the inventory implements it. The event hub is shared with any
+            # dedicated notification session opened against this mock, so an
+            # emit_event on the main mock reaches subscribers on either session.
+            caps = _mock_capabilities_from_dmc(new_dmc)
+            hub = ypevents.EventStreamHub(_con_log_handler)
+            mock_event_hub = hub
+            ms = NetconfMockServer(pipes.server, _con_log_handler, caps, bundled_schema, event_hub=hub)
+            mock_server = ms
+            _abandon_fetch()
+            client = netconf.Client(None,
+                                    "dummy-address",
+                                    0,
+                                    username,
+                                    password,
+                                    on_connect=_on_connect,
+                                    on_notif=_on_notif,
+                                    skip_host_key_check=True,
+                                    log_handler=_con_log_handler,
+                                    pipe=pipes.client)
+            return
+
+        mock_server = None
+
+        addresses = list(new_dmc.address)
+        if len(addresses) == 0:
+            _log.debug("Not enough addressess :/")
+            return
+
+        addr = addresses[0]
+        address = addr.address
+        addr_port = addr.port
+        port = addr_port if addr_port is not None else bigint(830)
+
+        if env is not None and (password is not None or key is not None):
+            transport = _ssh_transport(new_dmc)
+            if transport is None:
+                state = DISCONNECTED
+                return
+            state = CONNECTING
+            _log.debug("Setting up NETCONF client", {"address": address, "port": port, "username": username})
+            connect_cap = net.TCPConnectCap(net.TCPCap(net.NetCap(env.cap)))
+            c = netconf.Client(connect_cap, address, int(port), username, password,
+                               key=key,
+                               skip_host_key_check=True,
+                               on_connect=_on_connect,
+                               on_notif=_on_notif,
+                               log_handler=_con_log_handler,
+                               ssh_transport=transport,
+                               fixups=DORSI_FIXUPS)  # Changed for dorsi
+            _abandon_fetch()
+            client = c
+
+    def get_mock_server() -> ?NetconfMockServer:
+        return mock_server
+
+    # TODO: Close protocol
+    def close(on_close: ?action() -> None=None):
+        """Close the connection to the device
+        """
+        _log.debug("Device.close")
+        _abandon_fetch()
+        # The next connection decides the method again. Until then a stream
+        # that starts waits for it.
+        _yang_push = None
+        _notif_ready = False
+        notif_estab_ids = {}
+        notif_estab_pending = set()
+        drop_streams: list[str] = []
+        for stream in notif_5277.keys():
+            drop_streams.append(stream)
+        for stream in drop_streams:
+            _notif_5277_close(stream)
+        c = client
+        if c is not None:
+            client = None
+            state = DISCONNECTED
+            c.close()
+            _log.debug("Device closed")
+        else:
+            _log.debug("Device.close: No client, nothing to close")
+        if on_close is not None:
+            on_close()
+
+    # TODO: Restart protocol
+    def restart():
+        """Close the existing connection and reconnect to the device
+        """
+        _log.debug("Device.restart")
+        new_dmc = dmc
+        close(lambda: _connect(new_dmc))
+
+    def attach_txid(conf: ygdata.Node, new_txid) -> ygdata.Node:
+        """Attach a txid to a configuration node"""
+        if isinstance(conf, ygdata.Container):
+            return ygdata.Container(
+                children=conf.children,
+                presence=conf.presence,
+                ns=conf.ns,
+                module=conf.module,
+                txid=new_txid)
+        raise ValueError("Can only attach txid to Container")
+
+    def _config_schema() -> ?yschema.DRoot:
+        # The schema to parse configuration against: the runtime-fetched one
+        # when enabled, else the bundled config schema.
+        if dmc.feature_flags.runtime_schema_fetch:
+            return schema_registry.get_schema(schema_key)
+        return bundled_schema.src_dnode
+
+    def _parse_config(data_tag: xml.Node) -> ?ygdata.Node:
+        """Parse the <data> element of a <get-config> reply
+
+        Returns None when there is no schema yet. A configuration that does not
+        match the schema raises PermanentError: the device sends the same
+        configuration again until it changes.
+        """
+        s = _config_schema()
+        if s is not None:
+            try:
+                return yxml.from_xml(s, data_tag, loose=True)
+            except Exception as e:
+                raise PermanentError("Cannot decode the device configuration: {e}")
+        return None
+
+    def get_txid(done: action(netconf.Client, str, ?ygdata.Node, ?Exception) -> None):
+        """Get txid from device
+
+        Dispatches to device-specific txid retrieval methods.
+        Returns client, txid as string, optionally the full config if it was
+        fetched, and an error if the fetched config does not decode.
+        """
+        _log.debug("Device.get_txid: fetching txid")
+
+        if client is None:
+            _log.error("Device.get_txid: no client connection")
+            raise NotConnectedError()
+
+        if is_junos():
+            get_txid_junos(done)
+        else:
+            get_txid_generic(done)
+
+    def get_txid_junos(done: action(netconf.Client, str, ?ygdata.Node, ?Exception) -> None):
+        """Get txid for JUNOS devices - try to extract junos:commit-seconds first"""
+        _log.debug("Device.get_txid_junos: fetching minimal config for txid")
+
+        def on_junos_txid_data(c: netconf.Client, r: ?xml.Node, error: ?netconf.NetconfError):
+            """Process JUNOS config data to extract txid"""
+            if _is_stale(c, error):
+                done(c, "", None, None)
+                return
+            if error is not None:
+                _log.error("Device.get_txid_junos: error fetching config", {"error": error})
+                # Fall back to generic method on error
+                get_txid_generic(done)
+            elif r is not None:
+                # Extract current config and try to get junos:commit-seconds
+                data_tag = r.children[0] if len(r.children) > 0 else None
+                if data_tag is not None:
+                    # Try to extract JUNOS txid from attributes
+                    txid = extract_txid(data_tag)
+                    if txid is not None:
+                        _log.debug("Device.get_txid_junos: extracted JUNOS txid", {"txid": txid})
+                        # Return client and txid string, no config since we only have a subtree
+                        done(c, txid, None, None)
+                    else:
+                        _log.warning("Device.get_txid_junos: no junos:commit-seconds found, falling back to generic")
+                        # Fallback to generic method - fetch full config and hash
+                        get_txid_generic(done)
+                else:
+                    _log.error("Device.get_txid_junos: no data in response")
+                    get_txid_generic(done)
+            else:
+                _log.error("Device.get_txid_junos: no response")
+                get_txid_generic(done)
+
+        # Fetch minimal config with JUNOS filter to get txid
+        # We need to fetch a valid configuration node that actually exists.
+        # Since we are communicating over NETCONF/SSH, we can safely fetch
+        # the netconf ssh node, knowing that it should always exist
+        filter = xml.Node("filter", children=[
+            xml.Node("configuration", children=[
+                xml.Node("system", children=[
+                    xml.Node("services", children=[
+                        xml.Node("netconf", children=[
+                            xml.Node("ssh")
+                            ])
+                        ])
+                    ])
+                ])
+            ])
+        if client is not None:
+            client.get_config(on_junos_txid_data, "running", filter)
+        else:
+            raise NotConnectedError()
+
+    def get_txid_generic(done: action(netconf.Client, str, ?ygdata.Node, ?Exception) -> None):
+        """Get txid for generic devices - fetch full config and hash it"""
+        _log.debug("Device.get_txid_generic: fetching full config for hash")
+
+        def on_generic_txid_data(c: netconf.Client, r: ?xml.Node, error: ?netconf.NetconfError):
+            if _is_stale(c, error):
+                done(c, "", None, None)
+                return
+            if error is not None:
+                _log.error("Device.get_txid_generic: error fetching config", {"error": error})
+                # Can't recover from this, return empty txid
+                done(c, "", None, None)
+            elif r is not None:
+                _log.debug("Device.get_txid_generic: got full config")
+                # Extract current config and compute hash
+                data_tag = r.children[0] if len(r.children) > 0 else None
+                if data_tag is not None:
+                    current = None
+                    try:
+                        current = _parse_config(data_tag)
+                    except PermanentError as e:
+                        _log.error("Device.get_txid_generic: cannot decode config", {"error": str(e)})
+                        done(c, "", None, e)
+                        return
+                    if current is not None:
+                        # Compute hash of the entire config as txid
+                        current_xml_bytes = current.to_xmlstr().encode()
+                        conf_hash = str(wyhash.hash(0, current_xml_bytes))
+                        _log.debug("Device.get_txid_generic: computed config hash", {"hash": conf_hash})
+
+                        # Attach txid to config
+                        current_with_txid = attach_txid(current, conf_hash)
+
+                        # Update running_conf since we have the full config
+                        running_conf = current_with_txid
+                        _log.debug("Device.get_txid_generic: updated running_conf")
+
+                        # Return client, txid and full config
+                        done(c, conf_hash, current_with_txid, None)
+                    else:
+                        _log.error("Device.get_txid_generic: no schemas compiled")
+                        done(c, "", None, None)
+                else:
+                    _log.error("Device.get_txid_generic: no data in response")
+                    done(c, "", None, None)
+            else:
+                _log.error("Device.get_txid_generic: no response")
+                done(c, "", None, None)
+
+        # Fetch full config for hashing
+        if client is not None:
+            client.get_config(on_generic_txid_data, "running")
+        else:
+            raise NotConnectedError()
+
+    def configure(done, new_diff, new_conf, old_conf):
+        """Configure the device with a new configuration
+
+        This starts a multi-step transaction process:
+        1. Lock the datastore
+        2. Fetch current config from device (when sync-check is enabled)
+        3. Compute diff between current and target (already done by DeviceMgr)
+        4. Send diff via edit-config
+        5. Commit (if using candidate datastore)
+        6. Unlock datastore
+
+        With sync-check disabled, skip step 2 and the final txid refresh, trust
+        the cached running view, and advance it after the transaction succeeds.
+
+        Datastore selection is independent: both modes use edit-config against
+        the selected target and commit when that target is candidate.
+        """
+        _log.debug("Device.configure: received new configuration")
+
+        # Check state
+        if state != CONNECTED:
+            if state == DISCONNECTED:
+                _log.debug("Device.configure: device not connected, cannot send configuration")
+                done(NotConnectedError(), None)
+            else:
+                _log.debug("Device.configure: Already in transaction, cannot send configuration")
+                done(BusyError(), None)
+            return
+
+        # Switching sync checks back on after unchecked writes requires a fresh
+        # DeviceMgr baseline. Report the same transient condition as detected
+        # drift so DeviceMgr resyncs and retries through its normal path.
+        sync_check = dmc.sync_check
+        if sync_check and unchecked_since_sync:
+            done(TxidMismatchError("Device configuration must be resynchronized before applying a checked edit"), None)
+            return
+
+        # Set transaction state
+        state = TRANSACTION
+
+        # Track the NETCONF Client actor used to start the transaction so that
+        # we may detect stale / closed client.
+        tx_client = client
+
+        def _abort_stale_tx():
+            _log.debug("Device.configure: client replaced or closed mid-transaction, aborting")
+            done(NotConnectedError(), None)
+
+        def on_locked_running(c: netconf.Client, error: ?netconf.NetconfError):
+            """Callback after locking running datastore"""
+            if _is_stale(c, error):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure.on_locked_running", {"error": error})
+            if error is not None:
+                abort(error)
+            else:
+                if target_datastore() == "candidate":
+                    # Now lock candidate as well
+                    _log.debug("Device.configure: locking candidate datastore")
+                    c.lock(on_locked_candidate, "candidate")
+                else:
+                    # Just running is enough; begin the configured sync policy.
+                    start_config(c)
+
+        def on_locked_candidate(c: netconf.Client, error: ?netconf.NetconfError):
+            """Callback after locking candidate datastore"""
+            if _is_stale(c, error):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure.on_locked_candidate", {"error": error})
+            if error is not None:
+                # If we had locked running first, unlock it
+                if has_writable_running():
+                    c.unlock(lambda c, e: abort(error), "running")
+                else:
+                    abort(error)
+            else:
+                start_config(c)
+
+        def send_edit(c: netconf.Client):
+            """Apply the DeviceMgr-computed diff using the selected datastore."""
+            if _is_stale(c):
+                _abort_stale_tx()
+                return
+            xml_diff = new_diff.to_xml()
+            if len(xml_diff) > 0:
+                _log.debug("Device.configure: sending diff", {"diff": xml.encode_nodes(xml_diff)})
+                c.edit_config(xml_diff, on_edited, target_datastore())
+            else:
+                _log.debug("Device.configure: no changes needed")
+                complete(c)
+
+        def start_config(c: netconf.Client):
+            if sync_check:
+                _log.debug("Device.configure: checking device configuration before edit")
+                get_txid(on_txid_received)
+            else:
+                _log.debug("Device.configure: sync check disabled, applying edit without checking device configuration")
+                send_edit(c)
+
+        def on_txid_received(c: netconf.Client, current_txid: str, current_conf: ?ygdata.Node, error: ?Exception):
+            """Called after txid has been retrieved from device"""
+            if _is_stale(c):
+                _abort_stale_tx()
+                return
+            if error is not None:
+                # Without the device configuration there is nothing to check
+                # the edit against.
+                abort(error)
+                return
+            # Check if txid matches our expected
+            expected_txid = old_conf.txid if old_conf is not None else None
+
+            _log.debug("Device.configure: validating txid", {"expected": expected_txid, "current": current_txid})
+
+            if expected_txid is not None and current_txid != expected_txid:
+                _log.error("Device.configure: txid mismatch - configuration drift detected",
+                          {"expected": expected_txid, "current": current_txid})
+                abort(TxidMismatchError(f"Configuration drift detected: expected txid {expected_txid}, got {current_txid}"))
+            else:
+                # txid matches or no expected txid, proceed with configuration
+                # If we got a full config from get_txid_generic, update our running_conf
+                if current_conf is not None:
+                    _log.debug("Device.configure: using updated running_conf from get_txid_generic")
+                    running_conf = current_conf
+
+                send_edit(c)
+
+        def on_edited(c: netconf.Client, error: ?netconf.NetconfError):
+            if _is_stale(c, error):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure.on_edited", {"error": error})
+            if error is not None:
+                _log.error("Device.configure: edit-config error", {"error": error})
+                abort(ConfigError("Failed to edit config: " + str(error.error_message), conf=new_conf, target_conf=new_conf))
+            else:
+                if target_datastore() == "candidate":
+                    _log.debug("Device.configure: committing to candidate")
+                    c.commit(on_committed)
+                else:
+                    _log.debug("Device.configure: edit-config complete (writable-running)")
+                    complete(c)
+
+        def on_committed(c: netconf.Client, error: ?netconf.NetconfError):
+            if _is_stale(c, error):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure.on_committed", {"error": error})
+            if error is not None:
+                _log.error("Device.configure: commit error", {"error": error})
+                # Check error tag to determine type
+                error_tag = None
+                rpc_error = error.rpc_error
+                if rpc_error is not None and len(rpc_error) > 0:
+                    error_tag = rpc_error[0].error_tag
+
+                _log.debug("Device.configure: discarding changes after failed commit")
+                # Check if the error is due to locked datastore
+                if error_tag == "in-use":
+                    c.discard_changes(lambda c, e: abort(LockedError("Datastore is locked")))
+                else:
+                    c.discard_changes(lambda c, e: abort(ConfigError("Commit failed: " + str(error.error_message), conf=new_conf, target_conf=new_conf)))
+            else:
+                _log.debug("Device.configure: commit successful")
+                complete(c)
+
+        def finish_with_config(c: netconf.Client, conf: ygdata.Node):
+            """Unlock any transaction datastores and finish with conf."""
+            def on_candidate_unlocked(c2: netconf.Client, e: ?netconf.NetconfError):
+                if _is_stale(c2, e):
+                    _abort_stale_tx()
+                    return
+                # If we locked running, unlock it after candidate (reverse order of locking)
+                if has_writable_running():
+                    c2.unlock(lambda c3, e2: finish(e if e is not None else e2, conf), "running")
+                else:
+                    finish(e, conf)
+
+            if use_locks():
+                if target_datastore() == "candidate":
+                    # Unlock candidate first
+                    c.unlock(on_candidate_unlocked, "candidate")
+                elif has_writable_running():
+                    # Just unlock running (we were using writable-running)
+                    c.unlock(lambda c3, e: finish(e, conf), "running")
+                else:
+                    # Shouldn't happen, but handle gracefully
+                    finish(None, conf)
+            else:
+                finish(None, conf)
+
+        def complete(c: netconf.Client):
+            """Successfully complete the selected transaction process."""
+            if not sync_check:
+                _log.debug("Device.configure: transaction complete without sync check")
+                running_conf = new_conf
+                unchecked_since_sync = True
+                finish_with_config(c, new_conf)
+                return
+
+            _log.debug("Device.configure: transaction complete, fetching new txid")
+
+            def on_resulting_txid(c: netconf.Client, txid: str, final_conf: ?ygdata.Node, error: ?Exception):
+                """Called with the new txid after configuration is complete"""
+                if _is_stale(c):
+                    _abort_stale_tx()
+                    return
+                if error is not None:
+                    # The device committed the edit, but its configuration
+                    # does not decode. Continue as after an unchecked edit:
+                    # the next checked edit first fetches the configuration.
+                    _log.error("Device.configure: committed, but cannot read the resulting configuration", {"error": str(error)})
+                    running_conf = new_conf
+                    unchecked_since_sync = True
+                    finish_with_config(c, new_conf)
+                    return
+                _log.debug("Device.configure: got new txid", {"txid": txid})
+                # If we got a full config, update our running_conf
+                if final_conf is not None:
+                    running_conf = final_conf
+                    finish_with_config(c, final_conf)
+                else:
+                    # For JUNOS, we only got the txid, so create a config with
+                    # the new txid based on the target config we just applied.
+                    # Note how we take an optimistic view here and assume that
+                    # the device operatores correctly, i.e. that applying the
+                    # diff we sent to it will result in its running
+                    # configuration being exactly like our target configuration.
+                    # There are many situations in real life that voids this,
+                    # e.g. platform-specific config mutations.
+                    new_conf_with_txid = attach_txid(new_conf, txid)
+                    running_conf = new_conf_with_txid
+                    finish_with_config(c, new_conf_with_txid)
+
+            # Get the new txid after configuration
+            get_txid(on_resulting_txid)
+
+        def abort(err: Exception):
+            """Abort and cleanup the transaction"""
+            if _is_stale(tx_client, err):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure: aborting transaction", {"error": err})
+
+            def on_abort_candidate_unlocked(c: netconf.Client, e: ?netconf.NetconfError):
+                if _is_stale(c, e):
+                    _abort_stale_tx()
+                    return
+                # If we locked running, unlock it after candidate (reverse order)
+                if has_writable_running():
+                    c.unlock(lambda c2, e2: finish(err), "running")
+                else:
+                    finish(err)
+
+            if client is not None:
+                if target_datastore() == "candidate":
+                    # Unlock candidate first
+                    client.unlock(on_abort_candidate_unlocked, "candidate")
+                elif has_writable_running():
+                    # Just unlock running (we were using writable-running)
+                    client.unlock(lambda c, e: finish(err), "running")
+                else:
+                    # No locks to release
+                    finish(err)
+            else:
+                finish(err)
+
+        def finish(error: ?Exception=None, final_conf: ?ygdata.Node=None):
+            """Final cleanup and state reset"""
+            if _is_stale(tx_client, error):
+                _abort_stale_tx()
+                return
+            _log.debug("Device.configure: finishing transaction", {"error": error})
+            # Reset state to CONNECTED
+            state = CONNECTED
+            # Call the done callback
+            if error is not None:
+                done(error, None)
+            else:
+                # Return the final config with its new txid
+                result_conf = final_conf if final_conf is not None else new_conf
+                done(None, result_conf)
+
+        # Start the transaction by locking the datastore(s)
+        # Lock running if it's writable (to prevent others from directly editing it)
+        # Otherwise, just lock the target datastore
+        if client is not None:
+            if use_locks():
+                if has_writable_running():
+                    _log.debug("Device.configure: starting transaction, locking running datastore")
+                    client.lock(on_locked_running, "running")
+                elif target_datastore() == "candidate":
+                    _log.debug("Device.configure: starting transaction, locking candidate datastore only")
+                    client.lock(on_locked_candidate, "candidate")
+                else:
+                    # This shouldn't happen - we should have either writable-running or candidate
+                    _log.error("Device.configure: No lockable datastore available")
+                    abort(ValueError("No lockable datastore available"))
+            else:
+                _log.debug("Device.configure: not using locks")
+                start_config(client)
+
+
+    def get_capabilities():
+        if client is not None:
+            return client.get_capabilities()
+        return []
+
+    def subscription_status() -> SubscriptionStatus:
+        # How subscriptions are realized against this device, decided from its
+        # advertised modules at connect ("connecting" until then). yang-push is a
+        # native push (periodic, or on-change when any active sub asked for it);
+        # poll emulates periodic with client-side <get>.
+        m = _yang_push
+        if m is None:
+            return SubscriptionStatus(SUBSCRIPTION_CONNECTING)
+        periodic = True
+        for spec, _st in streams.items():
+            if spec.period is None:
+                periodic = False
+        if m:
+            return SubscriptionStatus(SUBSCRIPTION_YANG_PUSH, periodic=periodic, emulated=False)
+        return SubscriptionStatus(SUBSCRIPTION_POLL, periodic=periodic, emulated=True)
+
+    def subscription_method() -> str:
+        return subscription_status().method
+
+    def get_modules():
+        return modset
+
+    def use_locks():
+        # TODO: enable locks per default? or config option?
+        # Locking is disabled per default.
+        return False
+        # Nokia SR Linux seems to be broken. The first commit dance in a NETCONF
+        # session always seem to work, but if we have first acquired the lock on
+        # candidate (Nokia SRL has candidate, not writable-running), the second
+        # commit fails with a cryptic error message:
+        # <rpc-error>
+        #     <error-type>application</error-type>
+        #     <error-tag>operation-failed</error-tag>
+        #     <error-severity>error</error-severity>
+        #     <error-message>
+        #     Error [InvalidArgument]: Cannot discard candidate without starting a configuration session (request session id 17)
+        #     </error-message>
+        # </rpc-error>
+        if is_nokia_srl():
+            return False
+        return True
+
+    def target_datastore():
+        # In order of preference, we have these alternative commit procedures:
+        # - write to candidate + confirmed-commit, if confirmed-commit is supported
+        # - write directly to running, if writable-running is supported
+        # - write to candidate + commit
+        if has_confirmed_commit() and has_candidate():
+            return "candidate"
+        elif has_writable_running():
+            return "running"
+        elif has_candidate():
+            return "candidate"
+
+        raise ValueError("No writable datastore available")
+
+    def has_candidate():
+        return _has_capability("urn:ietf:params:netconf:capability:candidate:1.0")
+
+    def has_confirmed_commit():
+        return _has_capability("urn:ietf:params:netconf:capability:confirmed-commit:1.0")
+
+    def has_writable_running():
+        return _has_capability("urn:ietf:params:netconf:capability:writable-running:1.0")
+
+    def is_junos():
+        for m in modset.values():
+            if "junos" in m.name:
+                return True
+        return False
+
+    def is_nokia_srl():
+        return "srl_nokia-aaa" in modset
+
+    def fetch_config(done: action(?ygdata.Node, ?Exception) -> None) -> None:
+        def on_get_config(c, r, error):
+            if _is_stale(c, error):
+                done(None, NotConnectedError())
+                return
+            if error is not None:
+                _log.error("Device._on_get_config: error", {"error": error.error_message})
+                # TODO: refine this error handling, at least down to transient vs permanent
+                done(None, ValueError("Failed to get config: " + str(error.error_message)))
+            elif r is not None:
+                if r.tag == "rpc-reply" and len(r.children) == 1 and r.children[0].tag == "data":
+                    _log.debug("Device.on_get_config", {"r": r.encode()})
+                    data_tag = r.children[0]
+                    txid = None
+                    # JUNOS response looks like this
+                    # <data>\n<configuration xmlns="http://xml.juniper.net/xnm/1.1/xnm" junos:commit-seconds="1756279893" junos:commit-localtime="2025-08-27 07:31:33 UTC" junos:commit-user="root">
+                    # We want to extract the junos:commit-seconds and attach as txid on the root node in running_conf
+                    new_conf = None
+                    try:
+                        new_conf = _parse_config(data_tag)
+                    except PermanentError as e:
+                        running_conf = None
+                        done(None, e)
+                        return
+                    if new_conf is not None:
+                        if new_conf.txid is None:
+                            txid = extract_txid(data_tag)
+                            if txid is not None:
+                                # attach new txid by constructing new root Node since gdata.Node is immutable
+                                _log.debug("Device.on_get_config: attaching extracted txid to new_conf", {"txid": txid})
+                                new_conf = attach_txid(new_conf, txid)
+                            else:
+                                # No txid in response, fallback to hashing the XML
+                                new_conf_xml_bytes = new_conf.to_xmlstr().encode()
+                                conf_hash = str(wyhash.hash(0, new_conf_xml_bytes))
+                                _log.debug("Device.on_get_config: computed txid hash from config", {"txid": conf_hash})
+                                new_conf = attach_txid(new_conf, conf_hash)
+                        else:
+                            _log.debug("Device.on_get_config: parsed config already has txid", {"txid": new_conf.txid})
+
+                        # Save our own (in Adapter) view of the device's running configuration
+                        running_conf = new_conf
+                        unchecked_since_sync = False
+                        done(running_conf, None)
+                    else:
+                        _log.error("Device.on_get_config: no schemas compiled")
+                        running_conf = None
+                        done(None, Exception("Failed to parse configuration from device"))
+                else:
+                    _log.error("Device.on_get_config", {"r": r.encode()})
+                    done(None, ValueError("Unexpected response to <get-config>"))
+
+        _log.debug("Device._fetch_config")
+        if client is not None:
+            client.get_config(on_get_config)
+        else:
+            done(None, NotConnectedError())
+
+    def get_config():
+        return running_conf
+
+    def _build_subtree_filter(filt: ygdata.FNode) -> xml.Node:
+        return xml.Node("filter", attributes=[("type", "subtree")], children=filt.to_filter_xml(deterministic=True))
+
+    def _oper_schema() -> ?yschema.DRoot:
+        # The schema to parse/patch operational data against: the runtime-fetched one
+        # when enabled, else the bundled oper schema.
+        if dmc.feature_flags.runtime_schema_fetch:
+            return schema_registry.get_schema(schema_key)
+        return bundled_schema.oper_src_dnode
+
+    def _parse_data_node(data_tag: xml.Node) -> ?ygdata.Node:
+        # Parse a <data> element (from a <get> reply or a push-update's
+        # datastore-contents) against the device's schema.
+        s = _oper_schema()
+        if s is not None:
+            return yxml.from_xml(s, data_tag, loose=True)
+        return None
+
+    def _parse_get_reply(r: ?xml.Node) -> ?ygdata.Node:
+        if r is not None:
+            if r.tag != "rpc-reply" or len(r.children) != 1 or r.children[0].tag != "data":
+                return None
+            return _parse_data_node(r.children[0])
+        return None
+
+    def get(cb: action(?ygdata.Node, ?Exception) -> None, filt: ?ygdata.FNode=None) -> None:
+        def on_get(c: netconf.Client, r: ?xml.Node, error: ?netconf.NetconfError):
+            if _is_stale(c, error):
+                cb(None, NotConnectedError())
+                return
+            if error is not None:
+                cb(None, error)
+                return
+            try:
+                parsed = _parse_get_reply(r)
+                if parsed is not None:
+                    cb(parsed, None)
+                else:
+                    cb(None, ValueError("Unexpected rpc-reply for get"))
+            except Exception as e:
+                cb(None, e)
+
+        schema = _oper_schema()
+        if schema is None:
+            # Before the first connect there is no schema yet.
+            cb(None, NotConnectedError() if client is None
+               else ValueError("Schema for operational data not found"))
+            return
+        filt_xml: ?xml.Node = None
+        if filt is not None:
+            missing = filter_missing_node(schema!, filt)
+            if missing is not None:
+                cb(None, ValueError("Filter node {missing} not found in device schema"))
+                return
+            filt_xml = _build_subtree_filter(filt)
+        if client is not None:
+            client.get(on_get, filt_xml)
+        else:
+            cb(None, NotConnectedError())
+
+    def rpc_xml(cb: action(?xml.Node, ?Exception) -> None, xml_rpc: xml.Node) -> None:
+        def rpc_reply(c, r: ?xml.Node, error: ?netconf.NetconfError):
+            if _is_stale(c, error):
+                cb(None, NotConnectedError())
+                return
+            _log.debug("Device.rpc_xml.rpc_reply", {"r": r, "error": error})
+            cb(r, error)
+
+        _log.debug("Device.rpc_xml", {"xml_rpc": xml_rpc})
+        if client is not None:
+            client.rpc(xml_rpc, rpc_reply)
+        else:
+            cb(None, NotConnectedError())
+
+    def rpc(cb: action(?ygdata.Node, ?Exception) -> None, gdata_rpc: ygdata.Node) -> None:
+        nxt = next(gdata_rpc.children.keys())
+        if isinstance(nxt, just):
+            if len(gdata_rpc.children) == 1:
+                rpc_id = nxt.val
+            else:
+                cb(None, ValueError("gdata_rpc container must have exactly one child"))
+                return
+        else:
+            cb(None, ValueError("gdata_rpc container must have exactly one child"))
+            return
+        schema = _oper_schema()
+        if schema is None:
+            # Before the first connect there is no schema yet.
+            cb(None, NotConnectedError() if client is None
+               else ValueError("Schema for rpc {rpc_id} not found"))
+            return
+        rpc_def = None
+        for r in schema!.rpcs:
+            if r.namespace == rpc_id.q and r.name == rpc_id.name:
+                rpc_def = r
+                break
+        if rpc_def is None:
+            cb(None, ValueError("RPC {rpc_id} not found in device schema"))
+            return
+
+        out_path = None
+        if rpc_def!.output is not None:
+            out_path = ["{rpc_def!.module}:{rpc_def!.name}", "output"]
+
+        def on_reply(r: ?xml.Node, error: ?Exception):
+            if r is not None and error is None:
+                if netconf.is_ok_reply(r):
+                    cb(ygdata.Container({}), None)
+                elif out_path is not None:
+                    try:
+                        gd = yxml.from_xml(schema!, r, loose=True, root_path=out_path)
+                        cb(gd, None)
+                    except Exception as e:
+                        cb(None, e)
+                else:
+                    cb(None, ValueError("Unexpected rpc-reply for {rpc_id}"))
+                return
+            cb(None, error)
+
+        # TODO: acton-yang doesn't have a RPC-aware XML serializer, only a
+        # generic one, and it is a slight mismatch for the RPC semantics we
+        # need. Generic gdata serialization omits empty non-presence
+        # containers, but the RPC operation element must always be present.
+        # So fix by moving this to an RPC-aware XML serializer.
+        rpc_input = gdata_rpc.children[rpc_id]
+        rpc_xml(on_reply, xml.Node(
+            rpc_id.name,
+            nsdefs=[(None, rpc_id.q)],
+            children=rpc_input.to_xml(),
+        ))
+
+    def _owner_synced(owner_id: str):
+        owner = subscribers.get(owner_id)
+        if owner is not None and owner.owed and len(owner.pending) == 0:
+            owner.owed = False
+            s = owner.synced
+            if s is not None:
+                s(owner_id)
+
+    def _owner_publish(owner_id: str, err: ?Exception=None):
+        owner = subscribers.get(owner_id)
+        if owner is not None:
+            owner.cb(merge_subscription_tree(owner.want, streams), err)
+
+    def _stream_error(spec: ygdata.SubscriptionSpec, err: Exception):
+        st = streams.get(spec)
+        if st is not None:
+            st.done = True
+            st.error = err
+            for owner_id in list(st.owners):
+                owner = subscribers.get(owner_id)
+                if owner is not None:
+                    if st.instances is not None:
+                        owner.cb(None, err)
+                    else:
+                        _owner_publish(owner_id, err)
+                    owner.pending.discard(spec)
+                    _owner_synced(owner_id)
+
+    def _stream_failed(spec: ygdata.SubscriptionSpec, err: Exception):
+        """Report a terminal failure and require a new stream and baseline.
+
+        Periodic read errors use _stream_error alone: the next snapshot can
+        recover. An on-change stream cannot recover from a missed update."""
+        _stream_error(spec, err)
+        _stream_cancel(spec)
+
+    def _rooted_publish(owner: Subscription, st: DeviceStream, trees: list[ygdata.Node]):
+        for tree in trees:
+            owner.cb(tree, None)
+        # A direct redeclaration may narrow the selection on the same owner.
+        # Its next baseline also reports instances no longer selected.
+        if len(owner.previous) > 0:
+            point = ygdata.root_names(st.spec.root)
+            present = {i.0 for tree in trees for i in ygdata.instances(tree, point)}
+            for tree in owner.previous:
+                for i in ygdata.instances(tree, point):
+                    if i.0 not in present:
+                        owner.cb(ygdata.gone(i.1, point), None)
+            owner.previous = []
+
+    def _stream_snapshot(spec: ygdata.SubscriptionSpec, tree: ?ygdata.Node):
+        try:
+            st = streams[spec]
+            first = not st.done or st.error is not None
+            rooted = st.instances
+            deliveries: list[ygdata.Node] = []
+            changed = first or st.latest != tree
+            if rooted is not None:
+                before = rooted.spines()
+                rooted.replace(tree)
+                now = rooted.spines()
+                # A snapshot refreshes every instance for periodic reads. For an
+                # on-change baseline/resync, compare the complete selected states.
+                point = rooted.point
+                was = {i.0: i.1 for n in before for i in ygdata.instances(n, point)}
+                present = {i.0: i.1 for n in now for i in ygdata.instances(n, point)}
+                for key, n in present.items():
+                    if spec.period is not None or first or was.get(key) != n:
+                        deliveries.append(n)
+                for key, n in was.items():
+                    if key not in present:
+                        gone = ygdata.gone(n, point)
+                        if gone is not None:
+                            deliveries.append(gone)
+            else:
+                st.latest = tree
+            st.done = True
+            st.error = None
+            for owner_id in list(st.owners):
+                owner = subscribers.get(owner_id)
+                if owner is not None:
+                    if rooted is not None:
+                        _rooted_publish(owner, st, deliveries)
+                    elif spec.period is not None or changed:
+                        _owner_publish(owner_id)
+                    owner.pending.discard(spec)
+                    _owner_synced(owner_id)
+        except Exception as err:
+            _stream_failed(spec, err)
+
+    def _apply_push_change(spec: ygdata.SubscriptionSpec, sid: int, pcu: yp.PushChangeUpdate):
+        st = streams[spec]
+        yp_xml = pcu.yang_patch
+        root = _oper_schema()
+        if yp_xml is None or root is None:
+            _stream_failed(spec, ValueError("push-change-update id={sid} with no yang-patch or no device schema"))
+            return
+        try:
+            patch = ypatch.Patch.from_xml(yp_xml!)
+            edits = [ypatch.edit_to_gdata(root!, e) for e in patch.edits]
+            rooted = st.instances
+            if rooted is not None:
+                changes: list[(?ygdata.Node, ?ygdata.Node)] = []
+                for edit in edits:
+                    changes.extend(rooted.patch(edit))
+                deliveries = subscriptions.changed_instances(changes, rooted.point)
+                for owner_id in list(st.owners):
+                    owner = subscribers.get(owner_id)
+                    if owner is not None:
+                        _rooted_publish(owner, st, deliveries)
+            else:
+                cur = st.latest
+                for edit in edits:
+                    cur = ygdata.patch(cur, edit)
+                if cur != st.latest:
+                    st.latest = cur
+                    for owner_id in list(st.owners):
+                        _owner_publish(owner_id)
+        except Exception as ex:
+            _stream_failed(spec, ValueError("unapplicable push-change-update id={sid}: {ex}"))
+
+    def _stream_cancel(spec: ygdata.SubscriptionSpec):
+        if spec in streams:
+            streams[spec].active = False
+            del streams[spec]
+        # If this spec was served by a device-side yang-push subscription, tear it
+        # down on the device too.
+        if spec in yp_spec_subid:
+            sid = yp_spec_subid[spec]
+            del yp_spec_subid[spec]
+            if sid in yp_subid_spec:
+                del yp_subid_spec[sid]
+            c = client
+            if c is not None:
+                c.delete_subscription((lambda cc, err: None), sid, event_notifs=_yp_event_notifs)
+        yp_pending.discard(spec)
+
+    def _period_centiseconds(period_ns) -> ?int:
+        # SubscriptionSpec.period is normalized nanoseconds; establish-subscription
+        # takes centiseconds.
+        if period_ns is not None:
+            cs = int(period_ns) // 10000000
+            if cs < 1:
+                cs = 1
+            return cs
+        return None
+
+    def _stream_start(st: DeviceStream):
+        # Start a shared subscription using whichever method the device supports.
+        # Until the device is connected and the method is known, retry on the
+        # spec's period (finish_connect also (re-)establishes yang-push streams).
+        if not st.active:
+            return
+        spec = st.spec
+        method = _yang_push
+        if client is None or method is None:
+            after now subscription_delay(st.spec): _stream_start(st)
+            return
+        if method:
+            _yp_ensure(spec)
+        elif st.spec.period is None:
+            # on-change can only be realized by a device that pushes natively; there
+            # is no poll emulation for it, so fail rather than silently degrade.
+            err = ValueError("on-change subscription requires device yang-push support")
+            _stream_failed(spec, err)
+        elif not st.polling:
+            # One poll loop per stream. A loop that runs keeps running over a
+            # reconnect.
+            st.polling = True
+            _stream_tick(st)
+
+    def _yp_ensure(spec: ygdata.SubscriptionSpec):
+        # Establish a device-side yang-push subscription for spec, unless one is
+        # already established or in flight on the current connection.
+        if spec in yp_spec_subid or spec in yp_pending:
+            return
+        if spec not in streams:
+            return
+        st = streams[spec]
+        if not st.active:
+            return
+        c = client
+        if c is not None:
+            filt_xml: ?list[xml.Node] = None
+            xpath_filter: ?str = None
+            xpath_nsdefs: list[(?str, str)] = []
+            sf = st.spec.filt
+            if sf is not None:
+                filt = sf!
+                if _yp_event_notifs:
+                    schema = _oper_schema()
+                    if schema is not None:
+                        try:
+                            xf = _event_notifs_xpath_filter(schema, filt)
+                            xpath_filter = xf.xpath
+                            xpath_nsdefs = xf.nsdefs
+                        except ValueError as err:
+                            _stream_failed(spec, err)
+                            return
+                    else:
+                        _stream_failed(spec, ValueError("event-notifications yang-push requires a device schema to render the XPath filter"))
+                        return
+                else:
+                    # Carry the whole filter, including multi-root filters; dropping
+                    # it would subscribe to the entire datastore and leak far more
+                    # operational data than the subscriber asked for.
+                    filt_xml = filt.to_filter_xml(deterministic=True)
+
+            def on_est(cc: netconf.Client, sid: ?int, err: ?netconf.NetconfError):
+                if _is_stale(cc, err):
+                    return
+                if not st.active:
+                    if sid is not None:
+                        cc.delete_subscription((lambda c, e: None), sid, event_notifs=_yp_event_notifs)
+                    return
+                yp_pending.discard(spec)
+                if err is not None:
+                    _log.error("Device: establish-subscription failed", {"error": str(err)})
+                    _stream_failed(spec, err)
+                elif sid is not None and spec in streams:
+                    yp_subid_spec[sid] = spec
+                    yp_spec_subid[spec] = sid
+
+            if st.spec.period is None:
+                # sync-on-start makes the device send a full push-update baseline
+                # first, seeding retained state; later push-change-updates apply as deltas.
+                yp_pending.add(spec)
+                c.establish_subscription(on_est, on_change=True, sync_on_start=True,
+                    subtree_filter=filt_xml, xpath_filter=xpath_filter,
+                    event_notifs=_yp_event_notifs, xpath_nsdefs=xpath_nsdefs)
+            else:
+                period_cs = _period_centiseconds(st.spec.period)
+                if period_cs is not None:
+                    yp_pending.add(spec)
+                    c.establish_subscription(on_est, period=period_cs, subtree_filter=filt_xml,
+                        xpath_filter=xpath_filter, event_notifs=_yp_event_notifs,
+                        xpath_nsdefs=xpath_nsdefs)
+                else:
+                    err = ValueError("yang-push requires a periodic subscription")
+                    _stream_failed(spec, err)
+
+    def _stream_schedule_next(st: DeviceStream):
+        if not st.active:
+            return
+        delay = subscription_delay(st.spec)
+        after delay: _stream_tick(st)
+
+    def _stream_tick(st: DeviceStream):
+        # The loop stops with the stream, or when the device pushes instead.
+        pushed = _yang_push
+        if not st.active or (pushed is not None and pushed):
+            st.polling = False
+            return
+        spec = st.spec
+        if st.spec.period is None:
+            err = ValueError("NetconfDriver only supports periodic subscriptions")
+            _stream_failed(spec, err)
+            return
+
+        def on_get(c: netconf.Client, r: ?xml.Node, error: ?netconf.NetconfError):
+            if not st.active:
+                return
+            if _is_stale(c, error):
+                _stream_schedule_next(st)
+                return
+            if error is not None:
+                _stream_error(spec, error)
+            else:
+                try:
+                    parsed = _parse_get_reply(r)
+                    if parsed is None:
+                        raise ValueError("Unexpected rpc-reply for periodic get")
+                    _stream_snapshot(spec, parsed)
+                except Exception as err:
+                    _stream_error(spec, err)
+            _stream_schedule_next(st)
+
+        filt_xml = None
+        filt = st.spec.filt
+        if filt is not None:
+            filt_xml = _build_subtree_filter(filt)
+        if client is not None:
+            client.get(on_get, filt_xml)
+        else:
+            _stream_schedule_next(st)
+
+    def _add_owner_spec(owner_id: str, spec: ygdata.SubscriptionSpec):
+        fresh = spec not in streams
+        if fresh:
+            streams[spec] = DeviceStream(spec)
+        st = streams[spec]
+        st.owners.add(owner_id)
+        if fresh:
+            _stream_start(st)
+        elif st.done:
+            owner = subscribers[owner_id]
+            if st.error is not None:
+                if st.instances is not None:
+                    owner.cb(None, st.error)
+                else:
+                    _owner_publish(owner_id, st.error)
+            elif st.instances is not None:
+                _rooted_publish(owner, st, st.instances!.spines())
+            else:
+                _owner_publish(owner_id)
+            owner.pending.discard(spec)
+            _owner_synced(owner_id)
+
+    def _remove_owner_spec(owner_id: str, spec: ygdata.SubscriptionSpec):
+        if spec not in streams:
+            return
+        st = streams[spec]
+        st.owners.discard(owner_id)
+        if len(st.owners) == 0:
+            _stream_cancel(spec)
+        else:
+            streams[spec] = st
+
+    # ------------------------------------------------------------------
+    # Event notification subscriptions
+    # ------------------------------------------------------------------
+
+    def _is_xe_native_event(name: ygdata.Id) -> bool:
+        for m in modset.values():
+            if m.namespace == name.q:
+                return _xe_native_event_module(m.name)
+        return False
+
+    def _notif_collapse() -> (wildcard: bool, netconf_tap: bool):
+        # Overlapping routes would deliver one event once per wire
+        # subscription, because demux is by name. A wildcard spec on a
+        # standard-8639 device makes one unfiltered establish carry every
+        # name, and a spec pinned to the NETCONF stream makes its unfiltered
+        # 5277 session carry them instead.
+        standard_8639 = _yang_push is not None and _yang_push == True and not _yp_event_notifs
+        wildcard = False
+        netconf_tap = False
+        for owner in notif_owners.values():
+            for spec in owner.want:
+                spec_stream = spec.stream
+                if spec_stream is not None:
+                    if spec_stream == yp.STREAM_NETCONF:
+                        netconf_tap = True
+                elif spec.name is None and standard_8639:
+                    wildcard = True
+        return (wildcard=wildcard, netconf_tap=netconf_tap)
+
+    def _notif_route(spec: swadapt.NotifSpec, collapse: (wildcard: bool, netconf_tap: bool)) -> (route: str, name: ?ygdata.Id):
+        # The channel that carries spec's events: "5277:<stream>" for a
+        # dedicated RFC 5277 session, or "estab:<key>" for an
+        # establish-subscription on the main session. A stream pin always
+        # means 5277. Standard-8639 devices use establish on the NETCONF
+        # stream; the XE draft dialect uses it for native event modules;
+        # everything else falls back to 5277 on the NETCONF stream.
+        standard_8639 = _yang_push is not None and _yang_push == True and not _yp_event_notifs
+        xe_dialect = _yang_push is not None and _yang_push == True and _yp_event_notifs
+        spec_stream = spec.stream
+        spec_name = spec.name
+        if spec_stream is not None:
+            return (route="5277:" + spec_stream, name=None)
+        if standard_8639:
+            if collapse.netconf_tap:
+                return (route="5277:" + yp.STREAM_NETCONF, name=None)
+            if spec_name is not None and not collapse.wildcard:
+                return (route="estab:{spec_name.q}#{spec_name.name}", name=spec_name)
+            return (route="estab:*", name=None)
+        if xe_dialect and spec_name is not None and _is_xe_native_event(spec_name):
+            return (route="estab:{spec_name.q}#{spec_name.name}", name=spec_name)
+        return (route="5277:" + yp.STREAM_NETCONF, name=None)
+
+    def _notif_desired() -> (rfc5277_streams: set[str], estab: dict[str, ?ygdata.Id]):
+        # The channels for the union of all owners' specs.
+        collapse = _notif_collapse()
+        rfc5277_streams: set[str] = set()
+        estab: dict[str, ?ygdata.Id] = {}
+        for owner in notif_owners.values():
+            for spec in owner.want:
+                r = _notif_route(spec, collapse)
+                if r.route.startswith("5277:"):
+                    rfc5277_streams.add(r.route[5:])
+                else:
+                    estab[r.route[6:]] = r.name
+        return (rfc5277_streams=rfc5277_streams, estab=estab)
+
+    def _notif_route_active(route: str) -> bool:
+        if route.startswith("5277:"):
+            stream = route[5:]
+            if stream in notif_5277:
+                return notif_5277[stream].state == "active"
+            return False
+        return route[6:] in notif_estab_ids
+
+    def _notif_check_synced():
+        # Tell each owner that still waits once every channel for its specs
+        # is active on the device.
+        collapse = _notif_collapse()
+        for owner_id, owner in notif_owners.items():
+            synced = owner.synced
+            if owner.owed and synced is not None:
+                in_place = True
+                for spec in owner.want:
+                    if not _notif_route_active(_notif_route(spec, collapse).route):
+                        in_place = False
+                if in_place:
+                    owner.owed = False
+                    synced(owner_id)
+
+    def _notif_channel_error(routes: set[str], err: Exception):
+        # Tell the owners with a spec on one of these channels that events
+        # may be missing until the channel recovers. Owners on other channels
+        # are not affected.
+        collapse = _notif_collapse()
+        for owner in notif_owners.values():
+            affected = False
+            for spec in owner.want:
+                if _notif_route(spec, collapse).route in routes:
+                    affected = True
+            if affected:
+                owner.cb(None, err)
+
+    def _notif_reconcile():
+        if not _notif_ready:
+            return
+        desired = _notif_desired()
+        for stream in desired.rfc5277_streams:
+            if stream not in notif_5277:
+                ch = _Notif5277Channel(stream)
+                notif_5277[stream] = ch
+                _notif_5277_connect(stream)
+        drop_streams: list[str] = []
+        for stream in notif_5277.keys():
+            if stream not in desired.rfc5277_streams:
+                drop_streams.append(stream)
+        for stream in drop_streams:
+            _notif_5277_close(stream)
+        for key, est_name in desired.estab.items():
+            if key not in notif_estab_ids and key not in notif_estab_pending:
+                _notif_estab_ensure(key, est_name)
+        drop_keys: list[str] = []
+        for key in notif_estab_ids.keys():
+            if key not in desired.estab:
+                drop_keys.append(key)
+        for key in drop_keys:
+            _notif_estab_delete(key)
+
+    def _notif_5277_connect(stream: str):
+        # Open the dedicated notification session for one 5277 stream. 5277
+        # forces this shape: one subscription per session, no modify/delete,
+        # and without :interleave no other RPCs — so the channel gets its own
+        # session, subscribed wire-unfiltered with client-side name demux.
+        if stream not in notif_5277:
+            return
+        ch = notif_5277[stream]
+        ch.state = "connecting"
+        hub = mock_event_hub
+        if mock_server is not None and hub is not None:
+            pipes = actor_pipe_pair()
+            caps = _mock_capabilities_from_dmc(dmc)
+            ch.mock = NetconfMockServer(pipes.server, _con_log_handler, caps, bundled_schema, event_hub=hub)
+            ch.client = netconf.Client(None, "dummy-address", 0,
+                dmc.credentials.username, dmc.credentials.password,
+                on_connect=(lambda c, e: _notif_5277_on_connect(stream, c, e)),
+                on_notif=(lambda c, n: _notif_5277_on_notif(stream, c, n)),
+                skip_host_key_check=True,
+                log_handler=_con_log_handler,
+                pipe=pipes.client)
+            return
+        addresses = list(dmc.address)
+        password = dmc.credentials.password
+        key = _private_key(dmc)
+        if len(addresses) > 0 and env is not None and (password is not None or key is not None):
+            transport = _ssh_transport(dmc)
+            if transport is not None:
+                addr = addresses[0]
+                addr_port = addr.port
+                connect_cap = net.TCPConnectCap(net.TCPCap(net.NetCap(env.cap)))
+                ch.client = netconf.Client(connect_cap, addr.address,
+                    int(addr_port if addr_port is not None else bigint(830)),
+                    dmc.credentials.username, password,
+                    key=key,
+                    on_connect=(lambda c, e: _notif_5277_on_connect(stream, c, e)),
+                    on_notif=(lambda c, n: _notif_5277_on_notif(stream, c, n)),
+                    skip_host_key_check=True,
+                    log_handler=_con_log_handler,
+                    ssh_transport=transport,
+                               fixups=DORSI_FIXUPS)  # Changed for dorsi
+
+    def _notif_5277_stale(stream: str, c: netconf.Client) -> bool:
+        if stream in notif_5277:
+            cur = notif_5277[stream].client
+            if cur is not None:
+                return c is not cur
+        return True
+
+    def _notif_5277_on_connect(stream: str, c: netconf.Client, err: ?Exception):
+        if _notif_5277_stale(stream, c):
+            return
+        ch = notif_5277[stream]
+        if err is not None:
+            ch.state = "connecting"
+            _notif_channel_error({"5277:" + stream}, NotConnectedError("notification session lost (stream {stream})"))
+            if isinstance(err, ssh.AuthenticationError) or isinstance(err, ssh.HostKeyError) or isinstance(err, ssh.KeyExchangeError):
+                after now RETRY_AFTER_SSH_REFUSAL: _notif_5277_retry(stream, c)
+            else:
+                after now 5: _notif_5277_retry(stream, c)
+            return
+        def on_sub(cc: netconf.Client, serr: ?netconf.NetconfError):
+            if _notif_5277_stale(stream, cc):
+                return
+            ch2 = notif_5277[stream]
+            if serr is not None:
+                _log.error("Device: create-subscription failed", {"stream": stream, "error": str(serr)})
+                _notif_channel_error({"5277:" + stream}, serr)
+                after now 5: _notif_5277_retry(stream, cc)
+            else:
+                ch2.state = "active"
+                _notif_check_synced()
+        c.create_subscription(on_sub, stream=stream)
+
+    def _notif_5277_retry(stream: str, c: netconf.Client):
+        if _notif_5277_stale(stream, c):
+            return
+        c.restart()
+
+    def _notif_5277_on_notif(stream: str, c: netconf.Client, n: xml.Node):
+        if _notif_5277_stale(stream, c):
+            return
+        _notif_deliver(n, stream)
+
+    def _notif_5277_close(stream: str):
+        if stream in notif_5277:
+            ch = notif_5277[stream]
+            del notif_5277[stream]
+            ch_client = ch.client
+            ch.client = None
+            if ch_client is not None:
+                ch_client.close(None)
+            ch_mock = ch.mock
+            ch.mock = None
+            if ch_mock is not None:
+                # Closing the client pipe does not notify the mock's server
+                # end; detach its receivers so the shared hub stops delivering
+                # into a dead session.
+                ch_mock.shutdown_session()
+
+    def _notif_estab_ensure(key: str, name: ?ygdata.Id):
+        c = client
+        if c is not None:
+            notif_estab_pending.add(key)
+            def on_est(cc: netconf.Client, sid: ?int, err: ?netconf.NetconfError):
+                # Staleness first: a late reply from a replaced session must
+                # not clear the new session's pending marker (that enables a
+                # double establish and duplicate deliveries).
+                if _is_stale(cc):
+                    return
+                notif_estab_pending.discard(key)
+                if err is not None:
+                    _log.error("Device: event establish-subscription failed", {"key": key, "error": str(err)})
+                    _notif_channel_error({"estab:" + key}, err)
+                    # Recovery is the contract: reconcile is idempotent and
+                    # re-ensures any still-desired key absent from both maps.
+                    after now 5: _notif_reconcile()
+                elif sid is not None:
+                    notif_estab_ids[key] = sid
+                    # The spec may have been removed while the establish was in
+                    # flight; reconcile drops a subscription nobody wants.
+                    _notif_reconcile()
+                    _notif_check_synced()
+            if _yp_event_notifs:
+                if name is not None:
+                    # IOS XE matches the XPath against the module prefix it
+                    # advertises; take it from the device schema.
+                    nd = _notif_dnotification(name.q, name.name)
+                    pfx = nd.prefix if nd is not None else "ev"
+                    c.establish_subscription(on_est,
+                        stream=XE_STREAM_YANG_NOTIF_NATIVE,
+                        xpath_filter="/{pfx}:{name.name}",
+                        on_change=True,
+                        dampening_period=0,
+                        event_notifs=True,
+                        xpath_nsdefs=[(pfx, name.q)])
+                else:
+                    # Routing never sends a wildcard here: XE's yang-notif-native
+                    # XPath filter must name a whole notification.
+                    notif_estab_pending.discard(key)
+            else:
+                filt: ?list[xml.Node] = None
+                if name is not None:
+                    filt = [xml.Node(name.name, nsdefs=[(None, name.q)])]
+                c.establish_subscription(on_est, stream=yp.STREAM_NETCONF, subtree_filter=filt)
+
+    def _notif_estab_delete(key: str):
+        if key in notif_estab_ids:
+            sid = notif_estab_ids[key]
+            del notif_estab_ids[key]
+            c = client
+            if c is not None:
+                c.delete_subscription((lambda cc, err: None), sid, event_notifs=_yp_event_notifs)
+
+    def _notif_dnotification(ns: str, tag: str) -> ?yschema.DNotification:
+        s = _oper_schema()
+        if s is not None:
+            for child in s.children:
+                if isinstance(child, yschema.DNotification):
+                    if child.name == tag and child.namespace == ns:
+                        return child
+        return None
+
+    def _notif_decode(nd: yschema.DNotification, payload: xml.Node) -> ?ygdata.Node:
+        # The children of the payload element are the notification's data, as
+        # the children of an rpc-reply are the rpc output's.
+        s = _oper_schema()
+        if s is not None:
+            try:
+                return yxml.from_xml(s, payload, loose=True, root_path=["{nd.module}:{nd.name}"])
+            except Exception as e:
+                _log.debug("Notification decode failed", {"name": "{nd.module}:{nd.name}", "error": str(e)})
+                return None
+        return None
+
+    def _notif_deliver(n: xml.Node, src_stream: ?str):
+        payload = yp.notification_payload(n)
+        if payload is not None:
+            et = yp.notification_event_time(n)
+            # A device may declare the payload's namespace prefixes on the
+            # envelope. Copy those onto the payload so that it reads correctly
+            # on its own. The envelope's default namespace is the RFC 5277
+            # one, so only prefixed declarations apply.
+            own: set[str] = set()
+            for pfx, pfx_ns in payload.nsdefs:
+                if pfx is not None:
+                    own.add(pfx)
+            inherited: list[(?str, str)] = []
+            for env_pfx, env_ns in n.nsdefs:
+                if env_pfx is not None and env_pfx not in own:
+                    inherited.append((env_pfx, env_ns))
+            raw = payload
+            if len(inherited) > 0:
+                raw = xml.Node(payload.tag, inherited + payload.nsdefs, payload.prefix,
+                               payload.attributes, payload.children, payload.text, payload.tail)
+            pns = yp.element_namespace(raw)
+            name = ygdata.Id(pns if pns is not None else "", payload.tag)
+            # Subscription machinery notifications belong to the adapter, not
+            # to owners: 8639/draft subscription-state changes and the 5277
+            # replay/stop markers are consumed here.
+            if name.q == yp.NS_SN or name.q == yp.NS_EN or name.name == "replayComplete" or name.name == "notificationComplete":
+                _log.debug("Consumed subscription control notification", {"name": str(name)})
+                return
+            decoded: ?ygdata.Node = None
+            nd = _notif_dnotification(name.q, name.name)
+            if nd is not None:
+                decoded = _notif_decode(nd, raw)
+            ev = swadapt.NotifEvent(name, et if et is not None else "", decoded, raw)
+            delivered = False
+            for owner in notif_owners.values():
+                if swadapt.notif_want_matches(owner.want, name, src_stream):
+                    delivered = True
+                    owner.cb(ev, None)
+            if not delivered:
+                _log.debug("Notification from device matched no subscriber", {"name": str(name)})
+        else:
+            _log.debug("Notification with no payload", {"notification": n.encode()})
+
+    def declare_notif_subscriptions(owner_id: str, cb: action(?swadapt.NotifEvent, ?Exception) -> None, want: set[swadapt.NotifSpec], synced: ?action(str) -> None=None):
+        notif_owners[owner_id] = swadapt.NotifOwner(cb, want, synced)
+        _notif_reconcile()
+        _notif_check_synced()
+
+    def remove_notif_subscriptions(owner_id: str):
+        if owner_id in notif_owners:
+            del notif_owners[owner_id]
+            _notif_reconcile()
+
+    def notif_status() -> list[swadapt.NotifChannelStatus]:
+        out: list[swadapt.NotifChannelStatus] = []
+        for ch in notif_5277.values():
+            out.append(swadapt.NotifChannelStatus(swadapt.NOTIF_5277, ch.stream, "dedicated", ch.state))
+        estab_stream = XE_STREAM_YANG_NOTIF_NATIVE if _yp_event_notifs else yp.STREAM_NETCONF
+        for key in notif_estab_ids.keys():
+            out.append(swadapt.NotifChannelStatus(swadapt.NOTIF_ESTABLISH, estab_stream, "main", "active"))
+        for key in notif_estab_pending:
+            out.append(swadapt.NotifChannelStatus(swadapt.NOTIF_ESTABLISH, estab_stream, "main", "connecting"))
+        return out
+
+    def declare_subscriptions(owner_id: str, cb: action(?ygdata.Node, ?Exception) -> None, want: set[ygdata.SubscriptionSpec], synced: ?action(str) -> None=None):
+        root: ?ygdata.FNode = None
+        point: list[ygdata.Id] = []
+        folded: set[ygdata.SubscriptionSpec] = set()
+        try:
+            root, point = subscriptions.delivery_root(want)
+            folded = {ygdata.SubscriptionSpec(f, period=p, root=root)
+                      for p, f in subscriptions.fold(want).items()}
+            change, filt = subscriptions.fold_on_change(want)
+            if change:
+                folded.add(ygdata.SubscriptionSpec(filt, root=root))
+        except Exception as err:
+            cb(None, err)
+            if synced is not None:
+                synced(owner_id)
+            return
+
+        old = subscribers.get(owner_id)
+        old_want = old.want if old is not None else set()
+        same_root = all([spec.root == root for spec in old_want])
+        owner = Subscription(cb, folded, synced)
+        if old is not None and same_root:
+            owner.previous = old.previous
+        if old is not None and same_root and folded != old_want and len(point) > 0:
+            for spec in old_want:
+                st = streams.get(spec)
+                if st is not None and st.instances is not None and spec.root == root:
+                    owner.previous.extend(st.instances!.spines())
+        subscribers[owner_id] = owner
+        for spec in old_want:
+            if spec not in folded:
+                _remove_owner_spec(owner_id, spec)
+        for spec in folded:
+            if spec not in old_want or spec not in streams or owner_id not in streams[spec].owners:
+                _add_owner_spec(owner_id, spec)
+            elif streams[spec].done:
+                owner.pending.discard(spec)
+        if same_root and len(old_want - folded) > 0 and len(point) == 0:
+            _owner_publish(owner_id)
+        _owner_synced(owner_id)
+
+    def remove_subscriptions(owner_id: str):
+        if owner_id not in subscribers:
+            return
+        old_want = subscribers[owner_id].want
+        del subscribers[owner_id]
+        for spec in old_want:
+            _remove_owner_spec(owner_id, spec)
+
+    proc def __startup__():
+        _log.info("NetconfDriver starting up")
+        _con_log_handler.set_handler(log_handler)
+        _con_log_handler.set_output_level(logging.TRACE if init_dmc.debug.connection else logging.WARNING)
+        _connect(dmc)
+
+
+
+class NetconfAdapter(DeviceAdapter):
+
+    def supports_mocking(self) -> bool:
+        return True
+
+    def __init__(self, dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc: DeviceMetaConfig, schema_registry: swdev.SchemaRegistry, log_handler, env: ?Env):
+        self._dev = dev
+        self._bundled_schema = bundled_schema
+        self._schema_registry = schema_registry
+        self._log_handler = log_handler
+        self._env = env
+        self._driver = NetconfDriver(self._dev, self._bundled_schema, init_dmc, self._schema_registry, self._log_handler, self._env)
+
+    def set_dmc(self, new_dmc: DeviceMetaConfig):
+        self._driver.set_dmc(new_dmc)
+
+    def configure(self, done, new_diff, new_conf, running_conf):
+        return self._driver.configure(done, new_diff, new_conf, running_conf)
+
+    def get_capabilities(self) -> list[str]:
+        return self._driver.get_capabilities()
+
+    def subscription_method(self) -> str:
+        return self._driver.subscription_method()
+
+    def subscription_status(self) -> SubscriptionStatus:
+        return self._driver.subscription_status()
+
+    def get_modules(self) -> dict[str, ModCap]:
+        return self._driver.get_modules()
+
+    def fetch_config(self, done: action(?ygdata.Node, ?Exception) -> None) -> None:
+        self._driver.fetch_config(done)
+
+    def get_config(self):
+        return self._driver.get_config()
+
+    def close(self, on_close: ?action() -> None=None):
+        """Close the connection to the device
+        """
+        self._driver.close(on_close)
+
+    def rpc(self, cb: action(?ygdata.Node, ?Exception) -> None, gdata_rpc: ygdata.Node) -> None:
+        self._driver.rpc(cb, gdata_rpc)
+
+    def rpc_xml(self, cb: action(?xml.Node, ?Exception) -> None, xml_rpc: xml.Node) -> None:
+        self._driver.rpc_xml(cb, xml_rpc)
+
+    def get(self, cb: action(?ygdata.Node, ?Exception) -> None, filt: ?ygdata.FNode=None) -> None:
+        self._driver.get(cb, filt)
+
+    def declare_subscriptions(self, owner_id: str, cb: action(?ygdata.Node, ?Exception) -> None, want: set[ygdata.SubscriptionSpec], synced: ?action(str) -> None=None):
+        self._driver.declare_subscriptions(owner_id, cb, want, synced)
+
+    def remove_subscriptions(self, owner_id: str):
+        self._driver.remove_subscriptions(owner_id)
+
+    def declare_notif_subscriptions(self, owner_id: str, cb: action(?swadapt.NotifEvent, ?Exception) -> None, want: set[swadapt.NotifSpec], synced: ?action(str) -> None=None):
+        self._driver.declare_notif_subscriptions(owner_id, cb, want, synced)
+
+    def remove_notif_subscriptions(self, owner_id: str):
+        self._driver.remove_notif_subscriptions(owner_id)
+
+    def notif_status(self) -> list[swadapt.NotifChannelStatus]:
+        return self._driver.notif_status()
+
+    # TODO: try removing proc. at the time of writing this, it led to crash in CPS
+    proc def get_mock_server(self) -> ?NetconfMockServer:
+        return self._driver.get_mock_server()

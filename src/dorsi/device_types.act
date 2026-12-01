@@ -5,8 +5,21 @@
 import stratoweave.device as swdev
 import stratoweave.platform_probes as swplat
 
+import dorsi.netconf_adapter as netconf_adapter
+import dorsi.devices.CiscoNXOS_10_6_4M as nxos
+import dorsi.devices.CiscoNXOS_10_6_4M_oper as nxos_oper
 
-device_types: dict[str, swdev.DeviceType] = {}
+
+# These take the place of the generated device types of the same name, to
+# connect through dorsi's own NETCONF adapter. The generated schema is filtered
+# already; schema_transforms only matter for a schema fetched from the device
+# (runtime-schema-fetch), which NX-OS cannot give.
+device_types: dict[str, swdev.DeviceType] = {
+    "CiscoNXOS_10_6_4M": swdev.DeviceType(name="CiscoNXOS_10_6_4M",
+        adapter_type=netconf_adapter.NetconfAdapter,
+        src_dnode=nxos.SRC_DNODE,
+        oper_src_dnode=nxos_oper.SRC_DNODE),
+}
 
 # DeviceMgr runs the first probe that applies to a device, so put your own
 # probes first: [my_probe] + swplat.PROBES
