@@ -88,3 +88,10 @@ every session is up after the first deploy with one commit per switch. Pausing
 spine2 (SR Linux) or spine1 (vJunos) for 40 s costs at most 2.8 s (70 to 87 s
 without BFD). In a quiet lab no session went down in 5 minutes and 600 pings lost
 none. Removing and restoring a link takes its BFD with it.
+
+## Routing over a server LAG
+
+`ip-fabric-lag-routed.xml` (`make setup-lag-routed`, `make check-lag-routed`): server4 on
+its ESI-LAG in web, routed to db. Verified 2026-12-01 on a first deploy, no errors.
+Disabling the port of either leaf, twice each, costs 0.8 to 3.1 s in some flows, enabling
+it none. Quiet periods of 90 s and restarting dorsi lose nothing over 0.7 s.

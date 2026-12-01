@@ -42,3 +42,19 @@ check-lag: check-overlay
 	@$(call overlay_ping,server1,10.10.10.14)
 	@$(call overlay_ping,server3,10.10.10.14)
 	@$(call overlay_ping_mtu,server4,10.10.10.13)
+
+# ip-fabric-lag-routed.xml (CONFIG=ip-fabric-lag-routed.xml): server4 on its LAG in
+# web, routed to db. setup-lag-routed gives it the route.
+.PHONY: setup-lag-routed
+setup-lag-routed:
+	docker exec $(TESTENV)-server4 ip route replace 10.20.20.0/24 via 10.10.10.1
+
+.PHONY: check-lag-routed
+check-lag-routed: check-routed
+	@$(call overlay_ping,server4,10.10.10.1)
+	@$(call overlay_ping,server4,10.20.20.1)
+	@$(call overlay_ping,server4,10.10.10.13)
+	@$(call overlay_ping,server4,10.20.20.12)
+	@$(call overlay_ping,server2,10.10.10.14)
+	@$(call overlay_ping,server1,10.10.10.14)
+	@$(call overlay_ping_mtu,server4,10.20.20.12)

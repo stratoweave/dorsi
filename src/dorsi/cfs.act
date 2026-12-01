@@ -153,6 +153,38 @@ _OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS, _VJUNOS}
 _VLAN_BRIDGING_TYPES = {_EOS, _CRPD, _VJUNOS}
 
 
+def _is_numbers(text: str, separator: str, counts: list[int]) -> bool:
+    """Whether a text is numbers with a separator between them, as many as one
+    of counts."""
+    parts = text.split(separator)
+    if len(parts) not in counts:
+        return False
+    for part in parts:
+        if len(part) == 0 or any([ch not in "0123456789" for ch in part]):
+            return False
+    return True
+
+
+def port_name_example(switch_type: str, port: str) -> ?str:
+    """What a port of a switch of this type looks like, when port does not: a
+    device takes or ignores a port it does not have without an error. None
+    when port fits, or the names of the type are not known."""
+    if switch_type == "NokiaSRLinux_25_3_2":
+        return None if port.startswith("ethernet-") and _is_numbers(port[9:], "/", [2, 3]) else "ethernet-1/1"
+    if switch_type == _EOS:
+        return None if port.startswith("Ethernet") and _is_numbers(port[8:], "/", [1, 2, 3]) else "Ethernet1"
+    if switch_type == _CRPD:
+        return None if port.startswith("eth") and _is_numbers(port[3:], "/", [1]) else "eth1"
+    if switch_type == _VJUNOS:
+        return None if port[0:3] in {"ge-", "xe-", "et-"} and _is_numbers(port[3:], "/", [3]) else "ge-0/0/0"
+    if switch_type == _NXOS:
+        # The base configuration renders these ports, see nxos_physical_ports
+        if port.startswith("eth1/") and _is_numbers(port[5:], "/", [1]) and 1 <= int(port[5:]) and int(port[5:]) <= 64:
+            return None
+        return "eth1/1 to eth1/64"
+    return None
+
+
 def server_lag_name(ports: list[str], switch_type: str) -> str:
     """The LAG of a server on a leaf, named after the lowest of its ports."""
     n = min([_trailing_int(p, 0) for p in ports])
@@ -375,6 +407,11 @@ def validate_fabric(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
     used: dict[str, str] = {}
 
     def use(switch: str, port: str, what: str):
+        used_switch = switches.get(switch)
+        if used_switch is not None:
+            example = port_name_example(used_switch.type, port)
+            if example is not None:
+                errors.append("{what}: {port} is not a port of {switch} ({used_switch.type}), which are named like {example}")
         key = "{switch}/{port}"
         if key in used:
             errors.append("{switch} port {port} is used by both {used[key]} and {what}")
