@@ -123,6 +123,52 @@ class JunosCommitWarnings(Fixup):
         return xml.Node(rpc_reply.tag, rpc_reply.nsdefs, rpc_reply.prefix, rpc_reply.attributes, rest, rpc_reply.text, rpc_reply.tail)
 
 
+def nxos_replace_bgp(diff: list[xml.Node], old: list[xml.Node], new: list[xml.Node]) -> list[xml.Node]:
+    """NX-OS refuses another AS number on a running BGP instance, unless the
+    whole instance is replaced in the one edit. The diff of two configurations
+    has only what changed, so take the instance from the new configuration."""
+    changed = _nxos_bgp_asn(diff)
+    before = _nxos_bgp_asn(old)
+    inst = _nxos_bgp_instance(new)
+    if changed is not None and before is not None and inst is not None:
+        if changed != before:
+            full = xml.Node(inst.tag, inst.nsdefs + [("xc", _NS_NC)], inst.prefix, inst.attributes + [("xc:operation", "replace")], inst.children, inst.text, inst.tail)
+            return [_with_child(top, ["bgp-items", "inst-items"], full) if top.tag == "System" else top for top in diff]
+    return diff
+
+
+def _with_child(node: xml.Node, path: list[str], new: xml.Node) -> xml.Node:
+    children: list[xml.Node] = []
+    for c in node.children:
+        if c.tag != path[0]:
+            children.append(c)
+        elif len(path) == 1:
+            children.append(new)
+        else:
+            children.append(_with_child(c, path[1:], new))
+    return xml.Node(node.tag, node.nsdefs, node.prefix, node.attributes, children, node.text, node.tail)
+
+
+def _nxos_bgp_instance(nodes: list[xml.Node]) -> ?xml.Node:
+    for top in nodes:
+        if top.tag == "System":
+            for bgp in top.children:
+                if bgp.tag == "bgp-items":
+                    for inst in bgp.children:
+                        if inst.tag == "inst-items":
+                            return inst
+    return None
+
+
+def _nxos_bgp_asn(nodes: list[xml.Node]) -> ?str:
+    inst = _nxos_bgp_instance(nodes)
+    if inst is not None:
+        for c in inst.children:
+            if c.tag == "asn":
+                return c.text
+    return None
+
+
 def _is_nxos(capabilities: list[str]) -> bool:
     for cap in capabilities:
         if _NS_NXOS in cap:
@@ -207,3 +253,20 @@ def _test_nxos_keep_stp_entries():
     out = xml.encode(fx.on_request(xml.decode(edit(keep + unset + gone))))
     testing.assertEqual(out, xml.encode(xml.decode(edit(keep + unset))))
     testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
+
+
+def _test_nxos_replace_bgp():
+    def system(rest: str) -> list[xml.Node]:
+        return [xml.decode('<System xmlns="' + _NS_NXOS + '">' + rest + '</System>')]
+    def bgp(inst: str) -> str:
+        return '<bgp-items><inst-items>' + inst + '</inst-items></bgp-items>'
+    def text(nodes: list[xml.Node]) -> str:
+        return "".join([xml.encode(n) for n in nodes])
+    old = system(bgp('<asn>1</asn><kept>x</kept>'))
+    new = system(bgp('<asn>2</asn><kept>x</kept>'))
+    other = '<intf-items><descr>y</descr></intf-items>'
+    out = text(nxos_replace_bgp(system(other + bgp('<asn>2</asn>')), old, new))
+    testing.assertEqual(out, text(system(other + '<bgp-items><inst-items xmlns:xc="' + _NS_NC + '" xc:operation="replace"><asn>2</asn><kept>x</kept></inst-items></bgp-items>')))
+    # The first configuration, and changes that leave the AS number alone
+    for d, o in [(bgp('<asn>2</asn>'), system(other)), (bgp('<kept>x</kept>'), old), (other, old)]:
+        testing.assertEqual(text(nxos_replace_bgp(system(d), o, new)), text(system(d)))

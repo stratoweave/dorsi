@@ -44,7 +44,7 @@ from stratoweave.adapters.adapter import \
     subscription_delay, merge_subscription_tree, \
     SubscriptionStatus, SUBSCRIPTION_YANG_PUSH, SUBSCRIPTION_POLL, SUBSCRIPTION_CONNECTING
 
-from dorsi.netconf_fixups import DORSI_FIXUPS  # Changed for dorsi
+from dorsi.netconf_fixups import DORSI_FIXUPS, nxos_replace_bgp  # Changed for dorsi
 
 MODULE_YANG_PUSH = "ietf-yang-push"
 MODULE_SUBSCRIBED_NOTIFICATIONS = "ietf-subscribed-notifications"
@@ -1617,7 +1617,8 @@ actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc
             if _is_stale(c):
                 _abort_stale_tx()
                 return
-            xml_diff = new_diff.to_xml()
+            # Changed for dorsi: the AS number of NX-OS
+            xml_diff = nxos_replace_bgp(new_diff.to_xml(), old_conf.to_xml() if old_conf is not None else [], new_conf.to_xml())
             if len(xml_diff) > 0:
                 _log.debug("Device.configure: sending diff", {"diff": xml.encode_nodes(xml_diff)})
                 c.edit_config(xml_diff, on_edited, target_datastore())
