@@ -97,3 +97,10 @@ Not possible on Nexus 9300v, as the switch itself says:
   with the default timers. NX-OS spreads the packets of a flow over its paths, so
   flows also lose some packets without a long gap: 63 to 79 of 325 pings, measured
   before dorsi turned off BGP graceful restart (see fabric-3stage-mixed-all). No session dropped in a quiet lab in 3 minutes.
+
+### Routing over a server LAG
+
+`ip-fabric-lag-routed.xml` (`make setup-lag-routed`, `make check-lag-routed`): server4 on
+its port channel of leaf2 in web, routed to db. Verified 2026-12-01 on a first deploy, no
+errors. Shutting either member, twice each, bringing it back, quiet periods of 90 s and
+restarting dorsi: no gap over 0.7 s in any of six flows.
