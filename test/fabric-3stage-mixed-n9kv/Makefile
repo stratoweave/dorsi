@@ -42,3 +42,16 @@ check-lag: check-overlay
 	@$(call overlay_ping,server1,10.10.10.14)
 	@$(call overlay_ping,server3,10.10.10.14)
 	@$(call overlay_ping_mtu,server4,10.10.10.13)
+
+# ip-fabric-vpc.xml (CONFIG=ip-fabric-vpc.xml) makes leaf2 and leaf3 a vPC domain
+# (leaf-pair), with server5 in web dual-homed to them, and routes web and db
+.PHONY: check-vpc
+check-vpc: check-routed
+	@$(call overlay_ping,server5,10.10.10.11)
+	@$(call overlay_ping,server5,10.10.10.13)
+	@$(call overlay_ping,server1,10.10.10.15)
+	@$(call overlay_ping,server3,10.10.10.15)
+	@$(call overlay_ping,server5,10.20.20.12)
+	@$(call overlay_ping,server2,10.10.10.15)
+	@$(call overlay_ping_mtu,server5,10.10.10.11)
+	@$(call overlay_ping_mtu,server1,10.10.10.15)

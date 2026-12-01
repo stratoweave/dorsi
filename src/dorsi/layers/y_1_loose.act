@@ -159,29 +159,46 @@ SRC_DNODE_CHILD_0: DList = DList(module='stratoweave-rfs', namespace='http://str
 
 SRC_DNODE_CHILD_22: DLeaf = DLeaf(module='stratoweave-rfs', namespace='http://stratoweave.org/yang/stratoweave-rfs', prefix='sw-rfs', name='name', config=True, description='Device name', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
 
-SRC_DNODE_CHILD_23: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-base-config', key=['asn'], config=True, description='Base configuration of an IP fabric switch: loopback, BGP\nautonomous system and the policy that advertises the loopback.\nA switch has a single entry. It is a list keyed by the AS\nnumber and not a container, because a container with a\ntransform and no data would send an empty configuration to\nthe device before its modules are known.', min_elements=0, ordered_by='system', exts=[
-        DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.FabricBaseConfig', exts=[])
-    ], adata_name='fabric_base_config', children=[
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=True, mandatory=False, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn'),
-    DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='dynstate', config=True, description='What the device has made of its own that dorsi must keep\nin its configuration.', presence=False, exts=[
-            DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='dynstate', arg=None, exts=[])
-        ], adata_name='dynstate', children=[
-        DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='eos-dynamic-vlan-interface', config=True, description='The VLAN interfaces EOS makes for the layer 3 VNIs of\nits VRFs, such as Vlan4097. They are in the\nconfiguration of the device, but EOS refuses to have\nthem created or removed, so the transform renders\nthem as EOS has them.', min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='eos_dynamic_vlan_interface')
-    ]),
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='role', config=True, is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='role'),
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='ipv4-address', config=True, description='Loopback address, used as router-id.', is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='ipv4_address'),
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='management-address', config=True, description='Address and prefix length of the management interface,\nsuch as 172.20.20.11/24. Absent on a device that takes\nits management address from DHCP.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='management_address'),
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='management-gateway', config=True, description='Gateway of the management network, such as 172.20.20.1,\nthe default route of the management VRF.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='management_gateway'),
-    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='evpn', config=True, description='Carry EVPN routes in BGP for the overlay. A leaf also\ngets the VXLAN tunnel interface and a VTEP on its\nloopback; a spine or super-spine passes the routes on\nwith their next hop, the VTEP that sent them.', default='false', is_key=False, mandatory=False, type=DTypeBoolean(name='boolean', description=None, reference=None, units=None, exts=[], builtin_type='boolean', default=None), adata_name='evpn'),
-    DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-port', config=True, description="The ports of the switch's fabric links. Cisco NX-OS\ncannot delete a physical port and reports every setting\nof every port, so its base configuration renders all\nits physical ports, these as routed ports.", min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='fabric_port'),
-    DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='overlay-peer', key=['address'], config=True, description='An eBGP session between loopbacks that carries EVPN\nonly, multihop. Juniper cRPD advertises the EVPN routes\nof its own networks with the local address of the\nsession as next hop, whatever the export policy sets,\nso a cRPD leaf sends them from its loopback, its VTEP,\nto the loopbacks of its spines instead of over the\nsessions of the links.', min_elements=0, ordered_by='system', adata_name='overlay_peer', children=[
-        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='address', config=True, description='Loopback of the peer.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='address'),
-        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn'),
-        DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='device', config=True, description='Name of the peer, for the description.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='device')
-    ])
+SRC_DNODE_CHILD_24: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=True, mandatory=False, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn')
+
+SRC_DNODE_CHILD_25: DContainer = DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='dynstate', config=True, description='What the device has made of its own that dorsi must keep\nin its configuration.', presence=False, exts=[
+        DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='dynstate', arg=None, exts=[])
+    ], adata_name='dynstate', children=[
+    DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='eos-dynamic-vlan-interface', config=True, description='The VLAN interfaces EOS makes for the layer 3 VNIs of\nits VRFs, such as Vlan4097. They are in the\nconfiguration of the device, but EOS refuses to have\nthem created or removed, so the transform renders\nthem as EOS has them.', min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='eos_dynamic_vlan_interface')
 ])
 
-SRC_DNODE_CHILD_24: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='mac-vrf', key=['name'], config=True, description='A layer 2 network of the overlay on a leaf: a MAC-VRF\nbridged over VXLAN, with EVPN routes for MAC addresses\n(type 2) and for flooding by ingress replication (type 3).', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_26: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='role', config=True, is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='role')
+
+SRC_DNODE_CHILD_27: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='ipv4-address', config=True, description='Loopback address, used as router-id.', is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='ipv4_address')
+
+SRC_DNODE_CHILD_28: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='management-address', config=True, description='Address and prefix length of the management interface,\nsuch as 172.20.20.11/24. Absent on a device that takes\nits management address from DHCP.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='management_address')
+
+SRC_DNODE_CHILD_29: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='management-gateway', config=True, description='Gateway of the management network, such as 172.20.20.1,\nthe default route of the management VRF.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='management_gateway')
+
+SRC_DNODE_CHILD_30: DLeaf = DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='evpn', config=True, description='Carry EVPN routes in BGP for the overlay. A leaf also\ngets the VXLAN tunnel interface and a VTEP on its\nloopback; a spine or super-spine passes the routes on\nwith their next hop, the VTEP that sent them.', default='false', is_key=False, mandatory=False, type=DTypeBoolean(name='boolean', description=None, reference=None, units=None, exts=[], builtin_type='boolean', default=None), adata_name='evpn')
+
+SRC_DNODE_CHILD_31: DLeafList = DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-port', config=True, description="The ports of the switch's fabric links. Cisco NX-OS\ncannot delete a physical port and reports every setting\nof every port, so its base configuration renders all\nits physical ports, these as routed ports.", min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='fabric_port')
+
+SRC_DNODE_CHILD_32: DContainer = DContainer(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='vpc', config=True, description='The vPC domain of a Cisco NX-OS leaf and the other leaf of\nits pair: the peer link, the VTEP address they share and\nthe routed link between them over the peer link.', presence=True, adata_name='vpc', children=[
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='domain', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(1, 1000)])), adata_name='domain'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='vtep-address', config=True, description='Shared VTEP address, secondary on the loopback.', is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='vtep_address'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='peer-management-address', config=True, description='Where the keepalives go, without a prefix length.', is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='peer_management_address'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='peer-asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='peer_asn'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='first', config=True, description='The first of the two leaves.', is_key=False, mandatory=True, type=DTypeBoolean(name='boolean', description=None, reference=None, units=None, exts=[], builtin_type='boolean', default=None), adata_name='first'),
+    DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='member', config=True, description='The ports of the peer link.', min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='member')
+])
+
+SRC_DNODE_CHILD_33: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='overlay-peer', key=['address'], config=True, description='An eBGP session between loopbacks that carries EVPN\nonly, multihop. Juniper cRPD advertises the EVPN routes\nof its own networks with the local address of the\nsession as next hop, whatever the export policy sets,\nso a cRPD leaf sends them from its loopback, its VTEP,\nto the loopbacks of its spines instead of over the\nsessions of the links.', min_elements=0, ordered_by='system', adata_name='overlay_peer', children=[
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='address', config=True, description='Loopback of the peer.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='address'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='asn', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='inet:as-number', description='The as-number type represents autonomous system numbers\nwhich identify an Autonomous System (AS).  An AS is a set\nof routers under a single technical administration, using\nan interior gateway protocol and common metrics to route\npackets within the AS, and using an exterior gateway\nprotocol to route packets to other ASes.  IANA maintains\nthe AS number space and has delegated large parts to the\nregional registries.\n\nAutonomous system numbers were originally limited to 16\nbits.  BGP extensions have enlarged the autonomous system\nnumber space to 32 bits.  This type therefore uses an uint32\nbase type without a range restriction in order to support\na larger autonomous system number space.\n\nIn the value set and its semantics, this type is equivalent\nto the InetAutonomousSystemNumber textual convention of\nthe SMIv2.', reference='RFC 1930: Guidelines for creation, selection, and registration\n          of an Autonomous System (AS)\nRFC 4271: A Border Gateway Protocol 4 (BGP-4)\nRFC 4001: Textual Conventions for Internet Network Addresses\nRFC 6793: BGP Support for Four-Octet Autonomous System (AS)\n          Number Space', units=None, exts=[], builtin_type='uint32', default=None, ranges=Ranges([(0, 4294967295)])), adata_name='asn'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='device', config=True, description='Name of the peer, for the description.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='device')
+])
+
+SRC_DNODE_CHILD_23: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-base-config', key=['asn'], config=True, description='Base configuration of an IP fabric switch: loopback, BGP\nautonomous system and the policy that advertises the loopback.\nA switch has a single entry. It is a list keyed by the AS\nnumber and not a container, because a container with a\ntransform and no data would send an empty configuration to\nthe device before its modules are known.', min_elements=0, ordered_by='system', exts=[
+        DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.FabricBaseConfig', exts=[])
+    ], adata_name='fabric_base_config', children=[SRC_DNODE_CHILD_24, SRC_DNODE_CHILD_25, SRC_DNODE_CHILD_26, SRC_DNODE_CHILD_27, SRC_DNODE_CHILD_28, SRC_DNODE_CHILD_29, SRC_DNODE_CHILD_30, SRC_DNODE_CHILD_31, SRC_DNODE_CHILD_32, SRC_DNODE_CHILD_33])
+
+SRC_DNODE_CHILD_34: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='mac-vrf', key=['name'], config=True, description='A layer 2 network of the overlay on a leaf: a MAC-VRF\nbridged over VXLAN, with EVPN routes for MAC addresses\n(type 2) and for flooding by ingress replication (type 3).', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.MacVrf', exts=[])
     ], adata_name='mac_vrf', children=[
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -201,7 +218,7 @@ SRC_DNODE_CHILD_24: DList = DList(module='dorsi-rfs', namespace='http://example.
     ])
 ])
 
-SRC_DNODE_CHILD_25: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='ip-vrf', key=['name'], config=True, description='A routed VRF of the overlay on a leaf: an IP-VRF with a\nlayer 3 VNI, which routes between the IRB interfaces of its\nnetworks and exchanges EVPN IP prefix routes (type 5).', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_35: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='ip-vrf', key=['name'], config=True, description='A routed VRF of the overlay on a leaf: an IP-VRF with a\nlayer 3 VNI, which routes between the IRB interfaces of its\nnetworks and exchanges EVPN IP prefix routes (type 5).', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.IpVrf', exts=[])
     ], adata_name='ip_vrf', children=[
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -213,7 +230,7 @@ SRC_DNODE_CHILD_25: DList = DList(module='dorsi-rfs', namespace='http://example.
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='vlan', config=True, description='The VLAN of the layer 3 VNI, on a switch that routes it\non a VLAN interface, Cisco NX-OS.', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 4094)])), adata_name='vlan')
 ])
 
-SRC_DNODE_CHILD_26: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='server-lag', key=['name'], config=True, description='A LAG with LACP towards a server. On a dual-homed server it\nis an all-active EVPN ethernet segment: both leaves use the\nsame ESI and LACP system ID, so that the server sees one\nLACP partner.', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_36: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='server-lag', key=['name'], config=True, description='A LAG with LACP towards a server. On a dual-homed server it\nis an all-active EVPN ethernet segment: both leaves use the\nsame ESI and LACP system ID, so that the server sees one\nLACP partner.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.ServerLag', exts=[])
     ], adata_name='server_lag', children=[
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, description='Such as lag1.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -221,6 +238,7 @@ SRC_DNODE_CHILD_26: DList = DList(module='dorsi-rfs', namespace='http://example.
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='lacp-system-id', config=True, is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='lacp_system_id'),
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='lacp-admin-key', config=True, is_key=False, mandatory=True, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(1, 65535)])), adata_name='lacp_admin_key'),
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='esi', config=True, description='Ethernet segment identifier of a dual-homed server,\nabsent for a single-homed one.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='esi'),
+    DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='vpc', config=True, description='The vPC of a dual-homed server on Cisco NX-OS.', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(1, 1000)])), adata_name='vpc'),
     DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='member', config=True, description='Its ports, on a switch that keeps them with the LAG,\nCisco NX-OS.', min_elements=0, ordered_by='system', type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='member'),
     DLeafList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='trunk-vlan', config=True, description='The VLANs of the networks of the server, on Cisco NX-OS,\nas on a server-port.', min_elements=0, ordered_by='system', type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 4094)])), adata_name='trunk_vlan'),
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='native-vlan', config=True, description='The one of them that is untagged.', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(2, 4094)])), adata_name='native_vlan'),
@@ -231,7 +249,7 @@ SRC_DNODE_CHILD_26: DList = DList(module='dorsi-rfs', namespace='http://example.
     ])
 ])
 
-SRC_DNODE_CHILD_27: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-interface', key=['name'], config=True, description='Routed point-to-point fabric link with its eBGP session.', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_37: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='fabric-interface', key=['name'], config=True, description='Routed point-to-point fabric link with its eBGP session.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.FabricInterface', exts=[])
     ], adata_name='fabric_interface', children=[
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -248,7 +266,7 @@ SRC_DNODE_CHILD_27: DList = DList(module='dorsi-rfs', namespace='http://example.
     ])
 ])
 
-SRC_DNODE_CHILD_28: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='server-port', key=['name'], config=True, description='Leaf port facing a server.', min_elements=0, ordered_by='system', exts=[
+SRC_DNODE_CHILD_38: DList = DList(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='server-port', key=['name'], config=True, description='Leaf port facing a server.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='rfs-transform', arg='dorsi.rfs.ServerPort', exts=[])
     ], adata_name='server_port', children=[
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -260,7 +278,7 @@ SRC_DNODE_CHILD_28: DList = DList(module='dorsi-rfs', namespace='http://example.
     DLeaf(module='dorsi-rfs', namespace='http://example.com/dorsi-rfs', prefix='dorsi-rfs', name='native-vlan', config=True, description='The VLAN of the network that the port carries untagged,\non Cisco NX-OS, among trunk-vlan.', is_key=False, mandatory=False, type=DTypeIntegerUnsigned(name='uint16', description=None, reference=None, units=None, exts=[], builtin_type='uint16', default=None, ranges=Ranges([(1, 4094)])), adata_name='native_vlan')
 ])
 
-SRC_DNODE_CHILD_21: DList = DList(module='stratoweave-rfs', namespace='http://stratoweave.org/yang/stratoweave-rfs', prefix='sw-rfs', name='rfs', key=['name'], config=True, min_elements=0, ordered_by='system', adata_name='rfs', children=[SRC_DNODE_CHILD_22, SRC_DNODE_CHILD_23, SRC_DNODE_CHILD_24, SRC_DNODE_CHILD_25, SRC_DNODE_CHILD_26, SRC_DNODE_CHILD_27, SRC_DNODE_CHILD_28])
+SRC_DNODE_CHILD_21: DList = DList(module='stratoweave-rfs', namespace='http://stratoweave.org/yang/stratoweave-rfs', prefix='sw-rfs', name='rfs', key=['name'], config=True, min_elements=0, ordered_by='system', adata_name='rfs', children=[SRC_DNODE_CHILD_22, SRC_DNODE_CHILD_23, SRC_DNODE_CHILD_34, SRC_DNODE_CHILD_35, SRC_DNODE_CHILD_36, SRC_DNODE_CHILD_37, SRC_DNODE_CHILD_38])
 
 SRC_DNODE: DRoot = DRoot(
     children=[SRC_DNODE_CHILD_0, SRC_DNODE_CHILD_21],
@@ -350,6 +368,42 @@ SRC_YANG_0: str = r"""module dorsi-rfs {
                      of every port, so its base configuration renders all
                      its physical ports, these as routed ports.";
                 type string;
+            }
+            container vpc {
+                presence "The leaf is in a vPC domain.";
+                description
+                    "The vPC domain of a Cisco NX-OS leaf and the other leaf of
+                     its pair: the peer link, the VTEP address they share and
+                     the routed link between them over the peer link.";
+                leaf domain {
+                    type uint16 {
+                        range "1..1000";
+                    }
+                    mandatory true;
+                }
+                leaf vtep-address {
+                    description "Shared VTEP address, secondary on the loopback.";
+                    type string;
+                    mandatory true;
+                }
+                leaf peer-management-address {
+                    description "Where the keepalives go, without a prefix length.";
+                    type string;
+                    mandatory true;
+                }
+                leaf peer-asn {
+                    type inet:as-number;
+                    mandatory true;
+                }
+                leaf first {
+                    description "The first of the two leaves.";
+                    type boolean;
+                    mandatory true;
+                }
+                leaf-list member {
+                    description "The ports of the peer link.";
+                    type string;
+                }
             }
             list overlay-peer {
                 description
@@ -577,6 +631,12 @@ SRC_YANG_0: str = r"""module dorsi-rfs {
                     "Ethernet segment identifier of a dual-homed server,
                      absent for a single-homed one.";
                 type string;
+            }
+            leaf vpc {
+                description "The vPC of a dual-homed server on Cisco NX-OS.";
+                type uint16 {
+                    range "1..1000";
+                }
             }
             leaf-list member {
                 description
@@ -3010,6 +3070,7 @@ _ID_dorsi_rfs__asn: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'asn')
 _ID_dorsi_rfs__bfd: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'bfd')
 _ID_dorsi_rfs__bgp: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'bgp')
 _ID_dorsi_rfs__device: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'device')
+_ID_dorsi_rfs__domain: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'domain')
 _ID_dorsi_rfs__eos_dynamic_vlan_interface: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'eos-dynamic-vlan-interface')
 _ID_dorsi_rfs__esi: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'esi')
 _ID_dorsi_rfs__evi: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'evi')
@@ -3017,6 +3078,7 @@ _ID_dorsi_rfs__evpn: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'evpn')
 _ID_dorsi_rfs__fabric_base_config: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'fabric-base-config')
 _ID_dorsi_rfs__fabric_interface: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'fabric-interface')
 _ID_dorsi_rfs__fabric_port: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'fabric-port')
+_ID_dorsi_rfs__first: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'first')
 _ID_dorsi_rfs__gateway: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'gateway')
 _ID_dorsi_rfs__index: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'index')
 _ID_dorsi_rfs__interface: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'interface')
@@ -3038,6 +3100,7 @@ _ID_dorsi_rfs__native_vlan: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'native-vlan')
 _ID_dorsi_rfs__overlay_peer: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'overlay-peer')
 _ID_dorsi_rfs__peer_address: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'peer-address')
 _ID_dorsi_rfs__peer_asn: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'peer-asn')
+_ID_dorsi_rfs__peer_management_address: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'peer-management-address')
 _ID_dorsi_rfs__profile: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'profile')
 _ID_dorsi_rfs__remote: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'remote')
 _ID_dorsi_rfs__role: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'role')
@@ -3049,7 +3112,9 @@ _ID_dorsi_rfs__server_port: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'server-port')
 _ID_dorsi_rfs__trunk_vlan: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'trunk-vlan')
 _ID_dorsi_rfs__vlan: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'vlan')
 _ID_dorsi_rfs__vni: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'vni')
+_ID_dorsi_rfs__vpc: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'vpc')
 _ID_dorsi_rfs__vrf: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'vrf')
+_ID_dorsi_rfs__vtep_address: ygdata.Id = ygdata.Id(NS_dorsi_rfs, 'vtep-address')
 _ID_stratoweave_rfs__address: ygdata.Id = ygdata.Id(NS_stratoweave_rfs, 'address')
 _ID_stratoweave_rfs__algorithm: ygdata.Id = ygdata.Id(NS_stratoweave_rfs, 'algorithm')
 _ID_stratoweave_rfs__allow_staging: ygdata.Id = ygdata.Id(NS_stratoweave_rfs, 'allow-staging')
@@ -4035,6 +4100,40 @@ class stratoweave_rfs__rfs__fabric_base_config__dynstate(yadata.MNode):
 
 
 _breaker32: None = None
+class stratoweave_rfs__rfs__fabric_base_config__vpc(yadata.MNode):
+    domain: ?u64
+    vtep_address: ?str
+    peer_management_address: ?str
+    peer_asn: ?u64
+    first: ?bool
+    member: list[str]
+
+    mut def __init__(self, domain: ?u64=None, vtep_address: ?str=None, peer_management_address: ?str=None, peer_asn: ?u64=None, first: ?bool=None, member: ?list[str]=None) -> None:
+        self.domain = domain
+        self.vtep_address = vtep_address
+        self.peer_management_address = peer_management_address
+        self.peer_asn = peer_asn
+        self.first = first
+        self.member = member if member is not None else []
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['stratoweave-rfs:rfs', 'dorsi-rfs:fabric-base-config', 'vpc'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.Node) -> ?stratoweave_rfs__rfs__fabric_base_config__vpc:
+        if n is not None:
+            return stratoweave_rfs__rfs__fabric_base_config__vpc(domain=n.get_opt_u64(_ID_dorsi_rfs__domain), vtep_address=n.get_opt_str(_ID_dorsi_rfs__vtep_address), peer_management_address=n.get_opt_str(_ID_dorsi_rfs__peer_management_address), peer_asn=n.get_opt_u64(_ID_dorsi_rfs__peer_asn), first=n.get_opt_bool(_ID_dorsi_rfs__first), member=n.get_opt_strs(_ID_dorsi_rfs__member))
+        return None
+
+    mut def copy(self) -> stratoweave_rfs__rfs__fabric_base_config__vpc:
+        """Create a deep copy of this adata object"""
+        ad = stratoweave_rfs__rfs__fabric_base_config__vpc.from_gdata(self.to_gdata())
+        if ad is not None:
+            return ad
+        raise Exception('Unreachable in stratoweave_rfs__rfs__fabric_base_config__vpc.copy()')
+
+
+_breaker33: None = None
 class stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry(yadata.MNode):
     address: str
     asn: ?u64
@@ -4056,7 +4155,7 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry(yadata.MNode)
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry.from_gdata(self.to_gdata())
 
-_breaker33: None = None
+_breaker34: None = None
 class stratoweave_rfs__rfs__fabric_base_config__overlay_peer(yadata.MKeyedList[str, stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.address, elements)
@@ -4091,7 +4190,7 @@ class stratoweave_rfs__rfs__fabric_base_config__overlay_peer(yadata.MKeyedList[s
         return stratoweave_rfs__rfs__fabric_base_config__overlay_peer(elements=copied_elements)
 
 
-_breaker34: None = None
+_breaker35: None = None
 class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
     asn: u64
     role: ?str
@@ -4100,9 +4199,10 @@ class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
     management_gateway: ?str
     evpn: ?bool
     fabric_port: list[str]
+    vpc: ?stratoweave_rfs__rfs__fabric_base_config__vpc
     overlay_peer: stratoweave_rfs__rfs__fabric_base_config__overlay_peer
 
-    mut def __init__(self, asn: u64, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None, fabric_port: ?list[str]=None, overlay_peer: list[stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]=[]) -> None:
+    mut def __init__(self, asn: u64, role: ?str=None, ipv4_address: ?str=None, management_address: ?str=None, management_gateway: ?str=None, evpn: ?bool=None, fabric_port: ?list[str]=None, vpc: ?stratoweave_rfs__rfs__fabric_base_config__vpc=None, overlay_peer: list[stratoweave_rfs__rfs__fabric_base_config__overlay_peer_entry]=[]) -> None:
         self.asn = asn
         self.role = role
         self.ipv4_address = ipv4_address
@@ -4110,20 +4210,39 @@ class stratoweave_rfs__rfs__fabric_base_config_entry(yadata.MNode):
         self.management_gateway = management_gateway
         self.evpn = evpn
         self.fabric_port = fabric_port if fabric_port is not None else []
+        self.vpc = vpc
         self.overlay_peer = stratoweave_rfs__rfs__fabric_base_config__overlay_peer(elements=overlay_peer)
+
+    mut def create_vpc(self, domain: ?u64=None, vtep_address: ?str=None, peer_management_address: ?str=None, peer_asn: ?u64=None, first: ?bool=None) -> stratoweave_rfs__rfs__fabric_base_config__vpc:
+        existing = self.vpc
+        if existing is not None:
+            if domain is not None:
+                existing.domain = domain
+            if vtep_address is not None:
+                existing.vtep_address = vtep_address
+            if peer_management_address is not None:
+                existing.peer_management_address = peer_management_address
+            if peer_asn is not None:
+                existing.peer_asn = peer_asn
+            if first is not None:
+                existing.first = first
+            return existing
+        res = stratoweave_rfs__rfs__fabric_base_config__vpc(domain=domain, vtep_address=vtep_address, peer_management_address=peer_management_address, peer_asn=peer_asn, first=first)
+        self.vpc = res
+        return res
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['stratoweave-rfs:rfs', 'dorsi-rfs:fabric-base-config'], prev=prev)
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> stratoweave_rfs__rfs__fabric_base_config_entry:
-        return stratoweave_rfs__rfs__fabric_base_config_entry(asn=n.get_u64(_ID_dorsi_rfs__asn), role=n.get_opt_str(_ID_dorsi_rfs__role), ipv4_address=n.get_opt_str(_ID_dorsi_rfs__ipv4_address), management_address=n.get_opt_str(_ID_dorsi_rfs__management_address), management_gateway=n.get_opt_str(_ID_dorsi_rfs__management_gateway), evpn=n.get_opt_bool(_ID_dorsi_rfs__evpn), fabric_port=n.get_opt_strs(_ID_dorsi_rfs__fabric_port), overlay_peer=stratoweave_rfs__rfs__fabric_base_config__overlay_peer.from_gdata(n.get_opt_list(_ID_dorsi_rfs__overlay_peer)))
+        return stratoweave_rfs__rfs__fabric_base_config_entry(asn=n.get_u64(_ID_dorsi_rfs__asn), role=n.get_opt_str(_ID_dorsi_rfs__role), ipv4_address=n.get_opt_str(_ID_dorsi_rfs__ipv4_address), management_address=n.get_opt_str(_ID_dorsi_rfs__management_address), management_gateway=n.get_opt_str(_ID_dorsi_rfs__management_gateway), evpn=n.get_opt_bool(_ID_dorsi_rfs__evpn), fabric_port=n.get_opt_strs(_ID_dorsi_rfs__fabric_port), vpc=stratoweave_rfs__rfs__fabric_base_config__vpc.from_gdata(n.get_opt_cnt(_ID_dorsi_rfs__vpc)), overlay_peer=stratoweave_rfs__rfs__fabric_base_config__overlay_peer.from_gdata(n.get_opt_list(_ID_dorsi_rfs__overlay_peer)))
 
     mut def copy(self) -> stratoweave_rfs__rfs__fabric_base_config_entry:
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__fabric_base_config_entry.from_gdata(self.to_gdata())
 
-_breaker35: None = None
+_breaker36: None = None
 class stratoweave_rfs__rfs__fabric_base_config(yadata.MKeyedList[u64, stratoweave_rfs__rfs__fabric_base_config_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__fabric_base_config_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.asn, elements)
@@ -4164,7 +4283,7 @@ class stratoweave_rfs__rfs__fabric_base_config(yadata.MKeyedList[u64, stratoweav
         return stratoweave_rfs__rfs__fabric_base_config(elements=copied_elements)
 
 
-_breaker36: None = None
+_breaker37: None = None
 class stratoweave_rfs__rfs__mac_vrf__irb(yadata.MNode):
     index: ?u64
     gateway: ?str
@@ -4192,7 +4311,7 @@ class stratoweave_rfs__rfs__mac_vrf__irb(yadata.MNode):
         raise Exception('Unreachable in stratoweave_rfs__rfs__mac_vrf__irb.copy()')
 
 
-_breaker37: None = None
+_breaker38: None = None
 class stratoweave_rfs__rfs__mac_vrf__interface_entry(yadata.MNode):
     name: str
     vlan: ?u64
@@ -4212,7 +4331,7 @@ class stratoweave_rfs__rfs__mac_vrf__interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__mac_vrf__interface_entry.from_gdata(self.to_gdata())
 
-_breaker38: None = None
+_breaker39: None = None
 class stratoweave_rfs__rfs__mac_vrf__interface(yadata.MKeyedList[str, stratoweave_rfs__rfs__mac_vrf__interface_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__mac_vrf__interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4245,7 +4364,7 @@ class stratoweave_rfs__rfs__mac_vrf__interface(yadata.MKeyedList[str, stratoweav
         return stratoweave_rfs__rfs__mac_vrf__interface(elements=copied_elements)
 
 
-_breaker39: None = None
+_breaker40: None = None
 class stratoweave_rfs__rfs__mac_vrf_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -4291,7 +4410,7 @@ class stratoweave_rfs__rfs__mac_vrf_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__mac_vrf_entry.from_gdata(self.to_gdata())
 
-_breaker40: None = None
+_breaker41: None = None
 class stratoweave_rfs__rfs__mac_vrf(yadata.MKeyedList[str, stratoweave_rfs__rfs__mac_vrf_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__mac_vrf_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4332,7 +4451,7 @@ class stratoweave_rfs__rfs__mac_vrf(yadata.MKeyedList[str, stratoweave_rfs__rfs_
         return stratoweave_rfs__rfs__mac_vrf(elements=copied_elements)
 
 
-_breaker41: None = None
+_breaker42: None = None
 class stratoweave_rfs__rfs__ip_vrf_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -4362,7 +4481,7 @@ class stratoweave_rfs__rfs__ip_vrf_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__ip_vrf_entry.from_gdata(self.to_gdata())
 
-_breaker42: None = None
+_breaker43: None = None
 class stratoweave_rfs__rfs__ip_vrf(yadata.MKeyedList[str, stratoweave_rfs__rfs__ip_vrf_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__ip_vrf_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4403,7 +4522,7 @@ class stratoweave_rfs__rfs__ip_vrf(yadata.MKeyedList[str, stratoweave_rfs__rfs__
         return stratoweave_rfs__rfs__ip_vrf(elements=copied_elements)
 
 
-_breaker43: None = None
+_breaker44: None = None
 class stratoweave_rfs__rfs__server_lag__dynstate(yadata.MNode):
     lag_present: ?bool
 
@@ -4424,23 +4543,25 @@ class stratoweave_rfs__rfs__server_lag__dynstate(yadata.MNode):
         return stratoweave_rfs__rfs__server_lag__dynstate.from_gdata(self.to_gdata())
 
 
-_breaker44: None = None
+_breaker45: None = None
 class stratoweave_rfs__rfs__server_lag_entry(yadata.MNode):
     name: str
     server: ?str
     lacp_system_id: ?str
     lacp_admin_key: ?u64
     esi: ?str
+    vpc: ?u64
     member: list[str]
     trunk_vlan: list[u64]
     native_vlan: ?u64
 
-    mut def __init__(self, name: str, server: ?str=None, lacp_system_id: ?str=None, lacp_admin_key: ?u64=None, esi: ?str=None, member: ?list[str]=None, trunk_vlan: ?list[u64]=None, native_vlan: ?u64=None) -> None:
+    mut def __init__(self, name: str, server: ?str=None, lacp_system_id: ?str=None, lacp_admin_key: ?u64=None, esi: ?str=None, vpc: ?u64=None, member: ?list[str]=None, trunk_vlan: ?list[u64]=None, native_vlan: ?u64=None) -> None:
         self.name = name
         self.server = server
         self.lacp_system_id = lacp_system_id
         self.lacp_admin_key = lacp_admin_key
         self.esi = esi
+        self.vpc = vpc
         self.member = member if member is not None else []
         self.trunk_vlan = trunk_vlan if trunk_vlan is not None else []
         self.native_vlan = native_vlan
@@ -4450,18 +4571,18 @@ class stratoweave_rfs__rfs__server_lag_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> stratoweave_rfs__rfs__server_lag_entry:
-        return stratoweave_rfs__rfs__server_lag_entry(name=n.get_str(_ID_dorsi_rfs__name), server=n.get_opt_str(_ID_dorsi_rfs__server), lacp_system_id=n.get_opt_str(_ID_dorsi_rfs__lacp_system_id), lacp_admin_key=n.get_opt_u64(_ID_dorsi_rfs__lacp_admin_key), esi=n.get_opt_str(_ID_dorsi_rfs__esi), member=n.get_opt_strs(_ID_dorsi_rfs__member), trunk_vlan=n.get_opt_u64s(_ID_dorsi_rfs__trunk_vlan), native_vlan=n.get_opt_u64(_ID_dorsi_rfs__native_vlan))
+        return stratoweave_rfs__rfs__server_lag_entry(name=n.get_str(_ID_dorsi_rfs__name), server=n.get_opt_str(_ID_dorsi_rfs__server), lacp_system_id=n.get_opt_str(_ID_dorsi_rfs__lacp_system_id), lacp_admin_key=n.get_opt_u64(_ID_dorsi_rfs__lacp_admin_key), esi=n.get_opt_str(_ID_dorsi_rfs__esi), vpc=n.get_opt_u64(_ID_dorsi_rfs__vpc), member=n.get_opt_strs(_ID_dorsi_rfs__member), trunk_vlan=n.get_opt_u64s(_ID_dorsi_rfs__trunk_vlan), native_vlan=n.get_opt_u64(_ID_dorsi_rfs__native_vlan))
 
     mut def copy(self) -> stratoweave_rfs__rfs__server_lag_entry:
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__server_lag_entry.from_gdata(self.to_gdata())
 
-_breaker45: None = None
+_breaker46: None = None
 class stratoweave_rfs__rfs__server_lag(yadata.MKeyedList[str, stratoweave_rfs__rfs__server_lag_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__server_lag_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
 
-    mut def create(self, key: str, server: ?str=None, lacp_system_id: ?str=None, lacp_admin_key: ?u64=None, esi: ?str=None, native_vlan: ?u64=None) -> stratoweave_rfs__rfs__server_lag_entry:
+    mut def create(self, key: str, server: ?str=None, lacp_system_id: ?str=None, lacp_admin_key: ?u64=None, esi: ?str=None, vpc: ?u64=None, native_vlan: ?u64=None) -> stratoweave_rfs__rfs__server_lag_entry:
         e = self.get(key)
         if e is not None:
             if server is not None:
@@ -4472,11 +4593,13 @@ class stratoweave_rfs__rfs__server_lag(yadata.MKeyedList[str, stratoweave_rfs__r
                 e.lacp_admin_key = lacp_admin_key
             if esi is not None:
                 e.esi = esi
+            if vpc is not None:
+                e.vpc = vpc
             if native_vlan is not None:
                 e.native_vlan = native_vlan
             return e
         name = key
-        res = stratoweave_rfs__rfs__server_lag_entry(name=name, server=server, lacp_system_id=lacp_system_id, lacp_admin_key=lacp_admin_key, esi=esi, native_vlan=native_vlan)
+        res = stratoweave_rfs__rfs__server_lag_entry(name=name, server=server, lacp_system_id=lacp_system_id, lacp_admin_key=lacp_admin_key, esi=esi, vpc=vpc, native_vlan=native_vlan)
         self._append(res)
         return res
 
@@ -4497,7 +4620,7 @@ class stratoweave_rfs__rfs__server_lag(yadata.MKeyedList[str, stratoweave_rfs__r
         return stratoweave_rfs__rfs__server_lag(elements=copied_elements)
 
 
-_breaker46: None = None
+_breaker47: None = None
 class stratoweave_rfs__rfs__fabric_interface__remote(yadata.MNode):
     device: ?str
     interface: ?str
@@ -4520,7 +4643,7 @@ class stratoweave_rfs__rfs__fabric_interface__remote(yadata.MNode):
         return stratoweave_rfs__rfs__fabric_interface__remote.from_gdata(self.to_gdata())
 
 
-_breaker47: None = None
+_breaker48: None = None
 class stratoweave_rfs__rfs__fabric_interface__bgp(yadata.MNode):
     peer_address: ?str
     peer_asn: ?u64
@@ -4545,7 +4668,7 @@ class stratoweave_rfs__rfs__fabric_interface__bgp(yadata.MNode):
         return stratoweave_rfs__rfs__fabric_interface__bgp.from_gdata(self.to_gdata())
 
 
-_breaker48: None = None
+_breaker49: None = None
 class stratoweave_rfs__rfs__fabric_interface_entry(yadata.MNode):
     name: str
     ipv4_address: ?str
@@ -4571,7 +4694,7 @@ class stratoweave_rfs__rfs__fabric_interface_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__fabric_interface_entry.from_gdata(self.to_gdata())
 
-_breaker49: None = None
+_breaker50: None = None
 class stratoweave_rfs__rfs__fabric_interface(yadata.MKeyedList[str, stratoweave_rfs__rfs__fabric_interface_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__fabric_interface_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4606,7 +4729,7 @@ class stratoweave_rfs__rfs__fabric_interface(yadata.MKeyedList[str, stratoweave_
         return stratoweave_rfs__rfs__fabric_interface(elements=copied_elements)
 
 
-_breaker50: None = None
+_breaker51: None = None
 class stratoweave_rfs__rfs__server_port_entry(yadata.MNode):
     name: str
     server: ?str
@@ -4636,7 +4759,7 @@ class stratoweave_rfs__rfs__server_port_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs__server_port_entry.from_gdata(self.to_gdata())
 
-_breaker51: None = None
+_breaker52: None = None
 class stratoweave_rfs__rfs__server_port(yadata.MKeyedList[str, stratoweave_rfs__rfs__server_port_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs__server_port_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4677,7 +4800,7 @@ class stratoweave_rfs__rfs__server_port(yadata.MKeyedList[str, stratoweave_rfs__
         return stratoweave_rfs__rfs__server_port(elements=copied_elements)
 
 
-_breaker52: None = None
+_breaker53: None = None
 class stratoweave_rfs__rfs_entry(yadata.MNode):
     name: str
     fabric_base_config: stratoweave_rfs__rfs__fabric_base_config
@@ -4707,7 +4830,7 @@ class stratoweave_rfs__rfs_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return stratoweave_rfs__rfs_entry.from_gdata(self.to_gdata())
 
-_breaker53: None = None
+_breaker54: None = None
 class stratoweave_rfs__rfs(yadata.MKeyedList[str, stratoweave_rfs__rfs_entry]):
     mut def __init__(self, elements: list[stratoweave_rfs__rfs_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -4738,7 +4861,7 @@ class stratoweave_rfs__rfs(yadata.MKeyedList[str, stratoweave_rfs__rfs_entry]):
         return stratoweave_rfs__rfs(elements=copied_elements)
 
 
-_breaker54: None = None
+_breaker55: None = None
 class root(yadata.MNode):
     device: stratoweave_rfs__device
     rfs: stratoweave_rfs__rfs

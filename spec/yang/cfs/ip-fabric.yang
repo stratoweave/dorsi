@@ -203,6 +203,43 @@ module ip-fabric {
         }
       }
 
+      list leaf-pair {
+        key name;
+        description
+          "Two leaves joined by links between them, on which a dual-homed
+           server connects to both without an EVPN ethernet segment: a vPC
+           domain of two Cisco NX-OS leaves. Every network of one of them is
+           placed on both.";
+        leaf name {
+          type string;
+        }
+        leaf first-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        leaf second-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        list link {
+          key "first-port";
+          unique "second-port";
+          min-elements 1;
+          description "A physical link between the two leaves.";
+          leaf first-port {
+            type string;
+          }
+          leaf second-port {
+            type string;
+            mandatory true;
+          }
+        }
+      }
+
       list tenant {
         key name;
         description

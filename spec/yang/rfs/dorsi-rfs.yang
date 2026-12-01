@@ -80,6 +80,42 @@ module dorsi-rfs {
                      its physical ports, these as routed ports.";
                 type string;
             }
+            container vpc {
+                presence "The leaf is in a vPC domain.";
+                description
+                    "The vPC domain of a Cisco NX-OS leaf and the other leaf of
+                     its pair: the peer link, the VTEP address they share and
+                     the routed link between them over the peer link.";
+                leaf domain {
+                    type uint16 {
+                        range "1..1000";
+                    }
+                    mandatory true;
+                }
+                leaf vtep-address {
+                    description "Shared VTEP address, secondary on the loopback.";
+                    type string;
+                    mandatory true;
+                }
+                leaf peer-management-address {
+                    description "Where the keepalives go, without a prefix length.";
+                    type string;
+                    mandatory true;
+                }
+                leaf peer-asn {
+                    type inet:as-number;
+                    mandatory true;
+                }
+                leaf first {
+                    description "The first of the two leaves.";
+                    type boolean;
+                    mandatory true;
+                }
+                leaf-list member {
+                    description "The ports of the peer link.";
+                    type string;
+                }
+            }
             list overlay-peer {
                 description
                     "An eBGP session between loopbacks that carries EVPN
@@ -306,6 +342,12 @@ module dorsi-rfs {
                     "Ethernet segment identifier of a dual-homed server,
                      absent for a single-homed one.";
                 type string;
+            }
+            leaf vpc {
+                description "The vPC of a dual-homed server on Cisco NX-OS.";
+                type uint16 {
+                    range "1..1000";
+                }
             }
             leaf-list member {
                 description

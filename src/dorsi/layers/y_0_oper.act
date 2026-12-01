@@ -236,7 +236,17 @@ DMust(condition="(../switch[name=current()/lower-switch]/role='leaf' and\n   ../
     ])
 ])
 
-SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='tenant', key=['name'], config=True, description='A tenant of the EVPN-VXLAN overlay. Its networks are bridged\nbetween the leaves over VXLAN, with EVPN as the control plane.\nA network is placed only on the leaves of the servers attached\nto it.', min_elements=0, ordered_by='system', adata_name='tenant', children=[
+SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='leaf-pair', key=['name'], config=True, description='Two leaves joined by links between them, on which a dual-homed\nserver connects to both without an EVPN ethernet segment: a vPC\ndomain of two Cisco NX-OS leaves. Every network of one of them is\nplaced on both.', min_elements=0, ordered_by='system', adata_name='leaf_pair', children=[
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='first-switch', config=True, is_key=False, mandatory=True, type=DTypeLeafref(name='leafref', description=None, reference=None, units=None, exts=[], builtin_type='leafref', default=None, path=yxpath.AbsoluteLocationPath([yxpath.NodeTestStep(None, 'ip-fabric', []), yxpath.NodeTestStep(None, 'fabric', []), yxpath.NodeTestStep(None, 'switch', []), yxpath.NodeTestStep(None, 'name', [])]), require_instance=False, target_type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[])), adata_name='first_switch'),
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='second-switch', config=True, is_key=False, mandatory=True, type=DTypeLeafref(name='leafref', description=None, reference=None, units=None, exts=[], builtin_type='leafref', default=None, path=yxpath.AbsoluteLocationPath([yxpath.NodeTestStep(None, 'ip-fabric', []), yxpath.NodeTestStep(None, 'fabric', []), yxpath.NodeTestStep(None, 'switch', []), yxpath.NodeTestStep(None, 'name', [])]), require_instance=False, target_type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[])), adata_name='second_switch'),
+    DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='link', key=['first-port'], config=True, description='A physical link between the two leaves.', min_elements=1, ordered_by='system', adata_name='link', children=[
+        DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='first-port', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='first_port'),
+        DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='second-port', config=True, is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='second_port')
+    ])
+])
+
+SRC_DNODE_CHILD_44: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='tenant', key=['name'], config=True, description='A tenant of the EVPN-VXLAN overlay. Its networks are bridged\nbetween the leaves over VXLAN, with EVPN as the control plane.\nA network is placed only on the leaves of the servers attached\nto it.', min_elements=0, ordered_by='system', adata_name='tenant', children=[
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
     DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='vrf', key=['name'], config=True, description='A routed VRF: an IP-VRF on each leaf of its networks, routing\nbetween them with symmetric IRB. A leaf reaches the networks\nof the VRF it has no server in through EVPN IP prefix routes\n(type 5).', min_elements=0, ordered_by='system', adata_name='vrf', children=[
         DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -264,9 +274,9 @@ SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.
     ])
 ])
 
-SRC_DNODE_CHILD_45: DLeaf = DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, description='Server name.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
+SRC_DNODE_CHILD_46: DLeaf = DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, description='Server name.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name')
 
-SRC_DNODE_CHILD_46: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='state', config=False, description='State of the LAG of the server on each of its leaves, for a\nserver attached to the overlay over a LAG, lifted from the RFS\nserver-lag entries of the leaves.', presence=False, adata_name='state', children=[
+SRC_DNODE_CHILD_47: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='state', config=False, description='State of the LAG of the server on each of its leaves, for a\nserver attached to the overlay over a LAG, lifted from the RFS\nserver-lag entries of the leaves.', presence=False, adata_name='state', children=[
     DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='lag', key=['switch'], config=False, min_elements=0, ordered_by='system', adata_name='lag', children=[
         DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='switch', config=False, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='switch'),
         DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=False, description='The LAG, such as lag1.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -275,7 +285,7 @@ SRC_DNODE_CHILD_46: DContainer = DContainer(module='ip-fabric', namespace='http:
     ])
 ])
 
-SRC_DNODE_CHILD_47: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='attachment', key=[
+SRC_DNODE_CHILD_48: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='attachment', key=[
 'tenant',
 'network'
     ], config=True, description='An overlay network the server is attached to, on all of its\nlinks.', min_elements=0, ordered_by='system', adata_name='attachment', children=[
@@ -285,7 +295,7 @@ SRC_DNODE_CHILD_47: DList = DList(module='ip-fabric', namespace='http://example.
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='ipv4-address', config=True, description='Address and prefix length of the server in the network, such\nas 10.10.10.11/24. dorsi does not configure servers; the\naddress is checked against the other servers of the network\nand documents the test setup.', is_key=False, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='ipv4_address')
 ])
 
-SRC_DNODE_CHILD_48: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='connectivity', config=True, description='Server connectivity profile.', must=[
+SRC_DNODE_CHILD_49: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='connectivity', config=True, description='Server connectivity profile.', must=[
 DMust(condition="(profile='single-homed' and\n   not(link[switch!=current()/link[1]/switch])) or\n(profile='dual-homed' and\n   link[switch!=current()/link[1]/switch] and\n   not(link[switch!=current()/link[1]/switch and\n     switch!=current()/link[switch!=current()/link[1]/switch][1]/switch]))", description=None, error_app_tag=None, error_message='The profile requires links to exactly one or two distinct leaves.', reference=None)
     ], presence=False, adata_name='connectivity', children=[
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='profile', config=True, default='dual-homed', is_key=False, mandatory=False, type=DTypeEnum(name='enumeration', description=None, reference=None, units=None, exts=[], builtin_type='enumeration', default=None, name_to_val={'single-homed':0, 'dual-homed':1}), adata_name='profile'),
@@ -309,11 +319,11 @@ DMust(condition="../../../switch[name=current()/switch]/role='leaf'", descriptio
     ])
 ])
 
-SRC_DNODE_CHILD_44: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='server', key=['name'], config=True, description='Connectivity requirements for a server.', min_elements=0, ordered_by='system', adata_name='server', children=[SRC_DNODE_CHILD_45, SRC_DNODE_CHILD_46, SRC_DNODE_CHILD_47, SRC_DNODE_CHILD_48])
+SRC_DNODE_CHILD_45: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='server', key=['name'], config=True, description='Connectivity requirements for a server.', min_elements=0, ordered_by='system', adata_name='server', children=[SRC_DNODE_CHILD_46, SRC_DNODE_CHILD_47, SRC_DNODE_CHILD_48, SRC_DNODE_CHILD_49])
 
 SRC_DNODE_CHILD_39: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='fabric', key=['name'], config=True, description='A complete physical fabric.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='transform', arg='dorsi.cfs.Fabric', exts=[])
-    ], adata_name='fabric', children=[SRC_DNODE_CHILD_40, SRC_DNODE_CHILD_41, SRC_DNODE_CHILD_42, SRC_DNODE_CHILD_43, SRC_DNODE_CHILD_44])
+    ], adata_name='fabric', children=[SRC_DNODE_CHILD_40, SRC_DNODE_CHILD_41, SRC_DNODE_CHILD_42, SRC_DNODE_CHILD_43, SRC_DNODE_CHILD_44, SRC_DNODE_CHILD_45])
 
 SRC_DNODE_CHILD_38: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='ip-fabric', config=True, description='IP fabric underlay service model.', presence=False, adata_name='ip_fabric', children=[SRC_DNODE_CHILD_39])
 
@@ -525,6 +535,43 @@ SRC_YANG_0: str = r"""module ip-fabric {
             leaf interface {
               type string;
             }
+          }
+        }
+      }
+
+      list leaf-pair {
+        key name;
+        description
+          "Two leaves joined by links between them, on which a dual-homed
+           server connects to both without an EVPN ethernet segment: a vPC
+           domain of two Cisco NX-OS leaves. Every network of one of them is
+           placed on both.";
+        leaf name {
+          type string;
+        }
+        leaf first-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        leaf second-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        list link {
+          key "first-port";
+          unique "second-port";
+          min-elements 1;
+          description "A physical link between the two leaves.";
+          leaf first-port {
+            type string;
+          }
+          leaf second-port {
+            type string;
+            mandatory true;
           }
         }
       }
@@ -3669,12 +3716,15 @@ _ID_ip_fabric__es_status: ygdata.Id = ygdata.Id(NS_ip_fabric, 'es-status')
 _ID_ip_fabric__evpn_status: ygdata.Id = ygdata.Id(NS_ip_fabric, 'evpn-status')
 _ID_ip_fabric__fabric: ygdata.Id = ygdata.Id(NS_ip_fabric, 'fabric')
 _ID_ip_fabric__fabric_link: ygdata.Id = ygdata.Id(NS_ip_fabric, 'fabric-link')
+_ID_ip_fabric__first_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'first-port')
+_ID_ip_fabric__first_switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'first-switch')
 _ID_ip_fabric__gateway: ygdata.Id = ygdata.Id(NS_ip_fabric, 'gateway')
 _ID_ip_fabric__id: ygdata.Id = ygdata.Id(NS_ip_fabric, 'id')
 _ID_ip_fabric__interface: ygdata.Id = ygdata.Id(NS_ip_fabric, 'interface')
 _ID_ip_fabric__ip_fabric: ygdata.Id = ygdata.Id(NS_ip_fabric, 'ip-fabric')
 _ID_ip_fabric__ipv4_address: ygdata.Id = ygdata.Id(NS_ip_fabric, 'ipv4-address')
 _ID_ip_fabric__lag: ygdata.Id = ygdata.Id(NS_ip_fabric, 'lag')
+_ID_ip_fabric__leaf_pair: ygdata.Id = ygdata.Id(NS_ip_fabric, 'leaf-pair')
 _ID_ip_fabric__link: ygdata.Id = ygdata.Id(NS_ip_fabric, 'link')
 _ID_ip_fabric__link_status: ygdata.Id = ygdata.Id(NS_ip_fabric, 'link-status')
 _ID_ip_fabric__lower_neighbor: ygdata.Id = ygdata.Id(NS_ip_fabric, 'lower-neighbor')
@@ -3692,6 +3742,8 @@ _ID_ip_fabric__plane: ygdata.Id = ygdata.Id(NS_ip_fabric, 'plane')
 _ID_ip_fabric__pod: ygdata.Id = ygdata.Id(NS_ip_fabric, 'pod')
 _ID_ip_fabric__profile: ygdata.Id = ygdata.Id(NS_ip_fabric, 'profile')
 _ID_ip_fabric__role: ygdata.Id = ygdata.Id(NS_ip_fabric, 'role')
+_ID_ip_fabric__second_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'second-port')
+_ID_ip_fabric__second_switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'second-switch')
 _ID_ip_fabric__server: ygdata.Id = ygdata.Id(NS_ip_fabric, 'server')
 _ID_ip_fabric__server_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'server-port')
 _ID_ip_fabric__state: ygdata.Id = ygdata.Id(NS_ip_fabric, 'state')
@@ -5222,6 +5274,118 @@ class ip_fabric__ip_fabric__fabric__fabric_link(yadata.MKeyedList[(lower_switch:
 
 
 _breaker46: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(yadata.MNode):
+    first_port: str
+    second_port: ?str
+
+    mut def __init__(self, first_port: str, second_port: ?str=None) -> None:
+        self.first_port = first_port
+        self.second_port = second_port
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['ip-fabric:ip-fabric', 'fabric', 'leaf-pair', 'link'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(first_port=n.get_str(_ID_ip_fabric__first_port), second_port=n.get_opt_str(_ID_ip_fabric__second_port))
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        """Create a deep copy of this adata object"""
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link_entry.from_gdata(self.to_gdata())
+
+_breaker47: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair__link(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]):
+    mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.first_port, elements)
+
+    mut def create(self, key: str, second_port: ?str=None) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        e = self.get(key)
+        if e is not None:
+            if second_port is not None:
+                e.second_port = second_port
+            return e
+        first_port = key
+        res = ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(first_port=first_port, second_port=second_port)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]:
+        if n is not None:
+            return [ip_fabric__ip_fabric__fabric__leaf_pair__link_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair__link:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link(elements=copied_elements)
+
+
+_breaker48: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair_entry(yadata.MNode):
+    name: str
+    first_switch: ?str
+    second_switch: ?str
+    link: ip_fabric__ip_fabric__fabric__leaf_pair__link
+
+    mut def __init__(self, name: str, first_switch: ?str=None, second_switch: ?str=None, link: list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]=[]) -> None:
+        self.name = name
+        self.first_switch = first_switch
+        self.second_switch = second_switch
+        self.link = ip_fabric__ip_fabric__fabric__leaf_pair__link(elements=link)
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['ip-fabric:ip-fabric', 'fabric', 'leaf-pair'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        return ip_fabric__ip_fabric__fabric__leaf_pair_entry(name=n.get_str(_ID_ip_fabric__name), first_switch=n.get_opt_str(_ID_ip_fabric__first_switch), second_switch=n.get_opt_str(_ID_ip_fabric__second_switch), link=ip_fabric__ip_fabric__fabric__leaf_pair__link.from_gdata(n.get_opt_list(_ID_ip_fabric__link)))
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        """Create a deep copy of this adata object"""
+        return ip_fabric__ip_fabric__fabric__leaf_pair_entry.from_gdata(self.to_gdata())
+
+_breaker49: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__leaf_pair_entry]):
+    mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
+
+    mut def create(self, key: str, first_switch: ?str=None, second_switch: ?str=None) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        e = self.get(key)
+        if e is not None:
+            if first_switch is not None:
+                e.first_switch = first_switch
+            if second_switch is not None:
+                e.second_switch = second_switch
+            return e
+        name = key
+        res = ip_fabric__ip_fabric__fabric__leaf_pair_entry(name=name, first_switch=first_switch, second_switch=second_switch)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]:
+        if n is not None:
+            return [ip_fabric__ip_fabric__fabric__leaf_pair_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return ip_fabric__ip_fabric__fabric__leaf_pair(elements=copied_elements)
+
+
+_breaker50: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry(yadata.MNode):
     switch: str
     oper_status: ?str
@@ -5243,7 +5407,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry(yadata.M
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry.from_gdata(self.to_gdata())
 
-_breaker47: None = None
+_breaker51: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.switch, elements)
@@ -5278,7 +5442,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement(yadata.MKeyedL
         return ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement(elements=copied_elements)
 
 
-_breaker48: None = None
+_breaker52: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf__state(yadata.MNode):
     placement: ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement
 
@@ -5299,7 +5463,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state(yadata.MNode):
         return ip_fabric__ip_fabric__fabric__tenant__vrf__state.from_gdata(self.to_gdata())
 
 
-_breaker49: None = None
+_breaker53: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -5321,7 +5485,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__vrf_entry.from_gdata(self.to_gdata())
 
-_breaker50: None = None
+_breaker54: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__vrf_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__vrf_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5354,7 +5518,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf(yadata.MKeyedList[str, ip_fabric
         return ip_fabric__ip_fabric__fabric__tenant__vrf(elements=copied_elements)
 
 
-_breaker51: None = None
+_breaker55: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry(yadata.MNode):
     switch: str
     oper_status: ?str
@@ -5376,7 +5540,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry(yada
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry.from_gdata(self.to_gdata())
 
-_breaker52: None = None
+_breaker56: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network__state__placement(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.switch, elements)
@@ -5411,7 +5575,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state__placement(yadata.MKe
         return ip_fabric__ip_fabric__fabric__tenant__network__state__placement(elements=copied_elements)
 
 
-_breaker53: None = None
+_breaker57: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network__state(yadata.MNode):
     placement: ip_fabric__ip_fabric__fabric__tenant__network__state__placement
 
@@ -5432,7 +5596,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state(yadata.MNode):
         return ip_fabric__ip_fabric__fabric__tenant__network__state.from_gdata(self.to_gdata())
 
 
-_breaker54: None = None
+_breaker58: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -5458,7 +5622,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__network_entry.from_gdata(self.to_gdata())
 
-_breaker55: None = None
+_breaker59: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__network_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__network_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5495,7 +5659,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network(yadata.MKeyedList[str, ip_fa
         return ip_fabric__ip_fabric__fabric__tenant__network(elements=copied_elements)
 
 
-_breaker56: None = None
+_breaker60: None = None
 class ip_fabric__ip_fabric__fabric__tenant_entry(yadata.MNode):
     name: str
     vrf: ip_fabric__ip_fabric__fabric__tenant__vrf
@@ -5517,7 +5681,7 @@ class ip_fabric__ip_fabric__fabric__tenant_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant_entry.from_gdata(self.to_gdata())
 
-_breaker57: None = None
+_breaker61: None = None
 class ip_fabric__ip_fabric__fabric__tenant(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5548,7 +5712,7 @@ class ip_fabric__ip_fabric__fabric__tenant(yadata.MKeyedList[str, ip_fabric__ip_
         return ip_fabric__ip_fabric__fabric__tenant(elements=copied_elements)
 
 
-_breaker58: None = None
+_breaker62: None = None
 class ip_fabric__ip_fabric__fabric__server__state__lag_entry(yadata.MNode):
     switch: str
     name: ?str
@@ -5572,7 +5736,7 @@ class ip_fabric__ip_fabric__fabric__server__state__lag_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server__state__lag_entry.from_gdata(self.to_gdata())
 
-_breaker59: None = None
+_breaker63: None = None
 class ip_fabric__ip_fabric__fabric__server__state__lag(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__server__state__lag_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server__state__lag_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.switch, elements)
@@ -5609,7 +5773,7 @@ class ip_fabric__ip_fabric__fabric__server__state__lag(yadata.MKeyedList[str, ip
         return ip_fabric__ip_fabric__fabric__server__state__lag(elements=copied_elements)
 
 
-_breaker60: None = None
+_breaker64: None = None
 class ip_fabric__ip_fabric__fabric__server__state(yadata.MNode):
     lag: ip_fabric__ip_fabric__fabric__server__state__lag
 
@@ -5630,7 +5794,7 @@ class ip_fabric__ip_fabric__fabric__server__state(yadata.MNode):
         return ip_fabric__ip_fabric__fabric__server__state.from_gdata(self.to_gdata())
 
 
-_breaker61: None = None
+_breaker65: None = None
 class ip_fabric__ip_fabric__fabric__server__attachment_entry(yadata.MNode):
     tenant: str
     network: str
@@ -5654,7 +5818,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server__attachment_entry.from_gdata(self.to_gdata())
 
-_breaker62: None = None
+_breaker66: None = None
 class ip_fabric__ip_fabric__fabric__server__attachment(yadata.MKeyedList[(tenant: str, network: str), ip_fabric__ip_fabric__fabric__server__attachment_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server__attachment_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (tenant=e.tenant, network=e.network), elements)
@@ -5689,7 +5853,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment(yadata.MKeyedList[(tenant
         return ip_fabric__ip_fabric__fabric__server__attachment(elements=copied_elements)
 
 
-_breaker63: None = None
+_breaker67: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor(yadata.MNode):
     device: ?str
     interface: ?str
@@ -5712,7 +5876,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor(
         return ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor.from_gdata(self.to_gdata())
 
 
-_breaker64: None = None
+_breaker68: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link__state(yadata.MNode):
     link_status: ?str
     cabling_status: ?str
@@ -5737,7 +5901,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link__state(yadata.MNo
         return ip_fabric__ip_fabric__fabric__server__connectivity__link__state.from_gdata(self.to_gdata())
 
 
-_breaker65: None = None
+_breaker69: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry(yadata.MNode):
     switch: str
     switch_port: str
@@ -5761,7 +5925,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry(yadata.MNod
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server__connectivity__link_entry.from_gdata(self.to_gdata())
 
-_breaker66: None = None
+_breaker70: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link(yadata.MKeyedList[(switch: str, switch_port: str), ip_fabric__ip_fabric__fabric__server__connectivity__link_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server__connectivity__link_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (switch=e.switch, switch_port=e.switch_port), elements)
@@ -5794,7 +5958,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link(yadata.MKeyedList
         return ip_fabric__ip_fabric__fabric__server__connectivity__link(elements=copied_elements)
 
 
-_breaker67: None = None
+_breaker71: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity(yadata.MNode):
     profile: ?str
     link: ip_fabric__ip_fabric__fabric__server__connectivity__link
@@ -5817,7 +5981,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity(yadata.MNode):
         return ip_fabric__ip_fabric__fabric__server__connectivity.from_gdata(self.to_gdata())
 
 
-_breaker68: None = None
+_breaker72: None = None
 class ip_fabric__ip_fabric__fabric__server_entry(yadata.MNode):
     name: str
     state: ip_fabric__ip_fabric__fabric__server__state
@@ -5841,7 +6005,7 @@ class ip_fabric__ip_fabric__fabric__server_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server_entry.from_gdata(self.to_gdata())
 
-_breaker69: None = None
+_breaker73: None = None
 class ip_fabric__ip_fabric__fabric__server(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__server_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5872,18 +6036,20 @@ class ip_fabric__ip_fabric__fabric__server(yadata.MKeyedList[str, ip_fabric__ip_
         return ip_fabric__ip_fabric__fabric__server(elements=copied_elements)
 
 
-_breaker70: None = None
+_breaker74: None = None
 class ip_fabric__ip_fabric__fabric_entry(yadata.MNode):
     name: str
     switch: ip_fabric__ip_fabric__fabric__switch
     fabric_link: ip_fabric__ip_fabric__fabric__fabric_link
+    leaf_pair: ip_fabric__ip_fabric__fabric__leaf_pair
     tenant: ip_fabric__ip_fabric__fabric__tenant
     server: ip_fabric__ip_fabric__fabric__server
 
-    mut def __init__(self, name: str, switch: list[ip_fabric__ip_fabric__fabric__switch_entry]=[], fabric_link: list[ip_fabric__ip_fabric__fabric__fabric_link_entry]=[], tenant: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[], server: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
+    mut def __init__(self, name: str, switch: list[ip_fabric__ip_fabric__fabric__switch_entry]=[], fabric_link: list[ip_fabric__ip_fabric__fabric__fabric_link_entry]=[], leaf_pair: list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]=[], tenant: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[], server: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
         self.name = name
         self.switch = ip_fabric__ip_fabric__fabric__switch(elements=switch)
         self.fabric_link = ip_fabric__ip_fabric__fabric__fabric_link(elements=fabric_link)
+        self.leaf_pair = ip_fabric__ip_fabric__fabric__leaf_pair(elements=leaf_pair)
         self.tenant = ip_fabric__ip_fabric__fabric__tenant(elements=tenant)
         self.server = ip_fabric__ip_fabric__fabric__server(elements=server)
 
@@ -5892,13 +6058,13 @@ class ip_fabric__ip_fabric__fabric_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric_entry:
-        return ip_fabric__ip_fabric__fabric_entry(name=n.get_str(_ID_ip_fabric__name), switch=ip_fabric__ip_fabric__fabric__switch.from_gdata(n.get_opt_list(_ID_ip_fabric__switch)), fabric_link=ip_fabric__ip_fabric__fabric__fabric_link.from_gdata(n.get_opt_list(_ID_ip_fabric__fabric_link)), tenant=ip_fabric__ip_fabric__fabric__tenant.from_gdata(n.get_opt_list(_ID_ip_fabric__tenant)), server=ip_fabric__ip_fabric__fabric__server.from_gdata(n.get_opt_list(_ID_ip_fabric__server)))
+        return ip_fabric__ip_fabric__fabric_entry(name=n.get_str(_ID_ip_fabric__name), switch=ip_fabric__ip_fabric__fabric__switch.from_gdata(n.get_opt_list(_ID_ip_fabric__switch)), fabric_link=ip_fabric__ip_fabric__fabric__fabric_link.from_gdata(n.get_opt_list(_ID_ip_fabric__fabric_link)), leaf_pair=ip_fabric__ip_fabric__fabric__leaf_pair.from_gdata(n.get_opt_list(_ID_ip_fabric__leaf_pair)), tenant=ip_fabric__ip_fabric__fabric__tenant.from_gdata(n.get_opt_list(_ID_ip_fabric__tenant)), server=ip_fabric__ip_fabric__fabric__server.from_gdata(n.get_opt_list(_ID_ip_fabric__server)))
 
     mut def copy(self) -> ip_fabric__ip_fabric__fabric_entry:
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric_entry.from_gdata(self.to_gdata())
 
-_breaker71: None = None
+_breaker75: None = None
 class ip_fabric__ip_fabric__fabric(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5929,7 +6095,7 @@ class ip_fabric__ip_fabric__fabric(yadata.MKeyedList[str, ip_fabric__ip_fabric__
         return ip_fabric__ip_fabric__fabric(elements=copied_elements)
 
 
-_breaker72: None = None
+_breaker76: None = None
 class ip_fabric__ip_fabric(yadata.MNode):
     fabric: ip_fabric__ip_fabric__fabric
 
@@ -5950,7 +6116,7 @@ class ip_fabric__ip_fabric(yadata.MNode):
         return ip_fabric__ip_fabric.from_gdata(self.to_gdata())
 
 
-_breaker73: None = None
+_breaker77: None = None
 class root(yadata.MNode):
     tmf_store: stratoweave_tmf__tmf_store
     ip_fabric: ip_fabric__ip_fabric
@@ -5999,7 +6165,7 @@ def _present(n: ?ygdata.Node) -> ?ygdata.Node:
             return n
     return None
 
-_breaker74: None = None
+_breaker78: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__feature__constraint_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -6021,7 +6187,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__constraint_entry_sub
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.version, self.type, self.referredType]
         return direct
 
-_breaker75: None = None
+_breaker79: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature__constraint_dst(cb: action(?(service_id: str, feature_id: str, constraint_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature__constraint_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str, constraint_id: str) = None
@@ -6079,7 +6245,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__constraint_subs(Subs
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.version, self.type, self.referredType]
         return direct
 
-_breaker76: None = None
+_breaker80: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic__characteristicRelationship_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     relationshipType: SubscriptionNode
@@ -6095,7 +6261,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristi
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker77: None = None
+_breaker81: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic__characteristicRelationship_dst(cb: action(?(service_id: str, feature_id: str, featureCharacteristic_id: str, characteristicRelationship_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic__characteristicRelationship_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str, featureCharacteristic_id: str, characteristicRelationship_id: str) = None
@@ -6148,7 +6314,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristi
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker78: None = None
+_breaker82: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     name: SubscriptionNode
@@ -6166,7 +6332,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristi
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker79: None = None
+_breaker83: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic_dst(cb: action(?(service_id: str, feature_id: str, featureCharacteristic_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristic_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str, featureCharacteristic_id: str) = None
@@ -6220,7 +6386,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureCharacteristi
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker80: None = None
+_breaker84: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship__validFor_dst(cb: action(?(service_id: str, feature_id: str, featureRelationship_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship__validFor, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str, featureRelationship_id: str) = None
@@ -6267,7 +6433,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_
         a = stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship__validFor_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker81: None = None
+_breaker85: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     name: SubscriptionNode
@@ -6287,7 +6453,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_
         direct: list[SubscriptionNode] = [self.id, self.name, self.relationshipType, self.validFor, self.type]
         return direct
 
-_breaker82: None = None
+_breaker86: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_dst(cb: action(?(service_id: str, feature_id: str, featureRelationship_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str, featureRelationship_id: str) = None
@@ -6343,7 +6509,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature__featureRelationship_
         direct: list[SubscriptionNode] = [self.id, self.name, self.relationshipType, self.validFor, self.type]
         return direct
 
-_breaker83: None = None
+_breaker87: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__feature_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     isBundle: SubscriptionNode
@@ -6369,7 +6535,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature_entry_subs(Subscripti
         direct: list[SubscriptionNode] = [self.id, self.isBundle, self.isEnabled, self.name, self.constraint, self.featureCharacteristic, self.featureRelationship, self.type]
         return direct
 
-_breaker84: None = None
+_breaker88: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__feature_dst(cb: action(?(service_id: str, feature_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__feature_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, feature_id: str) = None
@@ -6430,7 +6596,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__feature_subs(SubscriptionNode
         direct: list[SubscriptionNode] = [self.id, self.isBundle, self.isEnabled, self.name, self.constraint, self.featureCharacteristic, self.featureRelationship, self.type]
         return direct
 
-_breaker85: None = None
+_breaker89: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__note_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     author: SubscriptionNode
@@ -6450,7 +6616,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__note_entry_subs(SubscriptionN
         direct: list[SubscriptionNode] = [self.id, self.author, self.date, self.text, self.type]
         return direct
 
-_breaker86: None = None
+_breaker90: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__note_dst(cb: action(?(service_id: str, note_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__note_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, note_id: str) = None
@@ -6505,7 +6671,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__note_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.id, self.author, self.date, self.text, self.type]
         return direct
 
-_breaker87: None = None
+_breaker91: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__place_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -6527,7 +6693,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__place_entry_subs(Subscription
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker88: None = None
+_breaker92: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__place_dst(cb: action(?(service_id: str, place_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__place_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, place_id: str) = None
@@ -6584,7 +6750,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__place_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker89: None = None
+_breaker93: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__relatedEntity_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -6606,7 +6772,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__relatedEntity_entry_subs(Subs
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker90: None = None
+_breaker94: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__relatedEntity_dst(cb: action(?(service_id: str, relatedEntity_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__relatedEntity_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, relatedEntity_id: str) = None
@@ -6663,7 +6829,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__relatedEntity_subs(Subscripti
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker91: None = None
+_breaker95: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__relatedParty_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -6685,7 +6851,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__relatedParty_entry_subs(Subsc
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker92: None = None
+_breaker96: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__relatedParty_dst(cb: action(?(service_id: str, relatedParty_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__relatedParty_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, relatedParty_id: str) = None
@@ -6742,7 +6908,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__relatedParty_subs(Subscriptio
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.role, self.type, self.referredType]
         return direct
 
-_breaker93: None = None
+_breaker97: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic__characteristicRelationship_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     relationshipType: SubscriptionNode
@@ -6758,7 +6924,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic__charac
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker94: None = None
+_breaker98: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic__characteristicRelationship_dst(cb: action(?(service_id: str, serviceCharacteristic_id: str, characteristicRelationship_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic__characteristicRelationship_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceCharacteristic_id: str, characteristicRelationship_id: str) = None
@@ -6810,7 +6976,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic__charac
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker95: None = None
+_breaker99: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     name: SubscriptionNode
@@ -6828,7 +6994,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic_entry_s
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker96: None = None
+_breaker100: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic_dst(cb: action(?(service_id: str, serviceCharacteristic_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceCharacteristic_id: str) = None
@@ -6881,7 +7047,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceCharacteristic_subs(Su
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker97: None = None
+_breaker101: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceOrderItem_entry_subs(SubscriptionNode):
     itemId: SubscriptionNode
     role: SubscriptionNode
@@ -6905,7 +7071,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceOrderItem_entry_subs(S
         direct: list[SubscriptionNode] = [self.itemId, self.role, self.serviceOrderHref, self.serviceOrderId, self.itemAction, self.type, self.referredType]
         return direct
 
-_breaker98: None = None
+_breaker102: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceOrderItem_dst(cb: action(?(service_id: str, serviceOrderItem_itemId: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceOrderItem_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceOrderItem_itemId: str) = None
@@ -6964,7 +7130,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceOrderItem_subs(Subscri
         direct: list[SubscriptionNode] = [self.itemId, self.role, self.serviceOrderHref, self.serviceOrderId, self.itemAction, self.type, self.referredType]
         return direct
 
-_breaker99: None = None
+_breaker103: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic__characteristicRelationship_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     relationshipType: SubscriptionNode
@@ -6980,7 +7146,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceR
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker100: None = None
+_breaker104: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic__characteristicRelationship_dst(cb: action(?(service_id: str, serviceRelationship_service: str, ServiceRelationshipCharacteristic_id: str, characteristicRelationship_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic__characteristicRelationship_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceRelationship_service: str, ServiceRelationshipCharacteristic_id: str, characteristicRelationship_id: str) = None
@@ -7033,7 +7199,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceR
         direct: list[SubscriptionNode] = [self.id, self.relationshipType, self.type]
         return direct
 
-_breaker101: None = None
+_breaker105: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     name: SubscriptionNode
@@ -7051,7 +7217,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceR
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker102: None = None
+_breaker106: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic_dst(cb: action(?(service_id: str, serviceRelationship_service: str, ServiceRelationshipCharacteristic_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceRelationshipCharacteristic_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceRelationship_service: str, ServiceRelationshipCharacteristic_id: str) = None
@@ -7105,7 +7271,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship__ServiceR
         direct: list[SubscriptionNode] = [self.id, self.name, self.characteristicRelationship, self.type]
         return direct
 
-_breaker103: None = None
+_breaker107: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship_entry_subs(SubscriptionNode):
     service: SubscriptionNode
     relationshipType: SubscriptionNode
@@ -7123,7 +7289,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship_entry_sub
         direct: list[SubscriptionNode] = [self.service, self.relationshipType, self.ServiceRelationshipCharacteristic, self.type]
         return direct
 
-_breaker104: None = None
+_breaker108: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship_dst(cb: action(?(service_id: str, serviceRelationship_service: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, serviceRelationship_service: str) = None
@@ -7176,7 +7342,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceRelationship_subs(Subs
         direct: list[SubscriptionNode] = [self.service, self.relationshipType, self.ServiceRelationshipCharacteristic, self.type]
         return direct
 
-_breaker105: None = None
+_breaker109: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__serviceSpecification_dst(cb: action(?(service_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__serviceSpecification, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str) = None
@@ -7227,7 +7393,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__serviceSpecification_subs(Sub
         a = stratoweave_tmf__tmf_store__tmf640__service__serviceSpecification_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker106: None = None
+_breaker110: None = None
 class stratoweave_tmf__tmf_store__tmf640__service__supportingResource_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -7247,7 +7413,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__supportingResource_entry_subs
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.type, self.referredType]
         return direct
 
-_breaker107: None = None
+_breaker111: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service__supportingResource_dst(cb: action(?(service_id: str, supportingResource_id: str), ?stratoweave_tmf__tmf_store__tmf640__service__supportingResource_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str, supportingResource_id: str) = None
@@ -7302,7 +7468,7 @@ class stratoweave_tmf__tmf_store__tmf640__service__supportingResource_subs(Subsc
         direct: list[SubscriptionNode] = [self.id, self.href, self.name, self.type, self.referredType]
         return direct
 
-_breaker108: None = None
+_breaker112: None = None
 class stratoweave_tmf__tmf_store__tmf640__service_entry_subs(SubscriptionNode):
     id: SubscriptionNode
     href: SubscriptionNode
@@ -7366,7 +7532,7 @@ class stratoweave_tmf__tmf_store__tmf640__service_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.id, self.href, self.category, self.description, self.endDate, self.hasStarted, self.isBundle, self.isServiceEnabled, self.isStateful, self.name, self.serviceDate, self.serviceType, self.startDate, self.startMode, self.feature, self.note, self.place, self.relatedEntity, self.relatedParty, self.serviceCharacteristic, self.serviceOrderItem, self.serviceRelationship, self.serviceSpecification, self.state, self.supportingResource, self.supportingService, self.type]
         return direct
 
-_breaker109: None = None
+_breaker113: None = None
 actor stratoweave_tmf__tmf_store__tmf640__service_dst(cb: action(?(service_id: str), ?stratoweave_tmf__tmf_store__tmf640__service_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(service_id: str) = None
@@ -7464,7 +7630,7 @@ class stratoweave_tmf__tmf_store__tmf640__service_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.id, self.href, self.category, self.description, self.endDate, self.hasStarted, self.isBundle, self.isServiceEnabled, self.isStateful, self.name, self.serviceDate, self.serviceType, self.startDate, self.startMode, self.feature, self.note, self.place, self.relatedEntity, self.relatedParty, self.serviceCharacteristic, self.serviceOrderItem, self.serviceRelationship, self.serviceSpecification, self.state, self.supportingResource, self.supportingService, self.type]
         return direct
 
-_breaker110: None = None
+_breaker114: None = None
 actor stratoweave_tmf__tmf_store__tmf640_dst(cb: action(?stratoweave_tmf__tmf_store__tmf640, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?stratoweave_tmf__tmf_store__tmf640 = None
@@ -7501,7 +7667,7 @@ class stratoweave_tmf__tmf_store__tmf640_subs(SubscriptionNode):
         a = stratoweave_tmf__tmf_store__tmf640_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker111: None = None
+_breaker115: None = None
 actor stratoweave_tmf__tmf_store_dst(cb: action(?stratoweave_tmf__tmf_store, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?stratoweave_tmf__tmf_store = None
@@ -7537,7 +7703,7 @@ class stratoweave_tmf__tmf_store_subs(SubscriptionNode):
         a = stratoweave_tmf__tmf_store_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker112: None = None
+_breaker116: None = None
 class ip_fabric__ip_fabric__fabric__switch_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     id: SubscriptionNode
@@ -7565,7 +7731,7 @@ class ip_fabric__ip_fabric__fabric__switch_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.id, self.type, self.mock, self.management_address, self.management_gateway, self.role, self.pod, self.plane]
         return direct
 
-_breaker113: None = None
+_breaker117: None = None
 actor ip_fabric__ip_fabric__fabric__switch_dst(cb: action(?(fabric_name: str, switch_name: str), ?ip_fabric__ip_fabric__fabric__switch_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, switch_name: str) = None
@@ -7627,7 +7793,7 @@ class ip_fabric__ip_fabric__fabric__switch_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.id, self.type, self.mock, self.management_address, self.management_gateway, self.role, self.pod, self.plane]
         return direct
 
-_breaker114: None = None
+_breaker118: None = None
 actor ip_fabric__ip_fabric__fabric__fabric_link__state__lower_neighbor_dst(cb: action(?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str), ?ip_fabric__ip_fabric__fabric__fabric_link__state__lower_neighbor, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str) = None
@@ -7671,7 +7837,7 @@ class ip_fabric__ip_fabric__fabric__fabric_link__state__lower_neighbor_subs(Subs
         a = ip_fabric__ip_fabric__fabric__fabric_link__state__lower_neighbor_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker115: None = None
+_breaker119: None = None
 actor ip_fabric__ip_fabric__fabric__fabric_link__state__upper_neighbor_dst(cb: action(?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str), ?ip_fabric__ip_fabric__fabric__fabric_link__state__upper_neighbor, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str) = None
@@ -7715,7 +7881,7 @@ class ip_fabric__ip_fabric__fabric__fabric_link__state__upper_neighbor_subs(Subs
         a = ip_fabric__ip_fabric__fabric__fabric_link__state__upper_neighbor_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker116: None = None
+_breaker120: None = None
 actor ip_fabric__ip_fabric__fabric__fabric_link__state_dst(cb: action(?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str), ?ip_fabric__ip_fabric__fabric__fabric_link__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str) = None
@@ -7766,7 +7932,7 @@ class ip_fabric__ip_fabric__fabric__fabric_link__state_subs(SubscriptionNode):
         a = ip_fabric__ip_fabric__fabric__fabric_link__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker117: None = None
+_breaker121: None = None
 class ip_fabric__ip_fabric__fabric__fabric_link_entry_subs(SubscriptionNode):
     lower_switch: SubscriptionNode
     lower_port: SubscriptionNode
@@ -7786,7 +7952,7 @@ class ip_fabric__ip_fabric__fabric__fabric_link_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.lower_switch, self.lower_port, self.upper_switch, self.upper_port, self.state]
         return direct
 
-_breaker118: None = None
+_breaker122: None = None
 actor ip_fabric__ip_fabric__fabric__fabric_link_dst(cb: action(?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str), ?ip_fabric__ip_fabric__fabric__fabric_link_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, fabric_link_lower_switch: str, fabric_link_lower_port: str, fabric_link_upper_switch: str, fabric_link_upper_port: str) = None
@@ -7843,7 +8009,140 @@ class ip_fabric__ip_fabric__fabric__fabric_link_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.lower_switch, self.lower_port, self.upper_switch, self.upper_port, self.state]
         return direct
 
-_breaker119: None = None
+_breaker123: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair__link_entry_subs(SubscriptionNode):
+    first_port: SubscriptionNode
+    second_port: SubscriptionNode
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.first_port = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__first_port, parent=path))
+        self.second_port = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__second_port, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.first_port, self.second_port]
+        return direct
+
+_breaker124: None = None
+actor ip_fabric__ip_fabric__fabric__leaf_pair__link_dst(cb: action(?(fabric_name: str, leaf_pair_name: str, link_first_port: str), ?ip_fabric__ip_fabric__fabric__leaf_pair__link_entry, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(fabric_name: str, leaf_pair_name: str, link_first_port: str) = None
+        inst: ?ip_fabric__ip_fabric__fabric__leaf_pair__link_entry = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_ip_fabric__ip_fabric)
+                e2 = _one(_at(c1, _ID_ip_fabric__fabric), 'fabric')
+                e3 = _one(_at(e2, _ID_ip_fabric__leaf_pair), 'leaf-pair')
+                e4 = _one(_at(e3, _ID_ip_fabric__link), 'link')
+                keys = (fabric_name=e2.get_str(_ID_ip_fabric__name), leaf_pair_name=e3.get_str(_ID_ip_fabric__name), link_first_port=e4.get_str(_ID_ip_fabric__first_port))
+                here = _present(e4)
+                if here is not None:
+                    inst = ip_fabric__ip_fabric__fabric__leaf_pair__link_entry.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class ip_fabric__ip_fabric__fabric__leaf_pair__link_subs(SubscriptionNode):
+    first_port: SubscriptionNode
+    second_port: SubscriptionNode
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.first_port = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__first_port, parent=path))
+        self.second_port = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__second_port, parent=path))
+
+    pure def entry(self, first_port: str) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry_subs:
+        predicates = [
+            ygdata.FNode(_ID_ip_fabric__first_port, value_match=first_port),
+        ]
+        base_path = self._path!.parent
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link_entry_subs(SubscriptionPath(_ID_ip_fabric__link, predicates=predicates, parent=base_path))
+
+    proc def dst(self, cb: action(?(fabric_name: str, leaf_pair_name: str, link_first_port: str), ?ip_fabric__ip_fabric__fabric__leaf_pair__link_entry, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this entry as it is
+        after a change or None when it is gone, and an error."""
+        a = ip_fabric__ip_fabric__fabric__leaf_pair__link_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.first_port, self.second_port]
+        return direct
+
+_breaker125: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair_entry_subs(SubscriptionNode):
+    name: SubscriptionNode
+    first_switch: SubscriptionNode
+    second_switch: SubscriptionNode
+    link: ip_fabric__ip_fabric__fabric__leaf_pair__link_subs
+
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__name, parent=path))
+        self.first_switch = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__first_switch, parent=path))
+        self.second_switch = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__second_switch, parent=path))
+        self.link = ip_fabric__ip_fabric__fabric__leaf_pair__link_subs(SubscriptionPath(_ID_ip_fabric__link, parent=path))
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name, self.first_switch, self.second_switch, self.link]
+        return direct
+
+_breaker126: None = None
+actor ip_fabric__ip_fabric__fabric__leaf_pair_dst(cb: action(?(fabric_name: str, leaf_pair_name: str), ?ip_fabric__ip_fabric__fabric__leaf_pair_entry, ?Exception) -> None):
+    def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
+        keys: ?(fabric_name: str, leaf_pair_name: str) = None
+        inst: ?ip_fabric__ip_fabric__fabric__leaf_pair_entry = None
+        if n is not None:
+            try:
+                c1 = _at(n, _ID_ip_fabric__ip_fabric)
+                e2 = _one(_at(c1, _ID_ip_fabric__fabric), 'fabric')
+                e3 = _one(_at(e2, _ID_ip_fabric__leaf_pair), 'leaf-pair')
+                keys = (fabric_name=e2.get_str(_ID_ip_fabric__name), leaf_pair_name=e3.get_str(_ID_ip_fabric__name))
+                here = _present(e3)
+                if here is not None:
+                    inst = ip_fabric__ip_fabric__fabric__leaf_pair_entry.from_gdata(here)
+            except Exception as e:
+                cb(None, None, e)
+                return
+        cb(keys, inst, err)
+
+    def synced(done: action(str) -> None, owner_id: str) -> None:
+        done(owner_id)
+
+class ip_fabric__ip_fabric__fabric__leaf_pair_subs(SubscriptionNode):
+    name: SubscriptionNode
+    first_switch: SubscriptionNode
+    second_switch: SubscriptionNode
+    link: ip_fabric__ip_fabric__fabric__leaf_pair__link_subs
+    pure def __init__(self, path: ?SubscriptionPath=None) -> None:
+        SubscriptionNode.__init__(self, path)
+        self.name = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__name, parent=path))
+        self.first_switch = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__first_switch, parent=path))
+        self.second_switch = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__second_switch, parent=path))
+        self.link = ip_fabric__ip_fabric__fabric__leaf_pair__link_subs(SubscriptionPath(_ID_ip_fabric__link, parent=path))
+
+    pure def entry(self, name: str) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry_subs:
+        predicates = [
+            ygdata.FNode(_ID_ip_fabric__name, value_match=name),
+        ]
+        base_path = self._path!.parent
+        return ip_fabric__ip_fabric__fabric__leaf_pair_entry_subs(SubscriptionPath(_ID_ip_fabric__leaf_pair, predicates=predicates, parent=base_path))
+
+    proc def dst(self, cb: action(?(fabric_name: str, leaf_pair_name: str), ?ip_fabric__ip_fabric__fabric__leaf_pair_entry, ?Exception) -> None) -> ygdata.Dst:
+        """A destination rooted here: cb gets, one instance at a time,
+        the keys of the lists on the way down, this entry as it is
+        after a change or None when it is gone, and an error."""
+        a = ip_fabric__ip_fabric__fabric__leaf_pair_dst(cb)
+        return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
+
+    pure def _direct_children(self) -> list[SubscriptionNode]:
+        direct: list[SubscriptionNode] = [self.name, self.first_switch, self.second_switch, self.link]
+        return direct
+
+_breaker127: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry_subs(SubscriptionNode):
     switch: SubscriptionNode
     oper_status: SubscriptionNode
@@ -7859,7 +8158,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry_subs(Sub
         direct: list[SubscriptionNode] = [self.switch, self.oper_status, self.evpn_status]
         return direct
 
-_breaker120: None = None
+_breaker128: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_dst(cb: action(?(fabric_name: str, tenant_name: str, vrf_name: str, placement_switch: str), ?ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, vrf_name: str, placement_switch: str) = None
@@ -7912,7 +8211,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state__placement_subs(Subscript
         direct: list[SubscriptionNode] = [self.switch, self.oper_status, self.evpn_status]
         return direct
 
-_breaker121: None = None
+_breaker129: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__vrf__state_dst(cb: action(?(fabric_name: str, tenant_name: str, vrf_name: str), ?ip_fabric__ip_fabric__fabric__tenant__vrf__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, vrf_name: str) = None
@@ -7954,7 +8253,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf__state_subs(SubscriptionNode):
         a = ip_fabric__ip_fabric__fabric__tenant__vrf__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker122: None = None
+_breaker130: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     vni: SubscriptionNode
@@ -7970,7 +8269,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.vni, self.state]
         return direct
 
-_breaker123: None = None
+_breaker131: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__vrf_dst(cb: action(?(fabric_name: str, tenant_name: str, vrf_name: str), ?ip_fabric__ip_fabric__fabric__tenant__vrf_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, vrf_name: str) = None
@@ -8021,7 +8320,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.vni, self.state]
         return direct
 
-_breaker124: None = None
+_breaker132: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry_subs(SubscriptionNode):
     switch: SubscriptionNode
     oper_status: SubscriptionNode
@@ -8037,7 +8336,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry_subs
         direct: list[SubscriptionNode] = [self.switch, self.oper_status, self.evpn_status]
         return direct
 
-_breaker125: None = None
+_breaker133: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__network__state__placement_dst(cb: action(?(fabric_name: str, tenant_name: str, network_name: str, placement_switch: str), ?ip_fabric__ip_fabric__fabric__tenant__network__state__placement_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, network_name: str, placement_switch: str) = None
@@ -8090,7 +8389,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state__placement_subs(Subsc
         direct: list[SubscriptionNode] = [self.switch, self.oper_status, self.evpn_status]
         return direct
 
-_breaker126: None = None
+_breaker134: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__network__state_dst(cb: action(?(fabric_name: str, tenant_name: str, network_name: str), ?ip_fabric__ip_fabric__fabric__tenant__network__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, network_name: str) = None
@@ -8132,7 +8431,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network__state_subs(SubscriptionNode
         a = ip_fabric__ip_fabric__fabric__tenant__network__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker127: None = None
+_breaker135: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     vni: SubscriptionNode
@@ -8152,7 +8451,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network_entry_subs(SubscriptionNode)
         direct: list[SubscriptionNode] = [self.name, self.vni, self.vrf, self.gateway, self.state]
         return direct
 
-_breaker128: None = None
+_breaker136: None = None
 actor ip_fabric__ip_fabric__fabric__tenant__network_dst(cb: action(?(fabric_name: str, tenant_name: str, network_name: str), ?ip_fabric__ip_fabric__fabric__tenant__network_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str, network_name: str) = None
@@ -8207,7 +8506,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.vni, self.vrf, self.gateway, self.state]
         return direct
 
-_breaker129: None = None
+_breaker137: None = None
 class ip_fabric__ip_fabric__fabric__tenant_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     vrf: ip_fabric__ip_fabric__fabric__tenant__vrf_subs
@@ -8223,7 +8522,7 @@ class ip_fabric__ip_fabric__fabric__tenant_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.vrf, self.network]
         return direct
 
-_breaker130: None = None
+_breaker138: None = None
 actor ip_fabric__ip_fabric__fabric__tenant_dst(cb: action(?(fabric_name: str, tenant_name: str), ?ip_fabric__ip_fabric__fabric__tenant_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, tenant_name: str) = None
@@ -8273,7 +8572,7 @@ class ip_fabric__ip_fabric__fabric__tenant_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.vrf, self.network]
         return direct
 
-_breaker131: None = None
+_breaker139: None = None
 class ip_fabric__ip_fabric__fabric__server__state__lag_entry_subs(SubscriptionNode):
     switch: SubscriptionNode
     name: SubscriptionNode
@@ -8291,7 +8590,7 @@ class ip_fabric__ip_fabric__fabric__server__state__lag_entry_subs(SubscriptionNo
         direct: list[SubscriptionNode] = [self.switch, self.name, self.oper_status, self.es_status]
         return direct
 
-_breaker132: None = None
+_breaker140: None = None
 actor ip_fabric__ip_fabric__fabric__server__state__lag_dst(cb: action(?(fabric_name: str, server_name: str, lag_switch: str), ?ip_fabric__ip_fabric__fabric__server__state__lag_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str, lag_switch: str) = None
@@ -8345,7 +8644,7 @@ class ip_fabric__ip_fabric__fabric__server__state__lag_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.switch, self.name, self.oper_status, self.es_status]
         return direct
 
-_breaker133: None = None
+_breaker141: None = None
 actor ip_fabric__ip_fabric__fabric__server__state_dst(cb: action(?(fabric_name: str, server_name: str), ?ip_fabric__ip_fabric__fabric__server__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str) = None
@@ -8386,7 +8685,7 @@ class ip_fabric__ip_fabric__fabric__server__state_subs(SubscriptionNode):
         a = ip_fabric__ip_fabric__fabric__server__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker134: None = None
+_breaker142: None = None
 class ip_fabric__ip_fabric__fabric__server__attachment_entry_subs(SubscriptionNode):
     tenant: SubscriptionNode
     network: SubscriptionNode
@@ -8404,7 +8703,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment_entry_subs(SubscriptionNo
         direct: list[SubscriptionNode] = [self.tenant, self.network, self.vlan, self.ipv4_address]
         return direct
 
-_breaker135: None = None
+_breaker143: None = None
 actor ip_fabric__ip_fabric__fabric__server__attachment_dst(cb: action(?(fabric_name: str, server_name: str, attachment_tenant: str, attachment_network: str), ?ip_fabric__ip_fabric__fabric__server__attachment_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str, attachment_tenant: str, attachment_network: str) = None
@@ -8458,7 +8757,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.tenant, self.network, self.vlan, self.ipv4_address]
         return direct
 
-_breaker136: None = None
+_breaker144: None = None
 actor ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor_dst(cb: action(?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str), ?ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str) = None
@@ -8504,7 +8803,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor_
         a = ip_fabric__ip_fabric__fabric__server__connectivity__link__state__neighbor_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker137: None = None
+_breaker145: None = None
 actor ip_fabric__ip_fabric__fabric__server__connectivity__link__state_dst(cb: action(?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str), ?ip_fabric__ip_fabric__fabric__server__connectivity__link__state, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str) = None
@@ -8551,7 +8850,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link__state_subs(Subsc
         a = ip_fabric__ip_fabric__fabric__server__connectivity__link__state_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker138: None = None
+_breaker146: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry_subs(SubscriptionNode):
     switch: SubscriptionNode
     switch_port: SubscriptionNode
@@ -8569,7 +8868,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry_subs(Subscr
         direct: list[SubscriptionNode] = [self.switch, self.switch_port, self.server_port, self.state]
         return direct
 
-_breaker139: None = None
+_breaker147: None = None
 actor ip_fabric__ip_fabric__fabric__server__connectivity__link_dst(cb: action(?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str), ?ip_fabric__ip_fabric__fabric__server__connectivity__link_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str, link_switch: str, link_switch_port: str) = None
@@ -8624,7 +8923,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link_subs(Subscription
         direct: list[SubscriptionNode] = [self.switch, self.switch_port, self.server_port, self.state]
         return direct
 
-_breaker140: None = None
+_breaker148: None = None
 actor ip_fabric__ip_fabric__fabric__server__connectivity_dst(cb: action(?(fabric_name: str, server_name: str), ?ip_fabric__ip_fabric__fabric__server__connectivity, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str) = None
@@ -8667,7 +8966,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity_subs(SubscriptionNode):
         a = ip_fabric__ip_fabric__fabric__server__connectivity_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker141: None = None
+_breaker149: None = None
 class ip_fabric__ip_fabric__fabric__server_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     state: ip_fabric__ip_fabric__fabric__server__state_subs
@@ -8685,7 +8984,7 @@ class ip_fabric__ip_fabric__fabric__server_entry_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.state, self.attachment, self.connectivity]
         return direct
 
-_breaker142: None = None
+_breaker150: None = None
 actor ip_fabric__ip_fabric__fabric__server_dst(cb: action(?(fabric_name: str, server_name: str), ?ip_fabric__ip_fabric__fabric__server_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str, server_name: str) = None
@@ -8737,11 +9036,12 @@ class ip_fabric__ip_fabric__fabric__server_subs(SubscriptionNode):
         direct: list[SubscriptionNode] = [self.name, self.state, self.attachment, self.connectivity]
         return direct
 
-_breaker143: None = None
+_breaker151: None = None
 class ip_fabric__ip_fabric__fabric_entry_subs(SubscriptionNode):
     name: SubscriptionNode
     switch: ip_fabric__ip_fabric__fabric__switch_subs
     fabric_link: ip_fabric__ip_fabric__fabric__fabric_link_subs
+    leaf_pair: ip_fabric__ip_fabric__fabric__leaf_pair_subs
     tenant: ip_fabric__ip_fabric__fabric__tenant_subs
     server: ip_fabric__ip_fabric__fabric__server_subs
 
@@ -8750,14 +9050,15 @@ class ip_fabric__ip_fabric__fabric_entry_subs(SubscriptionNode):
         self.name = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__name, parent=path))
         self.switch = ip_fabric__ip_fabric__fabric__switch_subs(SubscriptionPath(_ID_ip_fabric__switch, parent=path))
         self.fabric_link = ip_fabric__ip_fabric__fabric__fabric_link_subs(SubscriptionPath(_ID_ip_fabric__fabric_link, parent=path))
+        self.leaf_pair = ip_fabric__ip_fabric__fabric__leaf_pair_subs(SubscriptionPath(_ID_ip_fabric__leaf_pair, parent=path))
         self.tenant = ip_fabric__ip_fabric__fabric__tenant_subs(SubscriptionPath(_ID_ip_fabric__tenant, parent=path))
         self.server = ip_fabric__ip_fabric__fabric__server_subs(SubscriptionPath(_ID_ip_fabric__server, parent=path))
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.switch, self.fabric_link, self.tenant, self.server]
+        direct: list[SubscriptionNode] = [self.name, self.switch, self.fabric_link, self.leaf_pair, self.tenant, self.server]
         return direct
 
-_breaker144: None = None
+_breaker152: None = None
 actor ip_fabric__ip_fabric__fabric_dst(cb: action(?(fabric_name: str), ?ip_fabric__ip_fabric__fabric_entry, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         keys: ?(fabric_name: str) = None
@@ -8782,6 +9083,7 @@ class ip_fabric__ip_fabric__fabric_subs(SubscriptionNode):
     name: SubscriptionNode
     switch: ip_fabric__ip_fabric__fabric__switch_subs
     fabric_link: ip_fabric__ip_fabric__fabric__fabric_link_subs
+    leaf_pair: ip_fabric__ip_fabric__fabric__leaf_pair_subs
     tenant: ip_fabric__ip_fabric__fabric__tenant_subs
     server: ip_fabric__ip_fabric__fabric__server_subs
     pure def __init__(self, path: ?SubscriptionPath=None) -> None:
@@ -8789,6 +9091,7 @@ class ip_fabric__ip_fabric__fabric_subs(SubscriptionNode):
         self.name = SubscriptionNode(SubscriptionPath(_ID_ip_fabric__name, parent=path))
         self.switch = ip_fabric__ip_fabric__fabric__switch_subs(SubscriptionPath(_ID_ip_fabric__switch, parent=path))
         self.fabric_link = ip_fabric__ip_fabric__fabric__fabric_link_subs(SubscriptionPath(_ID_ip_fabric__fabric_link, parent=path))
+        self.leaf_pair = ip_fabric__ip_fabric__fabric__leaf_pair_subs(SubscriptionPath(_ID_ip_fabric__leaf_pair, parent=path))
         self.tenant = ip_fabric__ip_fabric__fabric__tenant_subs(SubscriptionPath(_ID_ip_fabric__tenant, parent=path))
         self.server = ip_fabric__ip_fabric__fabric__server_subs(SubscriptionPath(_ID_ip_fabric__server, parent=path))
 
@@ -8807,10 +9110,10 @@ class ip_fabric__ip_fabric__fabric_subs(SubscriptionNode):
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
     pure def _direct_children(self) -> list[SubscriptionNode]:
-        direct: list[SubscriptionNode] = [self.name, self.switch, self.fabric_link, self.tenant, self.server]
+        direct: list[SubscriptionNode] = [self.name, self.switch, self.fabric_link, self.leaf_pair, self.tenant, self.server]
         return direct
 
-_breaker145: None = None
+_breaker153: None = None
 actor ip_fabric__ip_fabric_dst(cb: action(?ip_fabric__ip_fabric, ?Exception) -> None):
     def on_update(n: ?ygdata.Node, err: ?Exception) -> None:
         inst: ?ip_fabric__ip_fabric = None
@@ -8846,7 +9149,7 @@ class ip_fabric__ip_fabric_subs(SubscriptionNode):
         a = ip_fabric__ip_fabric_dst(cb)
         return ygdata.Dst(a.on_update, root=self.filt(), synced=a.synced)
 
-_breaker146: None = None
+_breaker154: None = None
 class root_subs(SubscriptionNode):
     tmf_store: stratoweave_tmf__tmf_store_subs
     ip_fabric: ip_fabric__ip_fabric_subs

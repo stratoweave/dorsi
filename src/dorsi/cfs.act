@@ -144,6 +144,8 @@ _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
 _JUNOS_TYPES = {_CRPD, _VJUNOS}
 # The ae interfaces a vJunos-switch makes, ae0 and up
 VJUNOS_LAGS = 128
+# The VLAN of the routed link between the leaves of a vPC domain, as in the RFS
+VPC_INFRA_VLAN = 3967
 # Device types that run BFD on the eBGP sessions of the fabric links. Not Cisco
 # NX-OS: Nexus 9300v takes the configuration and sends no BFD packet.
 _BFD_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _VJUNOS}
@@ -237,12 +239,31 @@ def _ipv4_subnet(address: str, prefix_length: int) -> int:
     return _ipv4_int(address) >> (32 - prefix_length) if prefix_length > 0 else 0
 
 
+def leaf_pair_members(f: y_0.ip_fabric__ip_fabric__fabric_entry, leaf: str) -> list[str]:
+    """A leaf and, when it is in a leaf-pair, the other leaf of the pair, the
+    first switch of the pair first."""
+    for pair in f.leaf_pair:
+        if leaf == pair.first_switch or leaf == pair.second_switch:
+            return [pair.first_switch, pair.second_switch]
+    return [leaf]
+
+
+def vpc_domain(fabric: str, pair: str) -> int:
+    return _fnv1a("vpc/{fabric}/{pair}") % 1000 + 1
+
+
+def vpc_vtep_address(id_a: int, id_b: int) -> str:
+    """The VTEP address the leaves of a pair share, apart from the loopbacks of
+    the switches (ids up to 511)."""
+    return fabric_loopback(min([id_a, id_b]) + 32768)
+
+
 def nxos_network_vlans(f: y_0.ip_fabric__ip_fabric__fabric_entry, leaf: str, tenant: str, network: str) -> list[int]:
     """The VLAN tags of the servers of a network on a leaf, without
     repetition, in the order of the servers."""
     res: list[int] = []
     for server in f.server:
-        if leaf in server_leaf_ports(server):
+        if any([m in server_leaf_ports(server) for m in leaf_pair_members(f, leaf)]):
             for att in server.attachment:
                 tag = att.vlan
                 if att.tenant == tenant and att.network == network and tag is not None and int(tag) not in res:
@@ -276,9 +297,10 @@ def network_leaves(f: y_0.ip_fabric__ip_fabric__fabric_entry, tenant: str, netwo
     for server in f.server:
         for att in server.attachment:
             if att.tenant == tenant and att.network == network:
-                for leaf in server_leaf_ports(server).keys():
-                    if leaf not in res:
-                        res.append(leaf)
+                for server_leaf in server_leaf_ports(server).keys():
+                    for leaf in leaf_pair_members(f, server_leaf):
+                        if leaf not in res:
+                            res.append(leaf)
     return res
 
 
@@ -422,6 +444,34 @@ def validate_fabric(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
             for plane in planes:
                 if plane not in pod_planes:
                     errors.append("{pod} has no spine in {plane}")
+
+    paired: dict[str, str] = {}
+    for pair in f.leaf_pair:
+        what = "leaf-pair {pair.name}"
+        pods: list[str] = []
+        for name in [pair.first_switch, pair.second_switch]:
+            sw = switches.get(name)
+            if sw is None:
+                errors.append("{what}: switch {name} does not exist")
+            else:
+                if sw!.role != "leaf":
+                    errors.append("{what}: {name} is a {sw!.role}, a leaf-pair is of two leaves")
+                if sw!.type != _NXOS:
+                    errors.append("{what}: {name} is a {sw!.type}, a leaf-pair is supported on {_NXOS} only")
+                pods.append(sw!.pod)
+            if name in paired:
+                errors.append("{what}: {name} is also in leaf-pair {paired[name]}")
+            else:
+                paired[name] = pair.name
+        if pair.first_switch == pair.second_switch:
+            errors.append("{what}: its two switches are the same")
+        if len(pods) == 2 and pods[0] != pods[1]:
+            errors.append("{what}: its switches are in different pods")
+        if len(pair.link) == 0:
+            errors.append("{what}: it needs a link between its leaves")
+        for pair_link in pair.link:
+            use(pair.first_switch, pair_link.first_port, what)
+            use(pair.second_switch, pair_link.second_port, what)
 
     for server in f.server:
         what = "server {server.name}"
@@ -645,8 +695,16 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                                 errors.append("{what}: its VLAN {tag} on {leaf} is the internal VLAN of {other}, the switch would bridge it there")
                 if sw is not None and sw.type == _NXOS and server.connectivity.profile == "dual-homed":
                     # It refuses the configuration of an ethernet segment:
-                    # This platform does not support EVPN multihoming
-                    errors.append("{what}: a dual-homed server cannot be attached on {leaf} ({_NXOS}), it has no EVPN multihoming")
+                    # This platform does not support EVPN multihoming. It
+                    # has vPC instead, between the leaves of a leaf-pair.
+                    members = leaf_pair_members(f, leaf)
+                    if len(members) < 2 or any([other not in members for other in leaf_ports.keys()]):
+                        errors.append("{what}: a dual-homed server on {leaf} ({_NXOS}) must connect to the two leaves of a leaf-pair, {_NXOS} has no EVPN multihoming")
+                if sw is not None and sw.type == _NXOS:
+                    for att in server.attachment:
+                        tag = att.vlan
+                        if tag is not None and int(tag) == VPC_INFRA_VLAN and len(leaf_pair_members(f, leaf)) > 1:
+                            errors.append("{what}: VLAN {VPC_INFRA_VLAN} on {leaf} is that of the routed link of its leaf-pair")
                 if sw is not None and sw.type == _CRPD:
                     # cRPD bridges a server port as a VLAN subinterface; an
                     # untagged port and a LAG did not come up in the lab
@@ -752,6 +810,16 @@ class Fabric(base.Fabric):
                 base_configs[link.lower_switch].overlay_peer.create(fabric_loopback(int(upper.id)), u64(upper_asn), link.upper_switch)
                 base_configs[link.upper_switch].overlay_peer.create(fabric_loopback(int(lower.id)), u64(lower_asn), link.lower_switch)
 
+        for pair in i.leaf_pair:
+            a = switches[pair.first_switch]
+            b = switches[pair.second_switch]
+            for sw, other, is_first in [(a, b, True), (b, a, False)]:
+                mgmt_address = other.management_address
+                mgmt = parse_management_address(mgmt_address) if mgmt_address is not None else None
+                if mgmt is not None:
+                    vpc = base_configs[sw.name].create_vpc(u64(vpc_domain(i.name, pair.name)), vpc_vtep_address(int(a.id), int(b.id)), mgmt.address, u64(fabric_asn(other.role, int(other.id), other.pod, other.plane)), is_first)
+                    vpc.member = [l.first_port if is_first else l.second_port for l in pair.link]
+
         # The port or LAG of every server on each of its leaves, by server and
         # leaf, for the networks it is attached to
         server_interfaces: dict[str, dict[str, str]] = {}
@@ -770,7 +838,13 @@ class Fabric(base.Fabric):
                     interface = server_lag_name(ports, switches[leaf].type)
                     server_lag = o.rfs.create(leaf).server_lag.create(interface, server.name, server_lacp_system_id(i.name, server.name), u64(server_lacp_admin_key(i.name, server.name)))
                     if server.connectivity.profile == "dual-homed":
-                        server_lag.esi = server_esi(i.name, server.name)
+                        if switches[leaf].type == _NXOS:
+                            # The same on both leaves: named after the port
+                            # on the first of them
+                            first = leaf_pair_members(i, leaf)[0]
+                            server_lag.vpc = u64(_trailing_int(server_lag_name(server_leaf_ports(server)[first], _NXOS), 0))
+                        else:
+                            server_lag.esi = server_esi(i.name, server.name)
                     if switches[leaf].type == _NXOS:
                         server_lag.member = ports
                         if leaf not in nxos_lags:
@@ -839,6 +913,26 @@ class Fabric(base.Fabric):
                                 irb_if = irb_interface(switches[leaf].type, evi, bridge_vlan)
                                 if irb_if not in vrf_irbs[vrf][leaf]:
                                     vrf_irbs[vrf][leaf].append(irb_if)
+                # The other leaf of a pair has the network without a server
+                for leaf in network_leaves(i, tenant.name, network.name):
+                    if len(leaf_pair_members(i, leaf)) < 2:
+                        continue
+                    net_vlan = nxos_network_vlan(i, leaf, tenant.name, network.name, vni)
+                    rd = overlay_route_distinguisher(int(switches[leaf].id), evi)
+                    pair_vrf = o.rfs.create(leaf).mac_vrf.create(name, u64(vni), u64(evi), rd, route_target)
+                    pair_vrf.vlan = u64(net_vlan)
+                    vrf = network.vrf
+                    gateway = network.gateway
+                    if vrf is not None and gateway is not None:
+                        pair_irb = pair_vrf.create_irb(u64(irb_index(evi)), gateway)
+                        pair_irb.vrf = ip_vrf_name(tenant.name, vrf)
+                        if vrf not in vrf_irbs:
+                            vrf_irbs[vrf] = {}
+                        if leaf not in vrf_irbs[vrf]:
+                            vrf_irbs[vrf][leaf] = []
+                        irb_if = irb_interface(_NXOS, evi, net_vlan)
+                        if irb_if not in vrf_irbs[vrf][leaf]:
+                            vrf_irbs[vrf][leaf].append(irb_if)
             for vrf in tenant.vrf:
                 vni = vrf_vni(i.name, tenant.name, vrf)
                 evi = overlay_evi(vni)

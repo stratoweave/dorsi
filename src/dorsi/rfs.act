@@ -88,6 +88,13 @@ _NXOS_ROUTED_PORT_FLAGS = "admin_layer,admin_mtu,admin_state"
 _NXOS_L2VPN_EVPN = "l2vpn-evpn"
 # BGP timers of the fabric sessions, in seconds
 _NXOS_BGP_KEEPALIVE = 3
+# vPC: the peer link, apart from the LAGs of servers (up to po1000), the VLAN of
+# the routed link over it (VPC_INFRA_VLAN of the CFS) and its subnet, which stays
+# between the two leaves
+_NXOS_PEER_LINK = "po1001"
+_NXOS_VPC_INFRA_VLAN = 3967
+_NXOS_VPC_INFRA_NET = "10.127.0"
+_NXOS_VPC_GROUP = "leaf-pair"
 _NXOS_BGP_HOLD_TIME = 9
 # The VTEP, nve1
 _NXOS_VTEP = 1
@@ -125,6 +132,53 @@ def _nxos_route_map(dev: nxos1064.root, name: str):
     entry = dev.System.rpm_items.rtmap_items.Rule_list.create(name).ent_items.Entry_list.create(u64(10))
     entry.action_ = "permit"
     return entry
+
+
+def _nxos_vpc(dev: nxos1064.root, dom, vpc, management_address: ?str):
+    """The vPC domain of a leaf with the other leaf of its pair"""
+    if management_address is None:
+        raise ValueError("a vPC domain needs the management-address of the leaf")
+    domain = dev.System.vpc_items.inst_items.dom_items
+    domain.id = vpc.domain
+    domain.peerGw = "enabled"
+    domain.peerSwitch = "enabled"
+    domain.keepalive_items.destIp = vpc.peer_management_address
+    domain.keepalive_items.srcIp = management_address!.split("/")[0]
+    domain.keepalive_items.vrf = _NXOS_MGMT_VRF
+    dev.System.arp_items.inst_items.vpc_items.dom_items.VpcDom_list.create(vpc.domain, arpSync="enabled")
+
+    # The peer link
+    po = dev.System.intf_items.aggr_items.AggrIf_list.create(_NXOS_PEER_LINK)
+    po.layer = "Layer2"
+    po.mode = "trunk"
+    po.pcMode = "active"
+    for member in vpc.member:
+        dev.System.intf_items.phys_items.PhysIf_list.create(member, mode="trunk")
+        po.rsmbrIfs_items.RsMbrIfs_list.create("/System/intf-items/phys-items/PhysIf-list[id='{member}']", isMbrForce=True)
+    dev.System.stp_items.inst_items.if_items.If_list.create(_NXOS_PEER_LINK, mode="network")
+    domain.keepalive_items.peerlink_items.id = _NXOS_PEER_LINK
+
+    # The VTEP address the two leaves share
+    default = dev.System.ipv4_items.inst_items.dom_items.Dom_list.create(_NXOS_DEFAULT_VRF)
+    default.if_items.If_list.create(_NXOS_LOOPBACK).addr_items.Addr_list.create("{vpc.vtep_address}/32", type="secondary")
+
+    # A routed link over the peer link. A leaf whose port of a server is down
+    # sends the frames it gets over VXLAN on to the other leaf, and NX-OS does
+    # that only over such a VLAN.
+    dev.System.bd_items.bd_items.BD_list.create(nxos_vlan(_NXOS_VPC_INFRA_VLAN))
+    dev.System.pltfm_items.nve_items.NVE_list.create(u64(_NXOS_VTEP)).infravlan_items.InfraVlan_list.create(u64(_NXOS_VPC_INFRA_VLAN))
+    svi = _nxos_svi(dev, _NXOS_VPC_INFRA_VLAN, _NXOS_DEFAULT_VRF)
+    dev.System.intf_items.svi_items.If_list.create(svi).mtu = u64(9216)
+    local = 1 if vpc.first else 2
+    _nxos_ipv4_address(dev, _NXOS_DEFAULT_VRF, svi, "{_NXOS_VPC_INFRA_NET}.{local}/30")
+    template = dom.peercont_items.PeerCont_list.create(_NXOS_VPC_GROUP, kaIntvl=u64(_NXOS_BGP_KEEPALIVE), holdIntvl=u64(_NXOS_BGP_HOLD_TIME))
+    af = template.af_items.PeerAf_list.create(_NXOS_IPV4_UNICAST)
+    af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _FABRIC_EXPORT_POLICY
+    af.rtctrl_items.RtCtrlP_list.create("in").rtMap = _FABRIC_IMPORT_POLICY
+    peer = dom.peer_items.Peer_list.create("{_NXOS_VPC_INFRA_NET}.{3 - local}")
+    peer.asn = str(vpc.peer_asn)
+    peer.name = "Other leaf of the vPC domain"
+    peer.peerImp = _NXOS_VPC_GROUP
 
 
 def nxos_vlan(vlan: int) -> str:
@@ -450,6 +504,9 @@ class FabricBaseConfig(base.FabricBaseConfig):
             for vrf_name in [_NXOS_DEFAULT_VRF, _NXOS_MGMT_VRF, _NXOS_BGP_INTERNAL_DOMAIN]:
                 _nxos_vrf(dev, vrf_name)
 
+            # NX-OS has this entry of its own on every switch
+            dev.System.pltfm_items.nve_items.NVE_list.create(u64(_NXOS_VTEP))
+
             if i.evpn:
                 # EVPN on the same eBGP sessions as the underlay, with the
                 # route targets, extended communities. A spine keeps the
@@ -486,6 +543,9 @@ class FabricBaseConfig(base.FabricBaseConfig):
                     # The MAC address of the anycast gateways, as NX-OS
                     # writes it
                     dev.System.hmm_items.fwdinst_items.amac = _ANYCAST_GW_MAC.upper()
+                    vpc = i.vpc
+                    if vpc is not None:
+                        _nxos_vpc(dev, dom, vpc, i.management_address)
             return dev
 
         if _EOS_MODULE in di.modules:
@@ -2030,6 +2090,10 @@ class ServerLag(base.ServerLag):
                 if native is not None:
                     po.nativeVlan = nxos_vlan(int(native))
                 dev.System.stp_items.inst_items.if_items.If_list.create(i.name, mode="trunk")
+            vpc = i.vpc
+            if vpc is not None:
+                # The same LAG as that of the other leaf of the pair
+                dev.System.vpc_items.inst_items.dom_items.if_items.If_list.create(vpc).rsvpcConf_items.tDn = "/System/intf-items/aggr-items/AggrIf-list[id='{i.name}']"
             return dev
 
         raise UnsupportedDevice()

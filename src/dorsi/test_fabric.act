@@ -571,3 +571,19 @@ actor _test_fabric_three_stage_mixed_all(t: testing.AsyncT):
     proc def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_all().to_gdata())
+
+# leaf2 and leaf3 a vPC domain, with server5 dual-homed to them
+def three_stage_mixed_n9kv_vpc():
+    root = three_stage_mixed_n9kv_routed()
+    f = root.ip_fabric.fabric.get("dc1")!
+    pair = f.leaf_pair.create("pair1", "leaf2", "leaf3")
+    pair.link.create("eth1/8", "eth1/8")
+    pair.link.create("eth1/9", "eth1/9")
+    add_server(f, "server5", "dual-homed", [("leaf2", "eth1/7", "eth1"), ("leaf3", "eth1/7", "eth2")])
+    f.server.get("server5")!.attachment.create(("t1", "web"), vlan=30, ipv4_address="10.10.10.15/24")
+    return root
+
+actor _test_fabric_three_stage_mixed_n9kv_vpc(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_n9kv_vpc().to_gdata())

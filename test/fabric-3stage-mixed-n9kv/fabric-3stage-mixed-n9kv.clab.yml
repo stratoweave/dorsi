@@ -92,6 +92,23 @@ topology:
         - ip link add link bond0 name bond0.30 type vlan id 30
         - ip link set bond0.30 up
         - ip address add 10.10.10.14/24 dev bond0.30
+    server5:
+      mgmt-ipv4: 172.31.42.35
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      image-pull-policy: if-not-present
+      # Dual-homed to leaf2 and leaf3 (vPC): a bond of both ports, VLAN 30 (web)
+      exec:
+        - ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer3+4
+        - ip link set eth1 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 down
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip link add link bond0 name bond0.30 type vlan id 30
+        - ip link set bond0.30 up
+        - ip address add 10.10.10.15/24 dev bond0.30
+        - ip route add 10.20.20.0/24 via 10.10.10.1
     sweave:
       mgmt-ipv4: 172.31.42.10
       kind: linux
@@ -115,3 +132,8 @@ topology:
     - endpoints: ["server3:eth1", "leaf3:eth3"]
     - endpoints: ["server4:eth1", "leaf2:eth4"]
     - endpoints: ["server4:eth2", "leaf2:eth5"]
+    - endpoints: ["server5:eth1", "leaf2:eth7"]
+    - endpoints: ["server5:eth2", "leaf3:eth7"]
+    # between the leaves (vPC peer link)
+    - endpoints: ["leaf2:eth8", "leaf3:eth8"]
+    - endpoints: ["leaf2:eth9", "leaf3:eth9"]

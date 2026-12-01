@@ -221,7 +221,17 @@ DMust(condition="(../switch[name=current()/lower-switch]/role='leaf' and\n   ../
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='upper-port', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='upper_port')
 ])
 
-SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='tenant', key=['name'], config=True, description='A tenant of the EVPN-VXLAN overlay. Its networks are bridged\nbetween the leaves over VXLAN, with EVPN as the control plane.\nA network is placed only on the leaves of the servers attached\nto it.', min_elements=0, ordered_by='system', adata_name='tenant', children=[
+SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='leaf-pair', key=['name'], config=True, description='Two leaves joined by links between them, on which a dual-homed\nserver connects to both without an EVPN ethernet segment: a vPC\ndomain of two Cisco NX-OS leaves. Every network of one of them is\nplaced on both.', min_elements=0, ordered_by='system', adata_name='leaf_pair', children=[
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='first-switch', config=True, is_key=False, mandatory=True, type=DTypeLeafref(name='leafref', description=None, reference=None, units=None, exts=[], builtin_type='leafref', default=None, path=yxpath.AbsoluteLocationPath([yxpath.NodeTestStep(None, 'ip-fabric', []), yxpath.NodeTestStep(None, 'fabric', []), yxpath.NodeTestStep(None, 'switch', []), yxpath.NodeTestStep(None, 'name', [])]), require_instance=False, target_type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[])), adata_name='first_switch'),
+    DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='second-switch', config=True, is_key=False, mandatory=True, type=DTypeLeafref(name='leafref', description=None, reference=None, units=None, exts=[], builtin_type='leafref', default=None, path=yxpath.AbsoluteLocationPath([yxpath.NodeTestStep(None, 'ip-fabric', []), yxpath.NodeTestStep(None, 'fabric', []), yxpath.NodeTestStep(None, 'switch', []), yxpath.NodeTestStep(None, 'name', [])]), require_instance=False, target_type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[])), adata_name='second_switch'),
+    DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='link', key=['first-port'], config=True, description='A physical link between the two leaves.', min_elements=1, ordered_by='system', adata_name='link', children=[
+        DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='first-port', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='first_port'),
+        DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='second-port', config=True, is_key=False, mandatory=True, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='second_port')
+    ])
+])
+
+SRC_DNODE_CHILD_44: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='tenant', key=['name'], config=True, description='A tenant of the EVPN-VXLAN overlay. Its networks are bridged\nbetween the leaves over VXLAN, with EVPN as the control plane.\nA network is placed only on the leaves of the servers attached\nto it.', min_elements=0, ordered_by='system', adata_name='tenant', children=[
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
     DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='vrf', key=['name'], config=True, description='A routed VRF: an IP-VRF on each leaf of its networks, routing\nbetween them with symmetric IRB. A leaf reaches the networks\nof the VRF it has no server in through EVPN IP prefix routes\n(type 5).', min_elements=0, ordered_by='system', adata_name='vrf', children=[
         DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
@@ -235,7 +245,7 @@ SRC_DNODE_CHILD_43: DList = DList(module='ip-fabric', namespace='http://example.
     ])
 ])
 
-SRC_DNODE_CHILD_44: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='server', key=['name'], config=True, description='Connectivity requirements for a server.', min_elements=0, ordered_by='system', adata_name='server', children=[
+SRC_DNODE_CHILD_45: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='server', key=['name'], config=True, description='Connectivity requirements for a server.', min_elements=0, ordered_by='system', adata_name='server', children=[
     DLeaf(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='name', config=True, description='Server name.', is_key=True, mandatory=False, type=DTypeString(name='string', description=None, reference=None, units=None, exts=[], builtin_type='string', default=None, length=None, patterns=[]), adata_name='name'),
     DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='attachment', key=[
 'tenant',
@@ -265,7 +275,7 @@ DMust(condition="../../../switch[name=current()/switch]/role='leaf'", descriptio
 
 SRC_DNODE_CHILD_39: DList = DList(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='fabric', key=['name'], config=True, description='A complete physical fabric.', min_elements=0, ordered_by='system', exts=[
         DExt(module='stratoweave', namespace='http://stratoweave.org/yang/stratoweave', prefix='sw', name='transform', arg='dorsi.cfs.Fabric', exts=[])
-    ], adata_name='fabric', children=[SRC_DNODE_CHILD_40, SRC_DNODE_CHILD_41, SRC_DNODE_CHILD_42, SRC_DNODE_CHILD_43, SRC_DNODE_CHILD_44])
+    ], adata_name='fabric', children=[SRC_DNODE_CHILD_40, SRC_DNODE_CHILD_41, SRC_DNODE_CHILD_42, SRC_DNODE_CHILD_43, SRC_DNODE_CHILD_44, SRC_DNODE_CHILD_45])
 
 SRC_DNODE_CHILD_38: DContainer = DContainer(module='ip-fabric', namespace='http://example.com/ip-fabric', prefix='ipf', name='ip-fabric', config=True, description='IP fabric underlay service model.', presence=False, adata_name='ip_fabric', children=[SRC_DNODE_CHILD_39])
 
@@ -477,6 +487,43 @@ SRC_YANG_0: str = r"""module ip-fabric {
             leaf interface {
               type string;
             }
+          }
+        }
+      }
+
+      list leaf-pair {
+        key name;
+        description
+          "Two leaves joined by links between them, on which a dual-homed
+           server connects to both without an EVPN ethernet segment: a vPC
+           domain of two Cisco NX-OS leaves. Every network of one of them is
+           placed on both.";
+        leaf name {
+          type string;
+        }
+        leaf first-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        leaf second-switch {
+          type leafref {
+            path "../../switch/name";
+          }
+          mandatory true;
+        }
+        list link {
+          key "first-port";
+          unique "second-port";
+          min-elements 1;
+          description "A physical link between the two leaves.";
+          leaf first-port {
+            type string;
+          }
+          leaf second-port {
+            type string;
+            mandatory true;
           }
         }
       }
@@ -3615,10 +3662,13 @@ _ID_ip_fabric__attachment: ygdata.Id = ygdata.Id(NS_ip_fabric, 'attachment')
 _ID_ip_fabric__connectivity: ygdata.Id = ygdata.Id(NS_ip_fabric, 'connectivity')
 _ID_ip_fabric__fabric: ygdata.Id = ygdata.Id(NS_ip_fabric, 'fabric')
 _ID_ip_fabric__fabric_link: ygdata.Id = ygdata.Id(NS_ip_fabric, 'fabric-link')
+_ID_ip_fabric__first_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'first-port')
+_ID_ip_fabric__first_switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'first-switch')
 _ID_ip_fabric__gateway: ygdata.Id = ygdata.Id(NS_ip_fabric, 'gateway')
 _ID_ip_fabric__id: ygdata.Id = ygdata.Id(NS_ip_fabric, 'id')
 _ID_ip_fabric__ip_fabric: ygdata.Id = ygdata.Id(NS_ip_fabric, 'ip-fabric')
 _ID_ip_fabric__ipv4_address: ygdata.Id = ygdata.Id(NS_ip_fabric, 'ipv4-address')
+_ID_ip_fabric__leaf_pair: ygdata.Id = ygdata.Id(NS_ip_fabric, 'leaf-pair')
 _ID_ip_fabric__link: ygdata.Id = ygdata.Id(NS_ip_fabric, 'link')
 _ID_ip_fabric__lower_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'lower-port')
 _ID_ip_fabric__lower_switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'lower-switch')
@@ -3631,6 +3681,8 @@ _ID_ip_fabric__plane: ygdata.Id = ygdata.Id(NS_ip_fabric, 'plane')
 _ID_ip_fabric__pod: ygdata.Id = ygdata.Id(NS_ip_fabric, 'pod')
 _ID_ip_fabric__profile: ygdata.Id = ygdata.Id(NS_ip_fabric, 'profile')
 _ID_ip_fabric__role: ygdata.Id = ygdata.Id(NS_ip_fabric, 'role')
+_ID_ip_fabric__second_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'second-port')
+_ID_ip_fabric__second_switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'second-switch')
 _ID_ip_fabric__server: ygdata.Id = ygdata.Id(NS_ip_fabric, 'server')
 _ID_ip_fabric__server_port: ygdata.Id = ygdata.Id(NS_ip_fabric, 'server-port')
 _ID_ip_fabric__switch: ygdata.Id = ygdata.Id(NS_ip_fabric, 'switch')
@@ -5067,6 +5119,115 @@ class ip_fabric__ip_fabric__fabric__fabric_link(yadata.MKeyedList[(lower_switch:
 
 
 _breaker43: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(yadata.MNode):
+    first_port: str
+    second_port: str
+
+    mut def __init__(self, first_port: str, second_port: str) -> None:
+        self.first_port = first_port
+        self.second_port = second_port
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=False, root_path=['ip-fabric:ip-fabric', 'fabric', 'leaf-pair', 'link'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(first_port=n.get_str(_ID_ip_fabric__first_port), second_port=n.get_str(_ID_ip_fabric__second_port))
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        """Create a deep copy of this adata object"""
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link_entry.from_gdata(self.to_gdata())
+
+_breaker44: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair__link(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]):
+    mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.first_port, elements)
+
+    mut def create(self, key: str, second_port: str) -> ip_fabric__ip_fabric__fabric__leaf_pair__link_entry:
+        e = self.get(key)
+        if e is not None:
+            e.second_port = second_port
+            return e
+        first_port = key
+        res = ip_fabric__ip_fabric__fabric__leaf_pair__link_entry(first_port=first_port, second_port=second_port)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]:
+        if n is not None:
+            return [ip_fabric__ip_fabric__fabric__leaf_pair__link_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair__link:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return ip_fabric__ip_fabric__fabric__leaf_pair__link(elements=copied_elements)
+
+
+_breaker45: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair_entry(yadata.MNode):
+    name: str
+    first_switch: str
+    second_switch: str
+    link: ip_fabric__ip_fabric__fabric__leaf_pair__link
+
+    mut def __init__(self, name: str, first_switch: str, second_switch: str, link: list[ip_fabric__ip_fabric__fabric__leaf_pair__link_entry]=[]) -> None:
+        self.name = name
+        self.first_switch = first_switch
+        self.second_switch = second_switch
+        self.link = ip_fabric__ip_fabric__fabric__leaf_pair__link(elements=link)
+
+    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
+        return yadata.from_adata(SRC_DNODE, self, loose=False, root_path=['ip-fabric:ip-fabric', 'fabric', 'leaf-pair'], prev=prev)
+
+    @staticmethod
+    mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        return ip_fabric__ip_fabric__fabric__leaf_pair_entry(name=n.get_str(_ID_ip_fabric__name), first_switch=n.get_str(_ID_ip_fabric__first_switch), second_switch=n.get_str(_ID_ip_fabric__second_switch), link=ip_fabric__ip_fabric__fabric__leaf_pair__link.from_gdata(n.get_list(_ID_ip_fabric__link)))
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        """Create a deep copy of this adata object"""
+        return ip_fabric__ip_fabric__fabric__leaf_pair_entry.from_gdata(self.to_gdata())
+
+_breaker46: None = None
+class ip_fabric__ip_fabric__fabric__leaf_pair(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__leaf_pair_entry]):
+    mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]=[]) -> None:
+        yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
+
+    mut def create(self, key: str, first_switch: str, second_switch: str) -> ip_fabric__ip_fabric__fabric__leaf_pair_entry:
+        e = self.get(key)
+        if e is not None:
+            e.first_switch = first_switch
+            e.second_switch = second_switch
+            return e
+        name = key
+        res = ip_fabric__ip_fabric__fabric__leaf_pair_entry(name=name, first_switch=first_switch, second_switch=second_switch)
+        self._append(res)
+        return res
+
+    @staticmethod
+    mut def from_gdata(n: ?ygdata.List) -> list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]:
+        if n is not None:
+            return [ip_fabric__ip_fabric__fabric__leaf_pair_entry.from_gdata(e) for e in n.entries()]
+        return []
+
+    mut def copy(self) -> ip_fabric__ip_fabric__fabric__leaf_pair:
+        """Create a deep copy of this list object"""
+        # Copy each element in the list
+        copied_elements = []
+        for e in self:
+            ce = e.copy()
+            if ce is not None:
+                copied_elements.append(ce)
+        return ip_fabric__ip_fabric__fabric__leaf_pair(elements=copied_elements)
+
+
+_breaker47: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -5086,7 +5247,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__vrf_entry.from_gdata(self.to_gdata())
 
-_breaker44: None = None
+_breaker48: None = None
 class ip_fabric__ip_fabric__fabric__tenant__vrf(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__vrf_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__vrf_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5119,7 +5280,7 @@ class ip_fabric__ip_fabric__fabric__tenant__vrf(yadata.MKeyedList[str, ip_fabric
         return ip_fabric__ip_fabric__fabric__tenant__vrf(elements=copied_elements)
 
 
-_breaker45: None = None
+_breaker49: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network_entry(yadata.MNode):
     name: str
     vni: ?u64
@@ -5143,7 +5304,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant__network_entry.from_gdata(self.to_gdata())
 
-_breaker46: None = None
+_breaker50: None = None
 class ip_fabric__ip_fabric__fabric__tenant__network(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant__network_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant__network_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5180,7 +5341,7 @@ class ip_fabric__ip_fabric__fabric__tenant__network(yadata.MKeyedList[str, ip_fa
         return ip_fabric__ip_fabric__fabric__tenant__network(elements=copied_elements)
 
 
-_breaker47: None = None
+_breaker51: None = None
 class ip_fabric__ip_fabric__fabric__tenant_entry(yadata.MNode):
     name: str
     vrf: ip_fabric__ip_fabric__fabric__tenant__vrf
@@ -5202,7 +5363,7 @@ class ip_fabric__ip_fabric__fabric__tenant_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__tenant_entry.from_gdata(self.to_gdata())
 
-_breaker48: None = None
+_breaker52: None = None
 class ip_fabric__ip_fabric__fabric__tenant(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__tenant_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5233,7 +5394,7 @@ class ip_fabric__ip_fabric__fabric__tenant(yadata.MKeyedList[str, ip_fabric__ip_
         return ip_fabric__ip_fabric__fabric__tenant(elements=copied_elements)
 
 
-_breaker49: None = None
+_breaker53: None = None
 class ip_fabric__ip_fabric__fabric__server__attachment_entry(yadata.MNode):
     tenant: str
     network: str
@@ -5257,7 +5418,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server__attachment_entry.from_gdata(self.to_gdata())
 
-_breaker50: None = None
+_breaker54: None = None
 class ip_fabric__ip_fabric__fabric__server__attachment(yadata.MKeyedList[(tenant: str, network: str), ip_fabric__ip_fabric__fabric__server__attachment_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server__attachment_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (tenant=e.tenant, network=e.network), elements)
@@ -5292,7 +5453,7 @@ class ip_fabric__ip_fabric__fabric__server__attachment(yadata.MKeyedList[(tenant
         return ip_fabric__ip_fabric__fabric__server__attachment(elements=copied_elements)
 
 
-_breaker51: None = None
+_breaker55: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry(yadata.MNode):
     switch: str
     switch_port: str
@@ -5314,7 +5475,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link_entry(yadata.MNod
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server__connectivity__link_entry.from_gdata(self.to_gdata())
 
-_breaker52: None = None
+_breaker56: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity__link(yadata.MKeyedList[(switch: str, switch_port: str), ip_fabric__ip_fabric__fabric__server__connectivity__link_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server__connectivity__link_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: (switch=e.switch, switch_port=e.switch_port), elements)
@@ -5346,7 +5507,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity__link(yadata.MKeyedList
         return ip_fabric__ip_fabric__fabric__server__connectivity__link(elements=copied_elements)
 
 
-_breaker53: None = None
+_breaker57: None = None
 class ip_fabric__ip_fabric__fabric__server__connectivity(yadata.MNode):
     profile: str
     link: ip_fabric__ip_fabric__fabric__server__connectivity__link
@@ -5369,7 +5530,7 @@ class ip_fabric__ip_fabric__fabric__server__connectivity(yadata.MNode):
         return ip_fabric__ip_fabric__fabric__server__connectivity.from_gdata(self.to_gdata())
 
 
-_breaker54: None = None
+_breaker58: None = None
 class ip_fabric__ip_fabric__fabric__server_entry(yadata.MNode):
     name: str
     attachment: ip_fabric__ip_fabric__fabric__server__attachment
@@ -5391,7 +5552,7 @@ class ip_fabric__ip_fabric__fabric__server_entry(yadata.MNode):
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric__server_entry.from_gdata(self.to_gdata())
 
-_breaker55: None = None
+_breaker59: None = None
 class ip_fabric__ip_fabric__fabric__server(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric__server_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5423,18 +5584,20 @@ class ip_fabric__ip_fabric__fabric__server(yadata.MKeyedList[str, ip_fabric__ip_
         return ip_fabric__ip_fabric__fabric__server(elements=copied_elements)
 
 
-_breaker56: None = None
+_breaker60: None = None
 class ip_fabric__ip_fabric__fabric_entry(yadata.MNode):
     name: str
     switch: ip_fabric__ip_fabric__fabric__switch
     fabric_link: ip_fabric__ip_fabric__fabric__fabric_link
+    leaf_pair: ip_fabric__ip_fabric__fabric__leaf_pair
     tenant: ip_fabric__ip_fabric__fabric__tenant
     server: ip_fabric__ip_fabric__fabric__server
 
-    mut def __init__(self, name: str, switch: list[ip_fabric__ip_fabric__fabric__switch_entry]=[], fabric_link: list[ip_fabric__ip_fabric__fabric__fabric_link_entry]=[], tenant: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[], server: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
+    mut def __init__(self, name: str, switch: list[ip_fabric__ip_fabric__fabric__switch_entry]=[], fabric_link: list[ip_fabric__ip_fabric__fabric__fabric_link_entry]=[], leaf_pair: list[ip_fabric__ip_fabric__fabric__leaf_pair_entry]=[], tenant: list[ip_fabric__ip_fabric__fabric__tenant_entry]=[], server: list[ip_fabric__ip_fabric__fabric__server_entry]=[]) -> None:
         self.name = name
         self.switch = ip_fabric__ip_fabric__fabric__switch(elements=switch)
         self.fabric_link = ip_fabric__ip_fabric__fabric__fabric_link(elements=fabric_link)
+        self.leaf_pair = ip_fabric__ip_fabric__fabric__leaf_pair(elements=leaf_pair)
         self.tenant = ip_fabric__ip_fabric__fabric__tenant(elements=tenant)
         self.server = ip_fabric__ip_fabric__fabric__server(elements=server)
 
@@ -5443,13 +5606,13 @@ class ip_fabric__ip_fabric__fabric_entry(yadata.MNode):
 
     @staticmethod
     mut def from_gdata(n: ygdata.Node) -> ip_fabric__ip_fabric__fabric_entry:
-        return ip_fabric__ip_fabric__fabric_entry(name=n.get_str(_ID_ip_fabric__name), switch=ip_fabric__ip_fabric__fabric__switch.from_gdata(n.get_list(_ID_ip_fabric__switch)), fabric_link=ip_fabric__ip_fabric__fabric__fabric_link.from_gdata(n.get_list(_ID_ip_fabric__fabric_link)), tenant=ip_fabric__ip_fabric__fabric__tenant.from_gdata(n.get_opt_list(_ID_ip_fabric__tenant)), server=ip_fabric__ip_fabric__fabric__server.from_gdata(n.get_opt_list(_ID_ip_fabric__server)))
+        return ip_fabric__ip_fabric__fabric_entry(name=n.get_str(_ID_ip_fabric__name), switch=ip_fabric__ip_fabric__fabric__switch.from_gdata(n.get_list(_ID_ip_fabric__switch)), fabric_link=ip_fabric__ip_fabric__fabric__fabric_link.from_gdata(n.get_list(_ID_ip_fabric__fabric_link)), leaf_pair=ip_fabric__ip_fabric__fabric__leaf_pair.from_gdata(n.get_opt_list(_ID_ip_fabric__leaf_pair)), tenant=ip_fabric__ip_fabric__fabric__tenant.from_gdata(n.get_opt_list(_ID_ip_fabric__tenant)), server=ip_fabric__ip_fabric__fabric__server.from_gdata(n.get_opt_list(_ID_ip_fabric__server)))
 
     mut def copy(self) -> ip_fabric__ip_fabric__fabric_entry:
         """Create a deep copy of this adata object"""
         return ip_fabric__ip_fabric__fabric_entry.from_gdata(self.to_gdata())
 
-_breaker57: None = None
+_breaker61: None = None
 class ip_fabric__ip_fabric__fabric(yadata.MKeyedList[str, ip_fabric__ip_fabric__fabric_entry]):
     mut def __init__(self, elements: list[ip_fabric__ip_fabric__fabric_entry]=[]) -> None:
         yadata.MKeyedList.__init__(self, lambda e: e.name, elements)
@@ -5480,7 +5643,7 @@ class ip_fabric__ip_fabric__fabric(yadata.MKeyedList[str, ip_fabric__ip_fabric__
         return ip_fabric__ip_fabric__fabric(elements=copied_elements)
 
 
-_breaker58: None = None
+_breaker62: None = None
 class ip_fabric__ip_fabric(yadata.MNode):
     fabric: ip_fabric__ip_fabric__fabric
 
@@ -5501,7 +5664,7 @@ class ip_fabric__ip_fabric(yadata.MNode):
         return ip_fabric__ip_fabric.from_gdata(self.to_gdata())
 
 
-_breaker59: None = None
+_breaker63: None = None
 class root(yadata.MNode):
     tmf_store: stratoweave_tmf__tmf_store
     ip_fabric: ip_fabric__ip_fabric
