@@ -100,3 +100,27 @@ Interface        State Addresses
 vxlan15906       Down  MPLS  enabled
 </output></rpc-reply>""")
     testing.assertEqual(rfs.crpd_oper_status(reply, "vxlan15906"), "down")
+
+# Cut down from a vJunos-switch 24.4R2.23 in the fabric-3stage-mixed-vjunos lab
+_VJUNOS_INSTANCE = """<rpc-reply><evpn-instance-information><evpn-instance>
+<evpn-instance-name>t1-web</evpn-instance-name>
+<bridge-domain-status-table><bridge-domain><vlan-id>768</vlan-id><domain-id>15906</domain-id></bridge-domain></bridge-domain-status-table>
+<evpn-num-neighbors>0</evpn-num-neighbors>
+<evpn-source-vtep-ipaddr>10.0.0.2</evpn-source-vtep-ipaddr>
+</evpn-instance></evpn-instance-information></rpc-reply>"""
+
+def _test_vjunos_evpn_status():
+    testing.assertEqual(rfs.vjunos_evpn_status(xml.decode(_VJUNOS_INSTANCE), 15906), "up")
+    testing.assertEqual(rfs.vjunos_evpn_status(xml.decode(_VJUNOS_INSTANCE), 15907), "down")
+    testing.assertEqual(rfs.vjunos_evpn_status(xml.decode("<rpc-reply><output>EVPN instance with this name is not running</output></rpc-reply>"), 15906), None)
+
+_VJUNOS_L3_CONTEXT = """<rpc-reply><evpn-l3-context-information><evpn-l3-context>
+<context-name>t1-main</context-name><context-vni>1226145</context-vni>
+<context-source-vtep><vtep-family>IPv4</vtep-family><vtep-address>10.0.0.2</vtep-address></context-source-vtep>
+</evpn-l3-context></evpn-l3-context-information></rpc-reply>"""
+
+def _test_vjunos_vrf_status():
+    reply = xml.decode(_VJUNOS_L3_CONTEXT)
+    testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-main", 1226145), ("up", "up"))
+    testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-main", 5), ("up", "down"))
+    testing.assertEqual(rfs.vjunos_vrf_status(reply, "t1-other", 1226145), (None, None))

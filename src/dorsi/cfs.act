@@ -139,12 +139,16 @@ def irb_index(evi: int) -> int:
 _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
+_VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
+# Junos: no server LAG yet, and EVPN
+# sessions of its own between the loopbacks
+_JUNOS_TYPES = {_CRPD, _VJUNOS}
 # Device types that run BFD on the eBGP sessions of the fabric links
 _BFD_TYPES = {"NokiaSRLinux_25_3_2"}
 # Device types that take the EVPN-VXLAN overlay
-_OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS}
+_OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS, _VJUNOS}
 # Device types that bridge a network in an internal VLAN of the switch
-_VLAN_BRIDGING_TYPES = {_EOS, _CRPD}
+_VLAN_BRIDGING_TYPES = {_EOS, _CRPD, _VJUNOS}
 
 
 def server_lag_name(ports: list[str], switch_type: str) -> str:
@@ -163,6 +167,8 @@ def irb_interface(switch_type: str, evi: int, vlan: int) -> str:
         return "Vlan{vlan}"
     if switch_type == _NXOS:
         return "vlan{vlan}"
+    if switch_type == _VJUNOS:
+        return "irb.{vlan}"
     return "irb0.{irb_index(evi)}"
 
 
@@ -446,7 +452,7 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
     # switch carries EVPN routes, the spines too
     for sw in f.switch:
         if sw.type not in _OVERLAY_TYPES:
-            errors.append("switch {sw.name}: the EVPN overlay is supported on NokiaSRLinux_25_3_2, {_EOS}, {_CRPD} and {_NXOS} only, not {sw.type}")
+            errors.append("switch {sw.name}: the EVPN overlay is supported on NokiaSRLinux_25_3_2, {_EOS}, {_CRPD}, {_NXOS} and {_VJUNOS} only, not {sw.type}")
 
     # Identifiers derived or set must be unique in the fabric, those of VRFs
     # and networks together: they share the VNIs, EVIs and the names of
@@ -520,9 +526,10 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                     sw = switches.get(leaf)
                     if sw is not None and sw.type == _CRPD:
                         errors.append("{what}: a routed network cannot be placed on {leaf} ({sw.type}) yet")
-                    elif sw is not None and (sw.type == _EOS or sw.type == _NXOS):
-                        # The gateway of EOS and NX-OS is on the VLAN
-                        # interface of the VLAN of the network, checked above
+                    elif sw is not None and (sw.type == _EOS or sw.type == _NXOS or sw.type == _VJUNOS):
+                        # The gateway of EOS, NX-OS and vJunos-switch is on
+                        # the interface of the VLAN of the network, checked
+                        # above
                         pass
                     else:
                         if leaf not in leaf_irbs:
@@ -630,14 +637,15 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                                 errors.append("{what}: its VLAN {tag} on {leaf} is the internal VLAN of {other}, the switch would bridge it there")
                 if sw is not None and sw.type == _NXOS and server_uses_lag(server, leaf_ports[leaf]):
                     errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({_NXOS}) yet")
-                if sw is not None and sw.type == _CRPD:
-                    # cRPD bridges a server port as a VLAN subinterface; an
-                    # untagged port and a LAG did not come up in the lab
+                if sw is not None and sw.type in _JUNOS_TYPES:
+                    # Junos bridges a server port as a unit of its VLAN tag. On
+                    # cRPD an untagged port and a LAG did not come up in the
+                    # lab; on vJunos-switch a LAG is not tried yet.
                     if server_uses_lag(server, leaf_ports[leaf]):
-                        errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({_CRPD}) yet")
+                        errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({sw.type}) yet")
                     for att in server.attachment:
-                        if att.vlan is None:
-                            errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({_CRPD}) yet, set a vlan")
+                        if att.vlan is None and sw.type == _CRPD:
+                            errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({sw.type}) yet, set a vlan")
         if len(server.attachment) > 0 and server.connectivity.profile == "dual-homed":
             es = server_es_name(server.name)
             if not _is_srl_name(es, 32):
@@ -727,9 +735,9 @@ class Fabric(base.Fabric):
             li.bgp.bfd = bfd
             ui.bgp.bfd = bfd
 
-            # A Juniper cRPD leaf sends its EVPN routes from its loopback to
+            # A Juniper leaf sends its EVPN routes from its loopback to
             # the loopback of each of its spines (see overlay-peer)
-            if len(i.tenant) > 0 and lower.role == "leaf" and lower.type == _CRPD:
+            if len(i.tenant) > 0 and lower.role == "leaf" and lower.type in _JUNOS_TYPES:
                 base_configs[link.lower_switch].overlay_peer.create(fabric_loopback(int(upper.id)), u64(upper_asn), link.upper_switch)
                 base_configs[link.upper_switch].overlay_peer.create(fabric_loopback(int(lower.id)), u64(lower_asn), link.lower_switch)
 

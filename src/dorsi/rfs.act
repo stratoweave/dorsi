@@ -18,6 +18,7 @@ import dorsi.devices.CiscoNXOS_10_6_4M as nxos1064
 import dorsi.devices.AristaEOS_4_36_3_2M_oper as eos436_oper
 from dorsi.devices.AristaEOS_4_36_3_2M_oper import root as eos436_oper_root
 import dorsi.devices.JuniperCRPD_24_4R1_9 as crpd244
+import dorsi.devices.JuniperVJunosSwitch_24_4R2_23 as vjunos244
 import dorsi.devices.NokiaSRLinux_25_3_2 as srl25
 import dorsi.devices.NokiaSRLinux_25_3_2_oper as srl25_oper
 from dorsi.devices.NokiaSRLinux_25_3_2_oper import root as srl25_oper_root
@@ -186,6 +187,35 @@ def _crpd_ipv4_address(dev: crpd244.root, name: str, address: str, description: 
 
 
 def _crpd_accept_term(dev: crpd244.root, policy: str, term: str):
+    """A term of a policy that accepts the routes it matches."""
+    t = dev.configuration.policy_options.policy_statement.create(policy).term.create(term)
+    t.then.accept = True
+    return t
+
+
+# Juniper vJunos-switch runs Junos in a VM. Its configuration is the native
+# Junos model too, but split into a module per hierarchy, so it is told apart
+# from cRPD by one of those, which cRPD does not have. Its management
+# interface fxp0 and the routing instance mgmt_junos that holds the default
+# route of fxp0 are in configuration dorsi owns: dorsi renders them from the
+# management-address and management-gateway of the switch, as for EOS.
+_VJUNOS_MODULE = "junos-conf-interfaces"
+_VJUNOS_LOOPBACK = "lo0"
+_VJUNOS_MGMT_INTERFACE = "fxp0"
+_VJUNOS_MGMT_INSTANCE = "mgmt_junos"
+# The mtu of a Junos interface is that of the media and includes the 14 bytes
+# of the Ethernet header; the IP MTU is what is left
+_VJUNOS_ETHERNET_HEADER = 14
+
+
+def _vjunos_ipv4_address(dev: vjunos244.root, name: str, address: str, description: ?str):
+    """An address on unit 0 of an interface, address/prefix-length."""
+    unit = dev.configuration.interfaces.interface.create(name).unit.create("0")
+    unit.description = description
+    unit.family.create_inet().address.create(address)
+
+
+def _vjunos_accept_term(dev: vjunos244.root, policy: str, term: str):
     """A term of a policy that accepts the routes it matches."""
     t = dev.configuration.policy_options.policy_statement.create(policy).term.create(term)
     t.then.accept = True
@@ -575,7 +605,81 @@ class FabricBaseConfig(base.FabricBaseConfig):
 
             return dev
 
-        if _CRPD_MODULE in di.modules:
+        if _VJUNOS_MODULE in di.modules:
+            print("RFS /rfs{{{di.name}}}/fabric-base-config transform running {i.role} for Juniper vJunos-switch", err=True)
+            dev = vjunos244.root()
+            conf = dev.configuration
+            conf.system.host_name = di.name
+
+            # Management: the address of fxp0 and its default route, in the
+            # routing instance of system management-instance, which the
+            # switch starts with
+            mgmt = i.management_address
+            if mgmt is not None:
+                _vjunos_ipv4_address(dev, _VJUNOS_MGMT_INTERFACE, mgmt, None)
+                mgmt_instance = conf.routing_instances.instance.create(_VJUNOS_MGMT_INSTANCE)
+                gateway = i.management_gateway
+                if gateway is not None:
+                    mgmt_route = mgmt_instance.routing_options.static.route.create("0.0.0.0/0")
+                    mgmt_route.next_hop = [gateway]
+
+            # LLDP names the port, as SR Linux and EOS do, instead of the
+            # number Junos assigns it; fabric and server ports enable it
+            # themselves
+            conf.protocols.lldp.port_id_subtype = "interface-name"
+
+            # Loopback
+            _vjunos_ipv4_address(dev, _VJUNOS_LOOPBACK, "{i.ipv4_address}/32", None)
+
+            # BGP with ECMP across the peers of every AS; the group carries the
+            # loopback export policy
+            conf.routing_options.router_id = i.ipv4_address
+            conf.routing_options.autonomous_system.as_number = str(i.asn)
+            conf.routing_options.forwarding_table.export = [_CRPD_ECMP_POLICY]
+            group = conf.protocols.bgp.group.create(_FABRIC_GROUP, type="external")
+            group.export = [_FABRIC_EXPORT_POLICY]
+            group.import = [_FABRIC_IMPORT_POLICY]
+            group.create_multipath(multiple_as=True)
+
+            # Advertise the loopbacks and accept everything the fabric sends
+            # us. Junos passes a route the export policy does not match to its
+            # default, which advertises the routes learned over BGP.
+            exp = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, _FABRIC_LOOPBACK_PREFIX_SET)
+            exp.from.route_filter.create((address="10.0.0.0/16", choice_ident="prefix-length-range", choice_value="/32-/32"))
+            _vjunos_accept_term(dev, _FABRIC_IMPORT_POLICY, "all")
+            ecmp = conf.policy_options.policy_statement.create(_CRPD_ECMP_POLICY).term.create("all")
+            # Despite its name, per-packet balances the flows over the paths
+            ecmp.then.load_balance.per_packet = True
+
+            if i.evpn:
+                exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
+                exp_evpn.from.family = "evpn"
+                if i.role != "leaf":
+                    # As on cRPD: a spine passes the EVPN routes of the
+                    # sessions of the links on with their next hop, the VTEP
+                    # of the leaf, and the loopback routes with its own
+                    group.family.inet.create_unicast()
+                    group.family.evpn.create_signaling()
+                    group.create_multihop(ttl=1, no_nexthop_change=True)
+                    group.accept_remote_nexthop = True
+                    exp.then.next_hop.self_ = True
+
+            if len(i.overlay_peer) > 0:
+                # EVPN only, between the loopbacks. On the sessions of the
+                # links a leaf would hide the routes, as their next hop is
+                # not on the link.
+                overlay = conf.protocols.bgp.group.create(_OVERLAY_GROUP, type="external", accept_remote_nexthop=True, local_address=i.ipv4_address)
+                overlay.create_multihop(no_nexthop_change=True)
+                overlay.family.evpn.create_signaling()
+                overlay.export = [_FABRIC_EXPORT_POLICY]
+                overlay.import = [_FABRIC_IMPORT_POLICY]
+                overlay.create_multipath(multiple_as=True)
+                for peer in i.overlay_peer:
+                    overlay.neighbor.create(peer.address, description=_overlay_description(peer.device), peer_as=str(peer.asn))
+
+            return dev
+
+        if _CRPD_MODULE in di.modules and _VJUNOS_MODULE not in di.modules:
             print("RFS /rfs{{{di.name}}}/fabric-base-config transform running {i.role} for Juniper cRPD", err=True)
             dev = crpd244.root()
             conf = dev.configuration
@@ -721,7 +825,24 @@ class FabricInterface(base.FabricInterface):
 
             return dev
 
-        if _CRPD_MODULE in di.modules:
+        if _VJUNOS_MODULE in di.modules:
+            print("RFS /rfs{{{di.name}}}/fabric-interface transform running [{i.name}] <-> {i.remote.device} [{i.remote.interface}] for Juniper vJunos-switch", err=True)
+            dev = vjunos244.root()
+            conf = dev.configuration
+
+            # Routed point-to-point interface
+            conf.interfaces.interface.create(i.name, description=if_description, mtu=_FABRIC_IP_MTU + _VJUNOS_ETHERNET_HEADER)
+            _vjunos_ipv4_address(dev, i.name, "%s/%s" % (i.ipv4_address, str(i.ipv4_prefix_length)), if_description)
+
+            conf.protocols.lldp.interface.create(i.name)
+
+            # eBGP session to the other end of the link
+            group = conf.protocols.bgp.group.create(_FABRIC_GROUP)
+            group.neighbor.create(i.bgp.peer_address, description=if_description, peer_as=str(i.bgp.peer_asn))
+
+            return dev
+
+        if _CRPD_MODULE in di.modules and _VJUNOS_MODULE not in di.modules:
             print("RFS /rfs{{{di.name}}}/fabric-interface transform running [{i.name}] <-> {i.remote.device} [{i.remote.interface}] for Juniper cRPD", err=True)
             dev = crpd244.root()
             conf = dev.configuration
@@ -897,6 +1018,19 @@ def crpd_oper_status(reply: xml.Node, name: str) -> ?str:
     return None
 
 
+def vjunos_oper_status(reply: xml.Node) -> ?str:
+    """The oper status of a physical interface from get-interface-information
+    of one interface on vJunos-switch, None while the interface does not
+    exist."""
+    physical = _xml_find(reply, "physical-interface")
+    if physical is not None:
+        state = _xml_text(physical, "oper-status")
+        if state == "up" or state == "down":
+            return state
+        return "unknown"
+    return None
+
+
 def crpd_evpn_instance_status(reply: xml.Node) -> ?str:
     """The state of a MAC-VRF from get-evpn-instance-information of one
     instance: up while a server port of it is up, None while the instance
@@ -908,6 +1042,20 @@ def crpd_evpn_instance_status(reply: xml.Node) -> ?str:
             name = _xml_text(intf, "evpn-interface-name")
             if name is not None and not name.startswith(".local"):
                 if _xml_text(intf, "evpn-interface-status") == "Up":
+                    return "up"
+        return "down"
+    return None
+
+
+def vjunos_evpn_status(reply: xml.Node, vni: u64) -> ?str:
+    """The state of EVPN in a MAC-VRF of vJunos-switch, from the same reply: up
+    while the instance has its VTEP and bridges the VNI, whether or not another
+    leaf has the network. None while the instance does not run."""
+    instance = _xml_find(reply, "evpn-instance")
+    if instance is not None:
+        if _xml_text(instance, "evpn-source-vtep-ipaddr") is not None:
+            for bd in _xml_find_all(instance, "bridge-domain"):
+                if _xml_text(bd, "domain-id") == str(vni):
                     return "up"
         return "down"
     return None
@@ -934,11 +1082,12 @@ def crpd_lldp_neighbor(reply: xml.Node) -> (?str, ?str):
     return (None, None)
 
 
-actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str, ?str)->None):
-    """Polls the state of a port of a cRPD and, for a fabric port, of the BGP
-    session over it. cRPD has no state in a datastore to subscribe to, only in
-    the replies of Junos RPCs. Each reply passes on the last state of the
-    others; a device that does not answer passes on nothing."""
+actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str, ?str)->None, vjunos: bool):
+    """Polls the state of a port of a cRPD or a vJunos-switch and, for a
+    fabric port, of the BGP session over it. cRPD has no state in a datastore
+    to subscribe to, only in the replies of Junos RPCs; vJunos-switch answers
+    the same RPCs. Each reply passes on the last state of the others; a
+    device that does not answer passes on nothing."""
     var _port: ?str = None
     var _peer_address: ?str = None
     var _running = True
@@ -971,7 +1120,7 @@ actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str,
         if err is not None:
             _failed(err)
         elif reply is not None:
-            _oper_status = crpd_oper_status(reply, port)
+            _oper_status = vjunos_oper_status(reply) if vjunos else crpd_oper_status(reply, port)
             _publish()
 
     def on_lldp(reply: ?xml.Node, err: ?Exception):
@@ -993,7 +1142,11 @@ actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str,
             return
         port = _port
         if port is not None:
-            dev.rpc_xml(lambda r, e: on_port(r, e, port), _crpd_rpc("get-interfaces-routing", "interface-name", port))
+            if vjunos:
+                port_rpc = xml.Node("get-interface-information", children=[xml.Node("interface-name", text=port), xml.Node("terse")])
+                dev.rpc_xml(lambda r, e: on_port(r, e, port), port_rpc)
+            else:
+                dev.rpc_xml(lambda r, e: on_port(r, e, port), _crpd_rpc("get-interfaces-routing", "interface-name", port))
             dev.rpc_xml(on_lldp, _crpd_rpc("get-lldp-interface-neighbors", "interface-device", port))
             peer_address = _peer_address
             if peer_address is not None:
@@ -1273,7 +1426,7 @@ actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweav
             if poll is not None:
                 poll.watch(conf.name, conf.bgp.peer_address)
             else:
-                new_poll = _CrpdPortPoll(path, dev, on_polled_state)
+                new_poll = _CrpdPortPoll(path, dev, on_polled_state, _VJUNOS_MODULE in modset)
                 new_poll.watch(conf.name, conf.bgp.peer_address)
                 _crpd_poll = new_poll
         elif _NXOS_MODULE in modset:
@@ -1333,11 +1486,19 @@ class ServerPort(base.ServerPort):
             _eos_lldp_interface(dev, i.name)
             return dev
 
-        if _CRPD_MODULE in di.modules:
+        if _CRPD_MODULE in di.modules and _VJUNOS_MODULE not in di.modules:
             # The port only; the units that bridge the server VLANs come with
             # the MAC-VRFs
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper cRPD", err=True)
             dev = crpd244.root()
+            dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            dev.configuration.protocols.lldp.interface.create(i.name)
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            # As on cRPD
+            print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper vJunos-switch", err=True)
+            dev = vjunos244.root()
             dev.configuration.interfaces.interface.create(i.name, description=if_description)
             dev.configuration.protocols.lldp.interface.create(i.name)
             return dev
@@ -1512,7 +1673,7 @@ class MacVrf(base.MacVrf):
                 vlan_if.arista_varp.virtual_address.config.prefix_length = u64(int(gw_parts[1]))
             return dev
 
-        if _CRPD_MODULE in di.modules:
+        if _CRPD_MODULE in di.modules and _VJUNOS_MODULE not in di.modules:
             if i.vlan is None:
                 raise ValueError("mac-vrf {i.name}: Juniper cRPD needs the internal VLAN of the network")
             if i.irb is not None:
@@ -1540,6 +1701,43 @@ class MacVrf(base.MacVrf):
                     raise ValueError("mac-vrf {i.name}: Juniper cRPD cannot bridge untagged traffic on {itf.name} yet")
                 conf.interfaces.interface.create(itf.name).unit.create(str(tag), vlan_id=str(tag), encapsulation="vlan-bridge")
                 bd.interface.create("{itf.name}.{tag}")
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            if i.vlan is None:
+                raise ValueError("mac-vrf {i.name}: Juniper vJunos-switch needs the internal VLAN of the network")
+            dev = vjunos244.root()
+            conf = dev.configuration
+            # A vlan-based MAC-VRF with the VLAN of the network, EX style
+            # (vlans, not bridge-domains), and its VTEP on the loopback
+            inst = conf.routing_instances.instance.create(i.name, instance_type="mac-vrf", service_type="vlan-based")
+            inst_evpn = inst.protocols.create_evpn(encapsulation="vxlan")
+            inst.vtep_source_interface.interface_name = "{_VJUNOS_LOOPBACK}.0"
+            inst.route_distinguisher.rd_type = i.route_distinguisher
+            inst.vrf_target.community = i.route_target
+            vlan = inst.vlans.vlan.create(i.name, vlan_id=str(i.vlan))
+            vlan.vxlan.vni = i.vni
+            for itf in i.interface:
+                # A unit of the VLAN tag of the server, in the instance and
+                # in its VLAN. Untagged traffic takes the internal VLAN of
+                # the network, as the native VLAN of the port.
+                port = conf.interfaces.interface.create(itf.name, flexible_vlan_tagging=True, encapsulation="flexible-ethernet-services")
+                itf_vlan = itf.vlan
+                tag = str(itf_vlan) if itf_vlan is not None else str(i.vlan)
+                if itf_vlan is None:
+                    port.native_vlan_id = i.vlan
+                port.unit.create(tag, vlan_id=tag, encapsulation="vlan-bridge")
+                inst.interface.create("{itf.name}.{tag}")
+                vlan.interface.create("{itf.name}.{tag}")
+
+            irb = i.irb
+            if irb is not None:
+                # The anycast gateway, the same address and MAC on every
+                # leaf, so no leaf advertises it
+                unit = conf.interfaces.interface.create("irb").unit.create(str(i.vlan), mac=_ANYCAST_GW_MAC)
+                unit.family.create_inet().address.create(irb.gateway)
+                vlan.l3_interface = "irb.{i.vlan}"
+                inst_evpn.default_gateway = "do-not-advertise"
             return dev
 
         if _NXOS_MODULE in di.modules:
@@ -1673,6 +1871,20 @@ class IpVrf(base.IpVrf):
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_IMPORT_POLICY
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            # Symmetric IRB: hosts by the MAC/IP routes and subnets by IP
+            # prefix routes, both over the layer 3 VNI
+            dev = vjunos244.root()
+            inst = dev.configuration.routing_instances.instance.create(i.name, instance_type="vrf")
+            inst.route_distinguisher.rd_type = i.route_distinguisher
+            inst.vrf_target.community = i.route_target
+            for irb_if in i.irb_interface:
+                inst.interface.create(irb_if)
+            evpn = inst.protocols.create_evpn()
+            evpn.create_irb_symmetric_routing(vni=i.vni)
+            evpn.create_ip_prefix_routes(advertise="direct-nexthop", encapsulation="vxlan", vni=i.vni)
             return dev
 
         raise UnsupportedDevice()
@@ -1825,7 +2037,7 @@ actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs
             if poll is not None:
                 poll.watch(conf.name, None)
             else:
-                new_poll = _CrpdPortPoll(path, dev, on_polled_state)
+                new_poll = _CrpdPortPoll(path, dev, on_polled_state, _VJUNOS_MODULE in modset)
                 new_poll.watch(conf.name, None)
                 _crpd_poll = new_poll
         elif _NXOS_MODULE in modset:
@@ -2017,8 +2229,8 @@ def _crpd_vxlan_device(vni: u64) -> str:
     return "vxlan{vni}"
 
 
-actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
-    """Polls the state of a MAC-VRF on a cRPD with Junos RPCs, as
+actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None, vjunos: bool):
+    """On vJunos-switch the EVPN instance tells both states. On cRPD it polls the state of a MAC-VRF on a cRPD with Junos RPCs, as
     _CrpdPortPoll does for a port: the EVPN instance, and its VXLAN device
     as rpd sees it. That device stays down while another VXLAN device holds
     UDP port 4789, such as the irb rpd makes at start. Each reply passes on the
@@ -2058,6 +2270,9 @@ actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->No
             _failed(err)
         elif reply is not None:
             _oper_status = crpd_evpn_instance_status(reply)
+            vni = _vni
+            if vjunos and vni is not None:
+                _evpn_status = vjunos_evpn_status(reply, vni)
             _publish()
 
     def on_vxlan(reply: ?xml.Node, err: ?Exception, device: str):
@@ -2076,7 +2291,8 @@ actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->No
             device = _crpd_vxlan_device(vni)
             # extensive: the brief reply lists no interfaces
             dev.rpc_xml(on_instance, xml.Node("get-evpn-instance-information", children=[xml.Node("instance-name", text=name), xml.Node("extensive")]))
-            dev.rpc_xml(lambda r, e: on_vxlan(r, e, device), _crpd_rpc("get-interfaces-routing", "interface-name", device))
+            if not vjunos:
+                dev.rpc_xml(lambda r, e: on_vxlan(r, e, device), _crpd_rpc("get-interfaces-routing", "interface-name", device))
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
@@ -2233,7 +2449,7 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
             if poll is not None:
                 poll.watch(conf.name, conf.vni)
             else:
-                new_poll = _CrpdMacVrfPoll(path, dev, publish)
+                new_poll = _CrpdMacVrfPoll(path, dev, publish, _VJUNOS_MODULE in dev.get_modules().0)
                 new_poll.watch(conf.name, conf.vni)
                 _crpd_poll = new_poll
         elif _NXOS_MODULE in dev.get_modules().0 and vlan is not None:
@@ -2256,6 +2472,67 @@ actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rf
             nxos_poll.stop()
 
 
+def vjunos_vrf_status(reply: xml.Node, name: str, vni: u64) -> (?str, ?str):
+    """The state of a VRF from get-evpn-l3-context-information: the VRF is up
+    while it has a layer 3 context, and EVPN in it while the context has its
+    VTEP and the layer 3 VNI. None while it has no context."""
+    for context in _xml_find_all(reply, "evpn-l3-context"):
+        if _xml_text(context, "context-name") == name:
+            if _xml_text(context, "vtep-address") is not None and _xml_text(context, "context-vni") == str(vni):
+                return ("up", "up")
+            return ("up", "down")
+    return (None, None)
+
+
+actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
+    """Polls the state of a VRF on a vJunos-switch, as _NxosVniPoll does on an
+    NX-OS"""
+    var _name: ?str = None
+    var _vni: ?u64 = None
+    var _running = True
+    var _last_reply: ?int = None
+    var _stale = False
+    var _error_logged = False
+
+    def watch(name: str, vni: u64):
+        _name = name
+        _vni = vni
+
+    def stop():
+        _running = False
+
+    def on_reply(reply: ?xml.Node, err: ?Exception):
+        if not _running:
+            return
+        name = _name
+        vni = _vni
+        if err is not None:
+            if not isinstance(err, NotConnectedError) and not _error_logged:
+                print("{path}: polling the vJunos-switch failed: {err}", err=True)
+                _error_logged = True
+        elif reply is not None and name is not None and vni is not None:
+            _last_reply = time.monotonic_ns()
+            _stale = False
+            _error_logged = False
+            oper_status, evpn_status = vjunos_vrf_status(reply, name, vni)
+            on_state(oper_status, evpn_status)
+
+    def _poll():
+        if not _running:
+            return
+        if _name is not None:
+            dev.rpc_xml(on_reply, xml.Node("get-evpn-l3-context-information", children=[xml.Node("extensive")]))
+        last = _last_reply
+        if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
+            print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
+            _stale = True
+            on_state(None, None)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
 proc def IpVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
     provider = await async dev.tree_provider()
     return IpVrfTransformActor(path, update_oper, dev, provider)
@@ -2265,6 +2542,7 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
     _oper = base.IpVrf.new_state(path)
     var _running = True
     var _nxos_poll: ?_NxosVniPoll = None
+    var _vjunos_poll: ?_VjunosVrfPoll = None
 
     def publish(oper_status: ?str, evpn_status: ?str):
         if not _running:
@@ -2295,6 +2573,14 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
                 new_nxos_poll = _NxosVniPoll(path, dev, publish)
                 new_nxos_poll.watch(nxos_vrf_request(conf.name, conf.vni))
                 _nxos_poll = new_nxos_poll
+        elif _VJUNOS_MODULE in dev.get_modules().0:
+            vjunos_poll = _vjunos_poll
+            if vjunos_poll is not None:
+                vjunos_poll.watch(conf.name, conf.vni)
+            else:
+                new_vjunos_poll = _VjunosVrfPoll(path, dev, publish)
+                new_vjunos_poll.watch(conf.name, conf.vni)
+                _vjunos_poll = new_vjunos_poll
 
     def shutdown():
         _running = False
@@ -2302,6 +2588,9 @@ actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs
         nxos_poll = _nxos_poll
         if nxos_poll is not None:
             nxos_poll.stop()
+        vjunos_poll = _vjunos_poll
+        if vjunos_poll is not None:
+            vjunos_poll.stop()
 
 
 proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
