@@ -139,6 +139,8 @@ def irb_index(evi: int) -> int:
 _EOS = "AristaEOS_4_36_3_2M"
 _CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
+# Device types that run BFD on the eBGP sessions of the fabric links
+_BFD_TYPES = {"NokiaSRLinux_25_3_2"}
 # Device types that take the EVPN-VXLAN overlay
 _OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS}
 # Device types that bridge a network in an internal VLAN of the switch
@@ -719,6 +721,11 @@ class Fabric(base.Fabric):
             ui.remote.interface = link.lower_port
             ui.bgp.peer_address = lower_addr
             ui.bgp.peer_asn = u64(lower_asn)
+
+            # BFD needs both ends of the link
+            bfd = lower.type in _BFD_TYPES and upper.type in _BFD_TYPES
+            li.bgp.bfd = bfd
+            ui.bgp.bfd = bfd
 
             # A Juniper cRPD leaf sends its EVPN routes from its loopback to
             # the loopback of each of its spines (see overlay-peer)
