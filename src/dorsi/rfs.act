@@ -39,6 +39,10 @@ _FABRIC_ECMP_PATHS = 64
 # overlay, so with the default of 1500 a server could send no frame over 1450
 # bytes across the fabric. SR Linux ports have an MTU of 9232 by default.
 _FABRIC_IP_MTU = 9000
+# BFD of the fabric links: a hung peer is noticed after 3 s. 1 s is the shortest
+# interval the virtual SR Linux takes.
+_BFD_INTERVAL_US = 1000000
+_BFD_MULTIPLIER = 3
 # The MAC address of the anycast gateways, the same on every leaf of every
 # vendor. Arista EOS refuses the 00:00:5e:00:01:xx that SR Linux derives
 # from the virtual router ID, a VRRP address, so it is set explicitly.
@@ -473,7 +477,14 @@ class FabricInterface(base.FabricInterface):
 
             # eBGP session to the other end of the link
             bgp = ni.protocols.create_bgp()
-            bgp.neighbor.create(i.bgp.peer_address, peer_group=_FABRIC_GROUP, peer_as=i.bgp.peer_asn, admin_state="enable", description=if_description)
+            neighbor = bgp.neighbor.create(i.bgp.peer_address, peer_group=_FABRIC_GROUP, peer_as=i.bgp.peer_asn, admin_state="enable", description=if_description)
+
+            if i.bgp.bfd:
+                bfd = dev.create_bfd().subinterface.create("%s.0" % i.name, admin_state="enable")
+                bfd.desired_minimum_transmit_interval = u64(_BFD_INTERVAL_US)
+                bfd.required_minimum_receive = u64(_BFD_INTERVAL_US)
+                bfd.detection_multiplier = u64(_BFD_MULTIPLIER)
+                neighbor.failure_detection.enable_bfd = True
 
             return dev
 
