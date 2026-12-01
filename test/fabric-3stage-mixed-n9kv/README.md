@@ -89,7 +89,7 @@ is reported. It needs `feature lacp`, in `n9kv-startup.cfg`.
 
 Not possible on Nexus 9300v, as the switch itself says:
 - A dual-homed server: `This platform does not support EVPN multihoming`. The CFS
-  refuses it. A vPC would need a link between the two leaves.
+  refuses it, unless the two leaves are a `leaf-pair` (vPC, below).
 - BFD: NX-OS takes the configuration, but every session stays down and it sends no
   BFD packet (`Hardware offload is not supported`). dorsi runs no BFD on links to
   NX-OS. Its BGP sessions have short timers instead, 3 s and 9 s, which the other
@@ -97,3 +97,39 @@ Not possible on Nexus 9300v, as the switch itself says:
   with the default timers. NX-OS spreads the packets of a flow over its paths, so
   flows also lose some packets without a long gap: 63 to 79 of 325 pings, measured
   before dorsi turned off BGP graceful restart (see fabric-3stage-mixed-all). No session dropped in a quiet lab in 3 minutes.
+
+### vPC (leaf-pair)
+
+`ip-fabric-vpc.xml` (`make check-vpc`) makes leaf2 and leaf3 a vPC domain (a
+`leaf-pair` of the CFS, two links between them), with server5 in web dual-homed to
+both. Every network of one leaf is placed on both, the leaves share a VTEP address,
+and an infra VLAN over the peer link routes between them. It needs `feature vpc`, in
+`n9kv-startup.cfg`.
+
+Verified 2026-12-01 on Nexus 9300v:
+- `make check-vpc` passes on the first deploy, which takes a few minutes to settle,
+  and dorsi makes no change after it.
+- Untouched, 5 flows of 1500 pings lose none. Restarting dorsi loses no ping.
+- Removing server5 and adding it back is clean.
+- Removing the pair leaves nothing of it in the configuration.
+
+Not reliable on Nexus 9300v, so failover is NOT verified:
+- With a peer link of two ports, disabling server5's port of leaf3, one port of the
+  peer link, or the uplinks of a leaf left flows dead until something else changed,
+  some with duplicates. leaf3 had the right MAC entries (by the peer link) and sent no
+  frame on it. Disabling the port of leaf2 cost 2.7 s.
+- With a peer link of one port all ten times a port of server5 was disabled healed, in
+  2.5 to 14.4 s. Enabling it left a flow dead until the end of the measurement twice in
+  ten. Flows also stopped in quiet periods after a change, for up to 15 s, without an
+  event in the log. Disabling the uplinks still left flows dead and duplicates.
+- With the whole peer link down the secondary suspends its vPC ports, and flows of
+  server5 with servers on that leaf are cut too.
+- Whether this is the data plane of the virtual switch or the configuration is not
+  known. It has to be tried on hardware before anyone relies on it.
+
+After a pair is removed, the leaf that was vPC secondary keeps its loopback down, and so
+its VTEP, although it is configured up. `shutdown` and `no shutdown` on loopback0 heal
+it; dorsi does not do that.
+
+`ip arp synchronize` is left out: NX-OS refuses to delete its configuration
+(`Cannot delete object of class:arpEntity`), and a pair could not be removed.

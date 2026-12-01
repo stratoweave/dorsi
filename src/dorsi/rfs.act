@@ -145,7 +145,6 @@ def _nxos_vpc(dev: nxos1064.root, dom, vpc, management_address: ?str):
     domain.keepalive_items.destIp = vpc.peer_management_address
     domain.keepalive_items.srcIp = management_address!.split("/")[0]
     domain.keepalive_items.vrf = _NXOS_MGMT_VRF
-    dev.System.arp_items.inst_items.vpc_items.dom_items.VpcDom_list.create(vpc.domain, arpSync="enabled")
 
     # The peer link
     po = dev.System.intf_items.aggr_items.AggrIf_list.create(_NXOS_PEER_LINK)

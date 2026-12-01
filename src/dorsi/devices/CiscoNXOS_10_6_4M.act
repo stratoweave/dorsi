@@ -58,7 +58,6 @@ _ID_Cisco_NX_OS_device__RttP_list: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 
 _ID_Cisco_NX_OS_device__Rule_list: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'Rule-list')
 _ID_Cisco_NX_OS_device__RuleV4_list: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'RuleV4-list')
 _ID_Cisco_NX_OS_device__System: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'System')
-_ID_Cisco_NX_OS_device__VpcDom_list: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'VpcDom-list')
 _ID_Cisco_NX_OS_device__accEncap: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'accEncap')
 _ID_Cisco_NX_OS_device__action: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'action')
 _ID_Cisco_NX_OS_device__activate: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'activate')
@@ -70,8 +69,6 @@ _ID_Cisco_NX_OS_device__advertL2vpnEvpn: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_de
 _ID_Cisco_NX_OS_device__af_items: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'af-items')
 _ID_Cisco_NX_OS_device__aggr_items: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'aggr-items')
 _ID_Cisco_NX_OS_device__amac: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'amac')
-_ID_Cisco_NX_OS_device__arp_items: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'arp-items')
-_ID_Cisco_NX_OS_device__arpSync: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'arpSync')
 _ID_Cisco_NX_OS_device__asn: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'asn')
 _ID_Cisco_NX_OS_device__associateVrfFlag: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'associateVrfFlag')
 _ID_Cisco_NX_OS_device__bd_items: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'bd-items')
@@ -110,7 +107,6 @@ _ID_Cisco_NX_OS_device__destination: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device
 _ID_Cisco_NX_OS_device__dir: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'dir')
 _ID_Cisco_NX_OS_device__direction: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'direction')
 _ID_Cisco_NX_OS_device__dom_items: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'dom-items')
-_ID_Cisco_NX_OS_device__domainId: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'domainId')
 _ID_Cisco_NX_OS_device__downgrade: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'downgrade')
 _ID_Cisco_NX_OS_device__echo_commands: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'echo-commands')
 _ID_Cisco_NX_OS_device__encap: ygdata.Id = ygdata.Id(NS_Cisco_NX_OS_device, 'encap')
@@ -3660,143 +3656,6 @@ class Cisco_NX_OS_device__System__pltfm_items(yadata.MNode):
 
 
 _breaker138: None = None
-class Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry(yadata.MNode):
-    domainId: u64
-    arpSync: ?str
-
-    mut def __init__(self, domainId: u64, arpSync: ?str=None) -> None:
-        self.domainId = domainId
-        self.arpSync = arpSync
-
-    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
-        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System', 'arp-items', 'inst-items', 'vpc-items', 'dom-items', 'VpcDom-list'], prev=prev)
-
-    @staticmethod
-    mut def from_gdata(n: ygdata.Node) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry:
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry(domainId=n.get_u64(_ID_Cisco_NX_OS_device__domainId), arpSync=n.get_opt_str(_ID_Cisco_NX_OS_device__arpSync))
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry:
-        """Create a deep copy of this adata object"""
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry.from_gdata(self.to_gdata())
-
-_breaker139: None = None
-class Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list(yadata.MKeyedList[u64, Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry]):
-    mut def __init__(self, elements: list[Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry]=[]) -> None:
-        yadata.MKeyedList.__init__(self, lambda e: e.domainId, elements)
-
-    mut def create(self, key: u64, arpSync: ?str=None) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry:
-        e = self.get(key)
-        if e is not None:
-            if arpSync is not None:
-                e.arpSync = arpSync
-            return e
-        domainId = key
-        res = Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry(domainId=domainId, arpSync=arpSync)
-        self._append(res)
-        return res
-
-    @staticmethod
-    mut def from_gdata(n: ?ygdata.List) -> list[Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry]:
-        if n is not None:
-            return [Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry.from_gdata(e) for e in n.entries()]
-        return []
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list:
-        """Create a deep copy of this list object"""
-        # Copy each element in the list
-        copied_elements = []
-        for e in self:
-            ce = e.copy()
-            if ce is not None:
-                copied_elements.append(ce)
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list(elements=copied_elements)
-
-
-_breaker140: None = None
-class Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items(yadata.MNode):
-    VpcDom_list: Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list
-
-    mut def __init__(self, VpcDom_list: list[Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list_entry]=[]) -> None:
-        self.VpcDom_list = Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list(elements=VpcDom_list)
-
-    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
-        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System', 'arp-items', 'inst-items', 'vpc-items', 'dom-items'], prev=prev)
-
-    @staticmethod
-    mut def from_gdata(n: ?ygdata.Node) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items:
-        if n is not None:
-            return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items(VpcDom_list=Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items__VpcDom_list.from_gdata(n.get_opt_list(_ID_Cisco_NX_OS_device__VpcDom_list)))
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items()
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items:
-        """Create a deep copy of this adata object"""
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items.from_gdata(self.to_gdata())
-
-
-_breaker141: None = None
-class Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items(yadata.MNode):
-    dom_items: Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items
-
-    mut def __init__(self, dom_items: ?Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items=None) -> None:
-        self.dom_items = dom_items if dom_items is not None else Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items()
-
-    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
-        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System', 'arp-items', 'inst-items', 'vpc-items'], prev=prev)
-
-    @staticmethod
-    mut def from_gdata(n: ?ygdata.Node) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items:
-        if n is not None:
-            return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items(dom_items=Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items__dom_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__dom_items)))
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items()
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items:
-        """Create a deep copy of this adata object"""
-        return Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items.from_gdata(self.to_gdata())
-
-
-_breaker142: None = None
-class Cisco_NX_OS_device__System__arp_items__inst_items(yadata.MNode):
-    vpc_items: Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items
-
-    mut def __init__(self, vpc_items: ?Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items=None) -> None:
-        self.vpc_items = vpc_items if vpc_items is not None else Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items()
-
-    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
-        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System', 'arp-items', 'inst-items'], prev=prev)
-
-    @staticmethod
-    mut def from_gdata(n: ?ygdata.Node) -> Cisco_NX_OS_device__System__arp_items__inst_items:
-        if n is not None:
-            return Cisco_NX_OS_device__System__arp_items__inst_items(vpc_items=Cisco_NX_OS_device__System__arp_items__inst_items__vpc_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__vpc_items)))
-        return Cisco_NX_OS_device__System__arp_items__inst_items()
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items__inst_items:
-        """Create a deep copy of this adata object"""
-        return Cisco_NX_OS_device__System__arp_items__inst_items.from_gdata(self.to_gdata())
-
-
-_breaker143: None = None
-class Cisco_NX_OS_device__System__arp_items(yadata.MNode):
-    inst_items: Cisco_NX_OS_device__System__arp_items__inst_items
-
-    mut def __init__(self, inst_items: ?Cisco_NX_OS_device__System__arp_items__inst_items=None) -> None:
-        self.inst_items = inst_items if inst_items is not None else Cisco_NX_OS_device__System__arp_items__inst_items()
-
-    mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
-        return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System', 'arp-items'], prev=prev)
-
-    @staticmethod
-    mut def from_gdata(n: ?ygdata.Node) -> Cisco_NX_OS_device__System__arp_items:
-        if n is not None:
-            return Cisco_NX_OS_device__System__arp_items(inst_items=Cisco_NX_OS_device__System__arp_items__inst_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__inst_items)))
-        return Cisco_NX_OS_device__System__arp_items()
-
-    mut def copy(self) -> Cisco_NX_OS_device__System__arp_items:
-        """Create a deep copy of this adata object"""
-        return Cisco_NX_OS_device__System__arp_items.from_gdata(self.to_gdata())
-
-
-_breaker144: None = None
 class Cisco_NX_OS_device__System(yadata.MNode):
     name: ?str
     bgp_items: Cisco_NX_OS_device__System__bgp_items
@@ -3811,9 +3670,8 @@ class Cisco_NX_OS_device__System(yadata.MNode):
     inst_items: Cisco_NX_OS_device__System__inst_items
     rpm_items: Cisco_NX_OS_device__System__rpm_items
     pltfm_items: Cisco_NX_OS_device__System__pltfm_items
-    arp_items: Cisco_NX_OS_device__System__arp_items
 
-    mut def __init__(self, name: ?str=None, bgp_items: ?Cisco_NX_OS_device__System__bgp_items=None, vpc_items: ?Cisco_NX_OS_device__System__vpc_items=None, evpn_items: ?Cisco_NX_OS_device__System__evpn_items=None, stp_items: ?Cisco_NX_OS_device__System__stp_items=None, hmm_items: ?Cisco_NX_OS_device__System__hmm_items=None, bd_items: ?Cisco_NX_OS_device__System__bd_items=None, intf_items: ?Cisco_NX_OS_device__System__intf_items=None, ipv4_items: ?Cisco_NX_OS_device__System__ipv4_items=None, eps_items: ?Cisco_NX_OS_device__System__eps_items=None, inst_items: ?Cisco_NX_OS_device__System__inst_items=None, rpm_items: ?Cisco_NX_OS_device__System__rpm_items=None, pltfm_items: ?Cisco_NX_OS_device__System__pltfm_items=None, arp_items: ?Cisco_NX_OS_device__System__arp_items=None) -> None:
+    mut def __init__(self, name: ?str=None, bgp_items: ?Cisco_NX_OS_device__System__bgp_items=None, vpc_items: ?Cisco_NX_OS_device__System__vpc_items=None, evpn_items: ?Cisco_NX_OS_device__System__evpn_items=None, stp_items: ?Cisco_NX_OS_device__System__stp_items=None, hmm_items: ?Cisco_NX_OS_device__System__hmm_items=None, bd_items: ?Cisco_NX_OS_device__System__bd_items=None, intf_items: ?Cisco_NX_OS_device__System__intf_items=None, ipv4_items: ?Cisco_NX_OS_device__System__ipv4_items=None, eps_items: ?Cisco_NX_OS_device__System__eps_items=None, inst_items: ?Cisco_NX_OS_device__System__inst_items=None, rpm_items: ?Cisco_NX_OS_device__System__rpm_items=None, pltfm_items: ?Cisco_NX_OS_device__System__pltfm_items=None) -> None:
         self.name = name
         self.bgp_items = bgp_items if bgp_items is not None else Cisco_NX_OS_device__System__bgp_items()
         self.vpc_items = vpc_items if vpc_items is not None else Cisco_NX_OS_device__System__vpc_items()
@@ -3827,7 +3685,6 @@ class Cisco_NX_OS_device__System(yadata.MNode):
         self.inst_items = inst_items if inst_items is not None else Cisco_NX_OS_device__System__inst_items()
         self.rpm_items = rpm_items if rpm_items is not None else Cisco_NX_OS_device__System__rpm_items()
         self.pltfm_items = pltfm_items if pltfm_items is not None else Cisco_NX_OS_device__System__pltfm_items()
-        self.arp_items = arp_items if arp_items is not None else Cisco_NX_OS_device__System__arp_items()
 
     mut def to_gdata(self, prev: ?ygdata.Container=None) -> ygdata.Node:
         return yadata.from_adata(SRC_DNODE, self, loose=True, root_path=['Cisco-NX-OS-device:System'], prev=prev)
@@ -3835,7 +3692,7 @@ class Cisco_NX_OS_device__System(yadata.MNode):
     @staticmethod
     mut def from_gdata(n: ?ygdata.Node) -> Cisco_NX_OS_device__System:
         if n is not None:
-            return Cisco_NX_OS_device__System(name=n.get_opt_str(_ID_Cisco_NX_OS_device__name), bgp_items=Cisco_NX_OS_device__System__bgp_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__bgp_items)), vpc_items=Cisco_NX_OS_device__System__vpc_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__vpc_items)), evpn_items=Cisco_NX_OS_device__System__evpn_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__evpn_items)), stp_items=Cisco_NX_OS_device__System__stp_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__stp_items)), hmm_items=Cisco_NX_OS_device__System__hmm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__hmm_items)), bd_items=Cisco_NX_OS_device__System__bd_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__bd_items)), intf_items=Cisco_NX_OS_device__System__intf_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__intf_items)), ipv4_items=Cisco_NX_OS_device__System__ipv4_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__ipv4_items)), eps_items=Cisco_NX_OS_device__System__eps_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__eps_items)), inst_items=Cisco_NX_OS_device__System__inst_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__inst_items)), rpm_items=Cisco_NX_OS_device__System__rpm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__rpm_items)), pltfm_items=Cisco_NX_OS_device__System__pltfm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__pltfm_items)), arp_items=Cisco_NX_OS_device__System__arp_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__arp_items)))
+            return Cisco_NX_OS_device__System(name=n.get_opt_str(_ID_Cisco_NX_OS_device__name), bgp_items=Cisco_NX_OS_device__System__bgp_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__bgp_items)), vpc_items=Cisco_NX_OS_device__System__vpc_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__vpc_items)), evpn_items=Cisco_NX_OS_device__System__evpn_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__evpn_items)), stp_items=Cisco_NX_OS_device__System__stp_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__stp_items)), hmm_items=Cisco_NX_OS_device__System__hmm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__hmm_items)), bd_items=Cisco_NX_OS_device__System__bd_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__bd_items)), intf_items=Cisco_NX_OS_device__System__intf_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__intf_items)), ipv4_items=Cisco_NX_OS_device__System__ipv4_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__ipv4_items)), eps_items=Cisco_NX_OS_device__System__eps_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__eps_items)), inst_items=Cisco_NX_OS_device__System__inst_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__inst_items)), rpm_items=Cisco_NX_OS_device__System__rpm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__rpm_items)), pltfm_items=Cisco_NX_OS_device__System__pltfm_items.from_gdata(n.get_opt_cnt(_ID_Cisco_NX_OS_device__pltfm_items)))
         return Cisco_NX_OS_device__System()
 
     mut def copy(self) -> Cisco_NX_OS_device__System:
@@ -3843,7 +3700,7 @@ class Cisco_NX_OS_device__System(yadata.MNode):
         return Cisco_NX_OS_device__System.from_gdata(self.to_gdata())
 
 
-_breaker145: None = None
+_breaker139: None = None
 class root(yadata.MNode):
     System: Cisco_NX_OS_device__System
 
@@ -3864,7 +3721,7 @@ class root(yadata.MNode):
         return root.from_gdata(self.to_gdata())
 
 
-_breaker146: None = None
+_breaker140: None = None
 class Cisco_NX_OS_device__cli__input(yadata.MNode):
     mode: ?str
     cmdline: ?str
@@ -3887,7 +3744,7 @@ class Cisco_NX_OS_device__cli__input(yadata.MNode):
         return Cisco_NX_OS_device__cli__input.from_gdata(self.to_gdata())
 
 
-_breaker147: None = None
+_breaker141: None = None
 class Cisco_NX_OS_device__cli__output(yadata.MNode):
     message: ?str
 
@@ -3908,7 +3765,7 @@ class Cisco_NX_OS_device__cli__output(yadata.MNode):
         return Cisco_NX_OS_device__cli__output.from_gdata(self.to_gdata())
 
 
-_breaker148: None = None
+_breaker142: None = None
 class Cisco_NX_OS_device__install_all_nxos__input(yadata.MNode):
     nxos: ?str
     no_reload: ?bool
@@ -3941,7 +3798,7 @@ class Cisco_NX_OS_device__install_all_nxos__input(yadata.MNode):
         return Cisco_NX_OS_device__install_all_nxos__input.from_gdata(self.to_gdata())
 
 
-_breaker149: None = None
+_breaker143: None = None
 class Cisco_NX_OS_device__install_force_all_nxos__input(yadata.MNode):
     nxos: ?str
     no_reload: ?bool
@@ -3974,7 +3831,7 @@ class Cisco_NX_OS_device__install_force_all_nxos__input(yadata.MNode):
         return Cisco_NX_OS_device__install_force_all_nxos__input.from_gdata(self.to_gdata())
 
 
-_breaker150: None = None
+_breaker144: None = None
 class Cisco_NX_OS_device__install_add__input(yadata.MNode):
     add: ?str
     vrf: ?str
@@ -4005,7 +3862,7 @@ class Cisco_NX_OS_device__install_add__input(yadata.MNode):
         return Cisco_NX_OS_device__install_add__input.from_gdata(self.to_gdata())
 
 
-_breaker151: None = None
+_breaker145: None = None
 class Cisco_NX_OS_device__install_activate__input(yadata.MNode):
     activate: ?str
     forced: ?bool
@@ -4028,7 +3885,7 @@ class Cisco_NX_OS_device__install_activate__input(yadata.MNode):
         return Cisco_NX_OS_device__install_activate__input.from_gdata(self.to_gdata())
 
 
-_breaker152: None = None
+_breaker146: None = None
 class Cisco_NX_OS_device__install_deactivate__input(yadata.MNode):
     deactivate: ?str
     forced: ?bool
@@ -4051,7 +3908,7 @@ class Cisco_NX_OS_device__install_deactivate__input(yadata.MNode):
         return Cisco_NX_OS_device__install_deactivate__input.from_gdata(self.to_gdata())
 
 
-_breaker153: None = None
+_breaker147: None = None
 class Cisco_NX_OS_device__install_commit__input(yadata.MNode):
     commit: ?str
 
@@ -4072,7 +3929,7 @@ class Cisco_NX_OS_device__install_commit__input(yadata.MNode):
         return Cisco_NX_OS_device__install_commit__input.from_gdata(self.to_gdata())
 
 
-_breaker154: None = None
+_breaker148: None = None
 class Cisco_NX_OS_device__install_remove__input(yadata.MNode):
     remove: ?atom
     inactive: ?bool
@@ -4097,7 +3954,7 @@ class Cisco_NX_OS_device__install_remove__input(yadata.MNode):
         return Cisco_NX_OS_device__install_remove__input.from_gdata(self.to_gdata())
 
 
-_breaker155: None = None
+_breaker149: None = None
 class Cisco_NX_OS_device__copy__input(yadata.MNode):
     source: ?str
     destination: ?str
@@ -4124,7 +3981,7 @@ class Cisco_NX_OS_device__copy__input(yadata.MNode):
         return Cisco_NX_OS_device__copy__input.from_gdata(self.to_gdata())
 
 
-_breaker156: None = None
+_breaker150: None = None
 class Cisco_NX_OS_device__copy_src_local__input(yadata.MNode):
     src_local: ?str
     dest_remote: ?str
@@ -4163,7 +4020,7 @@ class Cisco_NX_OS_device__copy_src_local__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_src_local__input.from_gdata(self.to_gdata())
 
 
-_breaker157: None = None
+_breaker151: None = None
 class Cisco_NX_OS_device__copy_src_remote__input(yadata.MNode):
     src_remote: ?str
     source_interface: ?str
@@ -4198,7 +4055,7 @@ class Cisco_NX_OS_device__copy_src_remote__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_src_remote__input.from_gdata(self.to_gdata())
 
 
-_breaker158: None = None
+_breaker152: None = None
 class Cisco_NX_OS_device__copy_src_core__input(yadata.MNode):
     src_core: ?str
     dest_remote: ?str
@@ -4227,7 +4084,7 @@ class Cisco_NX_OS_device__copy_src_core__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_src_core__input.from_gdata(self.to_gdata())
 
 
-_breaker159: None = None
+_breaker153: None = None
 class Cisco_NX_OS_device__copy_running_config_src__input(yadata.MNode):
     vdc_all: ?bool
     dest_remote: ?str
@@ -4260,7 +4117,7 @@ class Cisco_NX_OS_device__copy_running_config_src__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_running_config_src__input.from_gdata(self.to_gdata())
 
 
-_breaker160: None = None
+_breaker154: None = None
 class Cisco_NX_OS_device__copy_startup_config_src__input(yadata.MNode):
     dest_remote: ?str
     source_interface: ?str
@@ -4293,7 +4150,7 @@ class Cisco_NX_OS_device__copy_startup_config_src__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_startup_config_src__input.from_gdata(self.to_gdata())
 
 
-_breaker161: None = None
+_breaker155: None = None
 class Cisco_NX_OS_device__copy_licenses__input(yadata.MNode):
     licenses: ?str
 
@@ -4314,7 +4171,7 @@ class Cisco_NX_OS_device__copy_licenses__input(yadata.MNode):
         return Cisco_NX_OS_device__copy_licenses__input.from_gdata(self.to_gdata())
 
 
-_breaker162: None = None
+_breaker156: None = None
 class Cisco_NX_OS_device__delete__input(yadata.MNode):
     target: ?str
 
@@ -4335,7 +4192,7 @@ class Cisco_NX_OS_device__delete__input(yadata.MNode):
         return Cisco_NX_OS_device__delete__input.from_gdata(self.to_gdata())
 
 
-_breaker163: None = None
+_breaker157: None = None
 class Cisco_NX_OS_device__boot_nxos__input(yadata.MNode):
     image: ?str
 
@@ -4356,7 +4213,7 @@ class Cisco_NX_OS_device__boot_nxos__input(yadata.MNode):
         return Cisco_NX_OS_device__boot_nxos__input.from_gdata(self.to_gdata())
 
 
-_breaker164: None = None
+_breaker158: None = None
 class Cisco_NX_OS_device__reload__input(yadata.MNode):
     module: ?int
 
@@ -4377,7 +4234,7 @@ class Cisco_NX_OS_device__reload__input(yadata.MNode):
         return Cisco_NX_OS_device__reload__input.from_gdata(self.to_gdata())
 
 
-_breaker165: None = None
+_breaker159: None = None
 class Cisco_NX_OS_device__dir__input(yadata.MNode):
     filemask: ?str
 
@@ -4398,7 +4255,7 @@ class Cisco_NX_OS_device__dir__input(yadata.MNode):
         return Cisco_NX_OS_device__dir__input.from_gdata(self.to_gdata())
 
 
-_breaker166: None = None
+_breaker160: None = None
 class Cisco_NX_OS_device__dir__output(yadata.MNode):
 
     mut def __init__(self) -> None:
@@ -4418,7 +4275,7 @@ class Cisco_NX_OS_device__dir__output(yadata.MNode):
         return Cisco_NX_OS_device__dir__output.from_gdata(self.to_gdata())
 
 
-_breaker167: None = None
+_breaker161: None = None
 class Cisco_NX_OS_device__get_diff__input__source(yadata.MNode):
     running: ?bool
     candidate: ?bool
@@ -4441,7 +4298,7 @@ class Cisco_NX_OS_device__get_diff__input__source(yadata.MNode):
         return Cisco_NX_OS_device__get_diff__input__source.from_gdata(self.to_gdata())
 
 
-_breaker168: None = None
+_breaker162: None = None
 class Cisco_NX_OS_device__get_diff__input__target(yadata.MNode):
     running: ?bool
     candidate: ?bool
@@ -4464,7 +4321,7 @@ class Cisco_NX_OS_device__get_diff__input__target(yadata.MNode):
         return Cisco_NX_OS_device__get_diff__input__target.from_gdata(self.to_gdata())
 
 
-_breaker169: None = None
+_breaker163: None = None
 class Cisco_NX_OS_device__get_diff__input(yadata.MNode):
     source: Cisco_NX_OS_device__get_diff__input__source
     target: Cisco_NX_OS_device__get_diff__input__target
@@ -4489,7 +4346,7 @@ class Cisco_NX_OS_device__get_diff__input(yadata.MNode):
         return Cisco_NX_OS_device__get_diff__input.from_gdata(self.to_gdata())
 
 
-_breaker170: None = None
+_breaker164: None = None
 class Cisco_NX_OS_device__get_diff__output(yadata.MNode):
 
     mut def __init__(self) -> None:
@@ -4509,7 +4366,7 @@ class Cisco_NX_OS_device__get_diff__output(yadata.MNode):
         return Cisco_NX_OS_device__get_diff__output.from_gdata(self.to_gdata())
 
 
-_breaker171: None = None
+_breaker165: None = None
 class Cisco_NX_OS_device__checkpoint__input(yadata.MNode):
     action_: ?str
     name: ?str
@@ -4536,7 +4393,7 @@ class Cisco_NX_OS_device__checkpoint__input(yadata.MNode):
         return Cisco_NX_OS_device__checkpoint__input.from_gdata(self.to_gdata())
 
 
-_breaker172: None = None
+_breaker166: None = None
 class Cisco_NX_OS_device__rollback__input(yadata.MNode):
     name: ?str
     file: ?str
@@ -4561,7 +4418,7 @@ class Cisco_NX_OS_device__rollback__input(yadata.MNode):
         return Cisco_NX_OS_device__rollback__input.from_gdata(self.to_gdata())
 
 
-_breaker173: None = None
+_breaker167: None = None
 class Cisco_NX_OS_device__import_ca_certificate__input(yadata.MNode):
     trustpoint: ?str
     pkcs12: ?str
