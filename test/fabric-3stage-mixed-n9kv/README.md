@@ -94,4 +94,6 @@ Not possible on Nexus 9300v, as the switch itself says:
   BFD packet (`Hardware offload is not supported`). dorsi runs no BFD on links to
   NX-OS. Its BGP sessions have short timers instead, 3 s and 9 s, which the other
   end takes over. A hung spine1 (NX-OS, paused 45 s) cut flows for up to 8.2 s, 80 s
-  with the default timers. No session dropped in a quiet lab in 3 minutes.
+  with the default timers. NX-OS spreads the packets of a flow over its paths, so
+  flows also lose some packets without a long gap: 63 to 79 of 325 pings, measured
+  before dorsi turned off BGP graceful restart (see fabric-3stage-mixed-all). No session dropped in a quiet lab in 3 minutes.
