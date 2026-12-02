@@ -68,7 +68,7 @@ Without a lab, with mocked switches (no containers needed). Add
 `<mock>true</mock>` to every switch of `ip-fabric.xml` in a copy and run:
 
 ```sh
-out/bin/dorsi --http.port 8089 ip-fabric-mock.xml
+out/bin/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin --http.port 8089 ip-fabric-mock.xml
 ```
 
 The Web UI is then on http://localhost:8089 and RESTCONF under `/restconf`.
@@ -80,7 +80,7 @@ once the switches have booted:
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 docker cp ../../out/bin/dorsi dorsi-fabric-3stage-sweave:/dorsi
 docker cp ip-fabric.xml dorsi-fabric-3stage-sweave:/ip-fabric.xml
-docker exec -d dorsi-fabric-3stage-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-3stage-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 ```
 
 Five SR Linux nodes need about 9 GB of memory. With less, nodes lose their

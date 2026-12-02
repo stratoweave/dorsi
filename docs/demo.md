@@ -12,7 +12,7 @@ or `make build-linux-aarch64`) and the images `ghcr.io/nokia/srlinux:25.3.2` and
 make start CI=1 INTERACTIVE=
 sleep 30
 make copy CI=1 INTERACTIVE=
-docker exec -d dorsi-fabric-3stage-sweave sh -c "/dorsi ip-fabric.xml > /dorsi.log 2>&1"
+docker exec -d dorsi-fabric-3stage-sweave sh -c "/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1"
 sleep 60
 ```
 
@@ -36,7 +36,7 @@ first routed ping can also lose one reply.
 
 ```sh
 API=$(make -s api-url)
-curl -sS -H "Accept: application/yang-data+json" $API/restconf/data/ip-fabric:ip-fabric | python3 -m json.tool | grep -A14 '"placement"'
+curl -u admin:admin -sS -H "Accept: application/yang-data+json" $API/restconf/data/ip-fabric:ip-fabric | python3 -m json.tool | grep -A14 '"placement"'
 docker exec dorsi-fabric-3stage-leaf1 sr_cli "show network-instance summary"
 docker exec dorsi-fabric-3stage-leaf1 sr_cli "show system network-instance ethernet-segments"
 ```
@@ -52,7 +52,7 @@ server3 (VLAN 30). The tags differ: each leaf maps its own to the network.
 ```sh
 docker exec dorsi-fabric-3stage-server1 sh -c 'ip link add link bond0 name bond0.20 type vlan id 20; ip link set bond0.20 up; ip address add 10.20.0.11/24 dev bond0.20'
 docker exec dorsi-fabric-3stage-server3 sh -c 'ip link add link eth1 name eth1.30 type vlan id 30; ip link set eth1.30 up; ip address add 10.20.0.13/24 dev eth1.30'
-curl -sS -w '%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-add-network.xml $API/restconf/data
+curl -u admin:admin -sS -w '%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-add-network.xml $API/restconf/data
 sleep 15
 docker exec dorsi-fabric-3stage-server1 ping -c 5 10.20.0.13
 ```
@@ -65,7 +65,7 @@ nothing routes between `backup` and the networks of `t1`.
 `demo-invalid.xml` puts the same network on VLAN 10 of server1, which `web` uses.
 
 ```sh
-curl -sS -w '\n%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-invalid.xml $API/restconf/data
+curl -u admin:admin -sS -w '\n%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-invalid.xml $API/restconf/data
 docker exec dorsi-fabric-3stage-server1 ping -c 5 10.20.0.13
 ```
 
@@ -88,9 +88,9 @@ server1 stays reachable over leaf2. SR Linux can lose a few replies at the chang
 ## 7. Remove the service
 
 ```sh
-curl -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/server=server1/attachment=t2,backup
-curl -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/server=server3/attachment=t2,backup
-curl -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/tenant=t2
+curl -u admin:admin -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/server=server1/attachment=t2,backup
+curl -u admin:admin -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/server=server3/attachment=t2,backup
+curl -u admin:admin -sS -w '%{http_code}\n' -X DELETE $API/restconf/data/ip-fabric:ip-fabric/fabric=dc1/tenant=t2
 sleep 15
 docker exec dorsi-fabric-3stage-leaf1 sr_cli "show network-instance summary" | grep -c t2
 ```

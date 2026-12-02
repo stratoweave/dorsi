@@ -6,11 +6,10 @@ dependencies = {
         url="https://github.com/stratoweave/rtrsecrets/archive/bf73dd3c7e72b0fdba1f8ab1fb34f3ab4065a8eb.zip",
         hash="N-V-__8AAK9wAADxB6AbC8U3o-ZfIBijw05ghhE_vJNAtt9_"
     ),
-    "spec": (
-        path="spec"
-    ),
     "stratoweave": (
-        follows="spec.stratoweave"
+        repo_url="https://github.com/stratoweave/stratoweave",
+        url="https://github.com/stratoweave/stratoweave/archive/3224c0b2e30b9af805213b15537039b716be8bc5.zip",
+        hash="N-V-__8AAB37fwC-MtlWiXa8WtPHPj3hA0BMUHzIWxB3R4kG"
     ),
     "pipe": (
         follows="stratoweave.pipe"
@@ -23,8 +22,21 @@ dependencies = {
         url="https://github.com/stratoweave/timeseries/archive/61e0da9753285e2677173a316cf28cb243292b38.zip",
         hash="N-V-__8AAAUlAACtZkFcqozk8OGOfg8WsuqymxfDJtVwIjEA"
     ),
+    "tmf": (
+        follows="stratoweave.actmf"
+    ),
     "yang": (
         follows="stratoweave.yang"
     )
 }
 zig_dependencies = {}
+derived_modules = {
+    {
+        dorsi.devices.*,
+        dorsi.layers.*,
+        dorsi.sysspec
+    }: (
+        function=dorsi_spec.derive_modules,
+        inputs=["spec/yang/"]
+    )
+}

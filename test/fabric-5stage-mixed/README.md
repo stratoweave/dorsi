@@ -76,5 +76,5 @@ and once the switches have booted:
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 docker cp ../../out/bin/dorsi dorsi-fabric-5stage-mixed-sweave:/dorsi
 docker cp ip-fabric.xml dorsi-fabric-5stage-mixed-sweave:/ip-fabric.xml
-docker exec -d dorsi-fabric-5stage-mixed-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-5stage-mixed-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 ```

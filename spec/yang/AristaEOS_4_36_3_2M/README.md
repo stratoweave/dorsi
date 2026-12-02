@@ -19,7 +19,7 @@ import.
 
 ## Notes on EOS
 
-Found on the lab switch, see the comments in `spec/src/dorsi_gen.act` and
+Found on the lab switch, see the comments in `src/dorsi_spec.act` and
 `src/dorsi/rfs.act`:
 
 * The management address of Management0 is configuration under

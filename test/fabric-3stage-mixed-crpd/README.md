@@ -123,7 +123,7 @@ and once cEOS answers `show management api netconf` with "running":
 ```sh
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 make copy CONFIG=ip-fabric.xml
-docker exec -d dorsi-fabric-3stage-mixed-crpd-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-3stage-mixed-crpd-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 ```
 
 One SR Linux, two cEOS and two cRPD switches take about 5.5 GB.

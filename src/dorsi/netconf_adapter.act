@@ -1,4 +1,4 @@
-# Copied from StratoWeave bae8b09 (src/adapters/netconf.act) so that dorsi can
+# Copied from StratoWeave 3224c0b (src/adapters/netconf.act) so that dorsi can
 # give the NETCONF client fixups of its own: StratoWeave offers no way to add
 # them from an application. Keep it in step with the StratoWeave dorsi uses; the
 # only changes are the imports and the lines marked "Changed for dorsi".
@@ -163,6 +163,7 @@ def _test_xe_native_event_modules():
     cases: list[(str, bool)] = [
         ("Cisco-IOS-XE-install-events", True),
         ("Cisco-IOS-XE-verify-events", True),
+        ("Cisco-IOS-XE-xcopy-events", True),
         ("Cisco-IOS-XE-ios-events-oper", True),
         ("Cisco-IOS-XE-im-events-oper", True),
         ("Cisco-IOS-XE-install-oper", False),
@@ -743,7 +744,7 @@ actor NetconfMockServer(pipe, log_handler: logging.Handler, capabilities: list[s
 
     var server: netconf.Server = netconf.Server(pipe=pipe, on_connect=on_connect, on_rpc=on_rpc, log_handler=log_handler, capabilities=all_capabilities)
 
-    proc def __startup__():
+    def __startup__():
         yp_service = nyp.NetconfSubscriptionService(server, _MockPushBackend(_yp_prepare_filter, _yp_snapshot, _yp_change), log_handler)
         notif_service = ncevents.NetconfEventService(server, hub, log_handler)
 
@@ -759,6 +760,12 @@ actor NetconfMockServer(pipe, log_handler: logging.Handler, capabilities: list[s
         (create-subscription on an unknown stream is rejected, as on a real
         device)."""
         hub.define_stream(name)
+
+    def refuse_stream(name: str):
+        """Test hook: refuse every new subscription to the event stream name,
+        on any session of this mock device, as a device that does not offer
+        it."""
+        hub.refuse_stream(name)
 
     def send_notification(notification: xml.Node):
         """Send raw notification XML, including malformed updates in client tests."""
@@ -1677,6 +1684,9 @@ actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc
                     _log.debug("Device.configure: edit-config complete (writable-running)")
                     complete(c)
 
+        def discard_locked(c: netconf.Client, error: ?netconf.NetconfError):
+            abort(LockedError("Datastore is locked"))
+
         def on_committed(c: netconf.Client, error: ?netconf.NetconfError):
             if _is_stale(c, error):
                 _abort_stale_tx()
@@ -1693,9 +1703,11 @@ actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc
                 _log.debug("Device.configure: discarding changes after failed commit")
                 # Check if the error is due to locked datastore
                 if error_tag == "in-use":
-                    c.discard_changes(lambda c, e: abort(LockedError("Datastore is locked")))
+                    c.discard_changes(discard_locked)
                 else:
-                    c.discard_changes(lambda c, e: abort(ConfigError("Commit failed: " + str(error.error_message), conf=new_conf, target_conf=new_conf)))
+                    def discard_failed(c: netconf.Client, e: ?netconf.NetconfError):
+                        abort(ConfigError("Commit failed: " + str(error.error_message), conf=new_conf, target_conf=new_conf))
+                    c.discard_changes(discard_failed)
             else:
                 _log.debug("Device.configure: commit successful")
                 complete(c)
@@ -2042,10 +2054,12 @@ actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc
             if _is_stale(c, error):
                 cb(None, NotConnectedError())
                 return
-            _log.debug("Device.rpc_xml.rpc_reply", {"r": r, "error": error})
+            _log.debug("Device.rpc_xml: reply", {"rpc": xml_rpc.tag,
+                                                 "reply": netconf.LogXml(r) if r is not None else None,
+                                                 "error": error.error_message if error is not None else None})
             cb(r, error)
 
-        _log.debug("Device.rpc_xml", {"xml_rpc": xml_rpc})
+        _log.debug("Device.rpc_xml", {"rpc": xml_rpc.tag, "xml": netconf.LogXml(xml_rpc)})
         if client is not None:
             client.rpc(xml_rpc, rpc_reply)
         else:
@@ -2841,7 +2855,7 @@ actor NetconfDriver(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dmc
         for spec in old_want:
             _remove_owner_spec(owner_id, spec)
 
-    proc def __startup__():
+    def __startup__():
         _log.info("NetconfDriver starting up")
         _con_log_handler.set_handler(log_handler)
         _con_log_handler.set_output_level(logging.TRACE if init_dmc.debug.connection else logging.WARNING)

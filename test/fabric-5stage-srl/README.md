@@ -41,7 +41,7 @@ VXLAN, and server1 bridged, with and without a tag.
 WEBUI_PORT=3101 CI=true make start
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 make copy
-docker exec -d dorsi-fabric-5stage-srl-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-5stage-srl-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 make check-overlay
 make check-overlay-failover
 ```

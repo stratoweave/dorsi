@@ -76,7 +76,7 @@ has an arm64 variant, which `docker pull` may skip on an Apple Silicon Mac:
 WEBUI_PORT=3000 CI=true make start
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 make copy CONFIG=ip-fabric.xml
-docker exec -d dorsi-fabric-3stage-crpd-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-3stage-crpd-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 ```
 
 Each cRPD takes about 300 MiB, far less than an SR Linux or cEOS switch.
