@@ -7,7 +7,10 @@ are the 131 that `openconfig-interfaces`, `-if-ip`, `-if-ethernet`,
 `-network-instance`, `-routing-policy`, `-bgp-policy`, `-lldp` and `-system`,
 the Arista deviations of the interface, BGP, network-instance, routing-policy,
 LLDP and system modules, and `arista-netinst-augments` (`ipv4-routing-enabled`)
-import.
+import. Modules added later: `arista-bfd-augments`, whose identity
+`arista-bfd-augments:BFD` names the network-instance protocol that EOS adds
+once BFD is on. Without it, StratoWeave cannot decode the configuration of a
+switch with BFD and refuses every edit of it (StratoWeave #839).
 
 ## Changes to the downloaded modules
 
