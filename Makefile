@@ -34,12 +34,12 @@ test:
 test-ldep:
 	$(MAKE) test DEP_OVERRIDES="--dep netconf=../netconf --dep stratoweave=../stratoweave --dep yang=../acton-yang --dep actmf=../actmf --dep http_router=../http-router"
 
-# Rebuild the web UI and regenerate the embedded-assets module
-# (src/dorsi/webui_assets.act, committed). Requires bun.
+# Rebuild the web UI into webui/build (committed), which the dorsi build
+# embeds as the derived module dorsi.webui_assets. Requires bun.
 .PHONY: gen-webui
 gen-webui:
 	rm -rf webui/build
-	cd webui && bun install --frozen-lockfile && bun run check && bun run build && bun scripts/gen-embedded-assets.mjs
+	cd webui && bun install --frozen-lockfile && bun run check && bun run build
 
 .PHONY: pkg-upgrade
 pkg-upgrade:

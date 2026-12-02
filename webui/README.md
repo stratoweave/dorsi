@@ -57,21 +57,21 @@ bun run build
 
 ## Embedded Assets
 
-The production UI ships inside the dorsi binary. After changing the UI,
-regenerate the embedded-assets module and commit it:
+The production UI ships inside the dorsi binary. The build in `build/` is
+committed, and `acton build` embeds its files in the derived module
+`dorsi.webui_assets` (`files`: URL path -> file content), as `Build.act` says
+under `derived_modules`. After changing the UI, build it and commit `build/`:
 
 ```bash
-make gen-webui   # builds webui/ and rewrites src/dorsi/webui_assets.act
+make gen-webui   # checks and builds webui/ into webui/build/
 ```
 
-The module is a single `ASSETS: dict[str, str]` constant (URL path -> file
-content) with every file embedded verbatim as a raw string literal.
-
-CI regenerates the module and fails on any diff, so the build must stay
-deterministic (see `kit.version` in `svelte.config.js`). Only text assets can
-be embedded (the HTTP server sends `str` bodies); binary files such as images
-must be inlined into the bundle — the logo is imported in Svelte and inlined
-as a data URI via `assetsInlineLimit` in `vite.config.ts`.
+`build:demo` writes the demo into the same `build/`: run `make gen-webui`
+again before you commit. CI checks and builds the UI, but does not compare
+the result with `build/`, because the bundle differs between Bun versions.
+Binary files such as images are inlined into the bundle: the logo is
+imported in Svelte and inlined as a data URI via `assetsInlineLimit` in
+`vite.config.ts`.
 
 ## Demo
 
