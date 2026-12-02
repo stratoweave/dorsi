@@ -60,7 +60,7 @@ WEBUI_PORT=3200 CI=true make start
 make -C ../.. build-linux-aarch64   # or build-linux-x86_64
 docker cp ../../out/bin/dorsi dorsi-fabric-5stage-mixed-srlss-sweave:/dorsi
 docker cp ip-fabric.xml dorsi-fabric-5stage-mixed-srlss-sweave:/ip-fabric.xml
-docker exec -d dorsi-fabric-5stage-mixed-srlss-sweave sh -c '/dorsi ip-fabric.xml > /dorsi.log 2>&1'
+docker exec -d dorsi-fabric-5stage-mixed-srlss-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml > /dorsi.log 2>&1'
 ```
 
 To fail a link, take down the SR Linux end of it, for example spine1

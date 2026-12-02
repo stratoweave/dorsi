@@ -399,7 +399,7 @@ dorsi-fabric-3stage-sweave    Up 2 minutes</span></pre></div>
 <span class="d">... DORSI logs ...</span>
 <span class="o">StratoWeave running</span></pre></div>
     <p><code>run-and-configure</code> keeps running in the foreground and prints DORSI's log. <strong>Leave this terminal open</strong> and open a second one for the next step. Stop DORSI later with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</p>
-    <div class="tip">Prefer to run it in the background? Use <code>docker exec -d dorsi-fabric-3stage-sweave sh -c '/dorsi ip-fabric.xml &gt; /dorsi.log 2&gt;&amp;1'</code> and read the log from <code>/dorsi.log</code> inside the container.</div>
+    <div class="tip">Prefer to run it in the background? Use <code>docker exec -d dorsi-fabric-3stage-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin ip-fabric.xml &gt; /dorsi.log 2&gt;&amp;1'</code> and read the log from <code>/dorsi.log</code> inside the container.</div>
     <div class="tip">Shortcut for steps 2 to 4: <code>make dev-tutorial</code> downloads the release, starts the lab, waits 30 seconds, copies the files and runs DORSI. Use it only if the 30-second wait is enough on your machine.</div>
   </div></div>
 
@@ -527,9 +527,9 @@ dorsi-fabric-3stage-sweave    Up 2 minutes</span></pre></div>
   <h2>See the UI without containers</h2>
   <p>If you only want to explore DORSI and its Web UI, you do not need SR Linux or 9 GB of RAM. In <em>mock</em> mode DORSI pretends the switches exist. The screenshots above were made this way.</p>
   <p>Copy <code>ip-fabric.xml</code> and add <code>&lt;mock&gt;true&lt;/mock&gt;</code> to every switch, then start DORSI with a port of your choice:</p>
-  <div class="term"><div class="bar"><i></i><i></i><i></i><span>dorsi/test/fabric-3stage</span><button type="button" data-copy="sed 's#\(&lt;role&gt;.*&lt;/role&gt;\)#\1&lt;mock&gt;true&lt;/mock&gt;#' ip-fabric.xml &gt; ip-fabric-mock.xml&#10;../../out/bin/dorsi --http.port 8089 ip-fabric-mock.xml">Copy</button></div>
+  <div class="term"><div class="bar"><i></i><i></i><i></i><span>dorsi/test/fabric-3stage</span><button type="button" data-copy="sed 's#\(&lt;role&gt;.*&lt;/role&gt;\)#\1&lt;mock&gt;true&lt;/mock&gt;#' ip-fabric.xml &gt; ip-fabric-mock.xml&#10;../../out/bin/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin --http.port 8089 ip-fabric-mock.xml">Copy</button></div>
 <pre><span class="p">$ </span>sed 's#\(&lt;role&gt;.*&lt;/role&gt;\)#\1&lt;mock&gt;true&lt;/mock&gt;#' ip-fabric.xml &gt; ip-fabric-mock.xml
-<span class="p">$ </span>../../out/bin/dorsi --http.port 8089 ip-fabric-mock.xml
+<span class="p">$ </span>../../out/bin/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin --http.port 8089 ip-fabric-mock.xml
 <span class="o">StratoWeave running</span></pre></div>
   <p>Open <a href="http://localhost:8089">http://localhost:8089</a>. The binary must run on your own system: on a Mac, build it with <code>make build-macos-aarch64</code>, which <strong>overwrites</strong> <code>out/bin/dorsi</code>, so rebuild the Linux binary before using the real lab again. On Linux the Linux binary works directly.</p>
   <p>In mock mode the log may contain subscription errors such as <em>Child 'session-state' not found</em>. They come from the missing device and do not stop the UI.</p>

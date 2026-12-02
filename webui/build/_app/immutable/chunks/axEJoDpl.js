@@ -1,0 +1,1 @@
+function e(e){return e}function t(e){return e.pathname}export{t as n,e as t};

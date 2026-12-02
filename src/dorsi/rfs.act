@@ -1119,7 +1119,7 @@ def crpd_lldp_neighbor(reply: xml.Node) -> (?str, ?str):
     return (None, None)
 
 
-actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str, ?str)->None, vjunos: bool):
+actor _CrpdPortPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None, vjunos: bool):
     """Polls the state of a port of a cRPD or a vJunos-switch and, for a
     fabric port, of the BGP session over it. cRPD has no state in a datastore
     to subscribe to, only in the replies of Junos RPCs; vJunos-switch answers
@@ -1276,7 +1276,7 @@ def nxos_bgp_status(reply: xml.Node, peer_address: str) -> ?str:
     return None
 
 
-actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str, ?str)->None):
+actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None):
     """Polls the state of a port of an NX-OS and of the BGP session over it,
     with one <get> per poll. A device that does not answer passes on
     nothing."""
@@ -1320,12 +1320,12 @@ actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str, ?str,
         _poll()
 
 
-proc def FabricInterfaceTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
+com def FabricInterfaceTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
     return FabricInterfaceTransformActor(path, update_oper, dev, provider)
 
 
-actor FabricInterfaceTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor FabricInterfaceTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _subs = gdata.SubscriptionManager(provider, str(path))
     _oper = base.FabricInterface.new_state(path)
     var _last_delivery: ?int = None
@@ -2035,12 +2035,12 @@ class ServerLag(base.ServerLag):
         raise UnsupportedDevice()
 
 
-proc def ServerPortTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
+com def ServerPortTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
     return ServerPortTransformActor(path, update_oper, dev, provider)
 
 
-actor ServerPortTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor ServerPortTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _subs = gdata.SubscriptionManager(provider, str(path))
     _oper = base.ServerPort.new_state(path)
     var _last_delivery: ?int = None
@@ -2157,13 +2157,15 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-proc def FabricBaseConfigTransform(path, update_dynstate: proc(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
-    dynstate = base.FabricBaseConfig.dynstate_type()()
+com def FabricBaseConfigTransform(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
+    pure def new_dynstate() -> FabricBaseConfigDynstate:
+        return FabricBaseConfigDynstate()
+    dynstate = new_dynstate()
     return FabricBaseConfigTransformActor(path, update_dynstate, dev, provider, dynstate)
 
 
-actor FabricBaseConfigTransformActor(path, update_dynstate: proc(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
+actor FabricBaseConfigTransformActor(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
     """Follows the VLAN interfaces an EOS switch makes of its own, for the
     transform to keep them in the configuration."""
     _subs = gdata.SubscriptionManager(provider, str(path))
@@ -2194,7 +2196,7 @@ actor FabricBaseConfigTransformActor(path, update_dynstate: proc(?FabricBaseConf
         pass
 
 
-actor _OverlayPoll(path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: proc(?srl25_oper_root)->None, on_eos: proc(?eos436_oper_root, ?Exception)->None):
+actor _OverlayPoll(path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: action(?srl25_oper_root)->None, on_eos: action(?eos436_oper_root, ?Exception)->None):
     """Polls subscriptions from an SR Linux or Arista EOS device and hands
     each delivery to on_srl or on_eos, and None once the device stops
     answering, like FabricInterfaceTransform. An EOS error goes to on_eos,
@@ -2306,7 +2308,7 @@ def _crpd_vxlan_device(vni: u64) -> str:
     return "vxlan{vni}"
 
 
-actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None, vjunos: bool):
+actor _CrpdMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None, vjunos: bool):
     """On vJunos-switch the EVPN instance tells both states. On cRPD it polls the state of a MAC-VRF on a cRPD with Junos RPCs, as
     _CrpdPortPoll does for a port: the EVPN instance, and its VXLAN device
     as rpd sees it. That device stays down while another VXLAN device holds
@@ -2447,7 +2449,7 @@ def nxos_network_status(reply: xml.Node) -> (?str, ?str):
     return (oper_status, evpn_status)
 
 
-actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
+actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a network or a VRF and of its VNI on an NX-OS with
     one <get> per poll, as _NxosPortPoll does for a port. After _STALE_AFTER_NS without a reply the state is
     reported unknown."""
@@ -2496,12 +2498,12 @@ actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None)
         _poll()
 
 
-proc def MacVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
+com def MacVrfTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
     return MacVrfTransformActor(path, update_oper, dev, provider)
 
 
-actor MacVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor MacVrfTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _oper = base.MacVrf.new_state(path)
     var _running = True
     var _crpd_poll: ?_CrpdMacVrfPoll = None
@@ -2572,7 +2574,7 @@ def vjunos_vrf_status(reply: xml.Node, name: str, vni: u64) -> (?str, ?str):
     return (None, None)
 
 
-actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->None):
+actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a VRF on a vJunos-switch, as _NxosVniPoll does on an
     NX-OS"""
     var _name: ?str = None
@@ -2621,12 +2623,12 @@ actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: proc(?str, ?str)->Non
         _poll()
 
 
-proc def IpVrfTransform(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
+com def IpVrfTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
     return IpVrfTransformActor(path, update_oper, dev, provider)
 
 
-actor IpVrfTransformActor(path, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor IpVrfTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _oper = base.IpVrf.new_state(path)
     var _running = True
     var _nxos_poll: ?_NxosVniPoll = None
@@ -2696,7 +2698,7 @@ def vjunos_es_status(reply: xml.Node, esi: str) -> ?str:
     return status
 
 
-actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: proc(?str)->None):
+actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
     """Polls the state of an ethernet segment on a vJunos-switch. After
     _STALE_AFTER_NS without a reply the state is reported unknown."""
     var _esi: ?str = None
@@ -2734,13 +2736,15 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: proc(?str)->None):
         _poll()
 
 
-proc def ServerLagTransform(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
-    provider = await async dev.tree_provider()
-    dynstate = base.ServerLag.dynstate_type()()
+com def ServerLagTransform(path, update_dynstate: action(?ServerLagDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
+    provider = swdev.DeviceTreeProvider(dev)
+    pure def new_dynstate() -> ServerLagDynstate:
+        return ServerLagDynstate()
+    dynstate = new_dynstate()
     return ServerLagTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
-actor ServerLagTransformActor(path, update_dynstate: proc(?ServerLagDynstate)->None, update_oper: proc(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
+actor ServerLagTransformActor(path, update_dynstate: action(?ServerLagDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
     _oper = base.ServerLag.new_state(path)
     _dynstate = dynstate
     var _running = True
