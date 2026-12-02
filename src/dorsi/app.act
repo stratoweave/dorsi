@@ -1,0 +1,85 @@
+"""The system specification DORSI runs with: the generated one, and a second
+look at each device after it connects.
+
+When the modules of a device arrive while the transaction that configures it is
+still committing, StratoWeave's recomputation of the device (RfsReconf) can miss
+RFS entries, such as all the MAC-VRFs of a leaf, and nothing computes them later.
+DORSI asks for the same recomputation again a little later, when they are there. It
+changes nothing on a device that was computed in full. It is issue 8 of the
+StratoWeave issues doc; drop this when it is fixed there.
+"""
+import logging
+
+import yang.gdata as gdata
+
+import stratoweave.app as swapp
+import stratoweave.db as swdb
+import stratoweave.device as swdev
+import stratoweave.ttt as ttt
+
+import dorsi.sysspec as sysspec
+
+_NS_RFS = "http://stratoweave.org/yang/stratoweave-rfs"
+_POLL_PERIOD = 0.5
+# Seconds after the modules of a device arrive. A real device can take some time
+# to commit, so more than once.
+_RECOMPUTE_AFTER = [1.0, 5.0, 20.0]
+
+
+def _rfs_of(name: str) -> gdata.Node:
+    """What RfsReconf edits to have the RFS entries of a device computed."""
+    return gdata.Container({
+        gdata.Id(_NS_RFS, "rfs"): gdata.List([gdata.Id(_NS_RFS, "name")], [
+            gdata.Container({gdata.Id(_NS_RFS, "name"): gdata.Leaf(name)})
+        ])
+    })
+
+
+actor Recompute(dev_registry: swdev.DeviceRegistry, rfs: ttt.Layer):
+    # The modules of each device as last seen, by their ID
+    var _modules: dict[str, str] = {}
+    # The devices that have had committed RFS entries
+    var _seen: set[str] = set()
+
+    def _in_rfs(name: str) -> bool:
+        """Whether the device has committed RFS entries."""
+        entries = rfs.get().get_opt_list(gdata.Id(_NS_RFS, "rfs"))
+        if entries is not None:
+            for e in entries.entries():
+                if e.get_str(gdata.Id(_NS_RFS, "name")) == name:
+                    return True
+        return False
+
+    def _recompute(name: str):
+        # A device that is gone must not get an entry again. One that was never
+        # there may be waiting for this very edit: the transaction that makes
+        # its entries does not commit before the device has them.
+        if _in_rfs(name):
+            _seen.add(name)
+        elif name in _seen:
+            return
+        rfs.edit_config(_rfs_of(name))
+
+    def _poll():
+        for name in list(dev_registry.list()):
+            dev = dev_registry.get(name)
+            if dev is not None:
+                modules = dev.get_modules().1
+                if modules is not None and _modules.get(name) != modules:
+                    _modules[name] = modules
+                    for delay in _RECOMPUTE_AFTER:
+                        after delay: _recompute(name)
+        after _POLL_PERIOD: _poll()
+
+    proc def __startup__():
+        _poll()
+
+
+proc def get_layers(dev_registry: swdev.DeviceRegistry, log_handler: ?logging.Handler=None, db: ?swdb.Store=None) -> ttt.Layer:
+    cfs = sysspec.get_layers(dev_registry, log_handler, db)
+    Recompute(dev_registry, cfs.below())
+    return cfs
+
+
+SYSSPEC = swapp.SysSpec(sysspec.device_types, get_layers, sysspec.schema_for_layer, sysspec.oper_schema_for_layer, sysspec.src_yang_for_layer,
+                        sysspec.SYSSPEC.platform_probes)

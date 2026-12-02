@@ -2,7 +2,7 @@ import testing
 
 import yang.gdata as gdata
 
-import dorsi.sysspec as sysspec
+import dorsi.app as app
 import dorsi.layers.y_0 as cfs_layer
 import stratoweave.test_rig as swts
 
@@ -389,7 +389,7 @@ def _test_device_missing():
     testing.assertEqual(_device_missing("# device a\na = root()\n\n# Container: /x\n# device b\nb = root()\n"), True)
 
 proc def FabricTester(t: testing.AsyncT, input_config: gdata.Node):
-    tr = swts.TestRig.build(sysspec.SYSSPEC, t.log_handler)
+    tr = swts.TestRig.build(app.SYSSPEC, t.log_handler)
     FabricTesterActor(t, input_config, tr)
 
 
@@ -471,7 +471,7 @@ actor _test_fabric_invalid_is_rejected(t: testing.AsyncT):
         root = three_stage()
         f = root.ip_fabric.fabric.get("dc1")!
         add_server(f, "bad", "single-homed", [("spine1", "ethernet-1/9", "eth1")])
-        tr = swts.TestRig.build(sysspec.SYSSPEC, t.log_handler)
+        tr = swts.TestRig.build(app.SYSSPEC, t.log_handler)
         tr.edit_config(root.to_gdata(), cont, 0)
 
 actor _test_fabric_three_stage_crpd(t: testing.AsyncT):
