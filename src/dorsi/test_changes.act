@@ -561,3 +561,86 @@ actor _test_change_back_three_stage_mixed_vjunos_lag_from_overlay(t: testing.Asy
     proc def __startup__():
         t.timeout(40.0)
         start(t, fabrics.three_stage_mixed_vjunos_lag(), fabrics.three_stage_mixed_vjunos_overlay())
+
+
+# A change that the fabric transform rejects must fail as an edit, and leave every
+# device as it was. StratoWeave before 3224c0b (#901) let such an edit succeed when
+# it also took a source away from a transform below, as removing a server does.
+actor RejectTester(t: testing.AsyncT, before: gdata.Node, change: gdata.Node, tr: swts.TestRig, ref: swts.TestRig):
+    def finish():
+        got = tr.device_adata_snapshot()
+        want = ref.device_adata_snapshot()
+        if got == want:
+            t.success()
+        else:
+            a = got.split("\n")
+            b = want.split("\n")
+            only_got = [l for l in a if l not in b][:6]
+            only_want = [l for l in b if l not in a][:6]
+            t.failure(ValueError("DIFF got {only_got} want {only_want}"))
+
+    def changed(r: value):
+        if isinstance(r, Exception):
+            after 4.0: finish()
+        else:
+            t.failure(ValueError("ACCEPTED an invalid change"))
+
+    def apply():
+        tr.edit_config(change, changed, 0)
+
+    def ref_done(r: value):
+        after 3.0: apply()
+
+    def first(r: value):
+        ref.edit_config(before, ref_done, 0)
+
+    proc def __startup__():
+        tr.edit_config(before, first, 0)
+
+
+proc def start_reject(t: testing.AsyncT, before: y_0.root, bad: y_0.root) -> None:
+    b = before.to_gdata()
+    d = gdata.diff(b, bad.to_gdata())
+    if d is not None:
+        RejectTester(t, b, d, swts.TestRig.build(app.SYSSPEC, t.log_handler), swts.TestRig.build(app.SYSSPEC, t.log_handler))
+    else:
+        t.failure(ValueError("NO CHANGE"))
+
+
+mut def _port_used_twice() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    fabrics.add_link(f, "leaf1", "ethernet-1/49", "spine2", "ethernet-1/9")
+    return r
+
+actor _test_reject_port_used_twice(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _port_used_twice())
+
+
+mut def _port_used_twice_and_server_removed() -> y_0.root:
+    r = _port_used_twice()
+    f = r.ip_fabric.fabric.get("dc1")!
+    del f.server["server1"]
+    return r
+
+actor _test_reject_port_used_twice_and_server_removed(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _port_used_twice_and_server_removed())
+
+
+mut def _link_removed_and_link_between_leaves() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    for l in f.fabric_link:
+        del f.fabric_link[(lower_switch=l.lower_switch, lower_port=l.lower_port, upper_switch=l.upper_switch, upper_port=l.upper_port)]
+        break
+    fabrics.add_link(f, "leaf1", "ethernet-1/9", "leaf2", "ethernet-1/9")
+    return r
+
+actor _test_reject_link_removed_and_link_between_leaves(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _link_removed_and_link_between_leaves())
