@@ -18,14 +18,21 @@ module dorsi-rfs {
             description
                 "Base configuration of an IP fabric switch: loopback, BGP
                  autonomous system and the policy that advertises the loopback.
-                 A switch has a single entry. It is a list keyed by the AS
-                 number and not a container, because a container with a
-                 transform and no data would send an empty configuration to
-                 the device before its modules are known.";
-            key asn;
+                 A switch has a single entry, named base. It is a list and
+                 not a container, because a container with a transform and
+                 no data would send an empty configuration to the device
+                 before its modules are known. Its key must stay the same
+                 when the switch changes: StratoWeave merges the output of
+                 an entry that goes away with that of the one in its place,
+                 and refuses the change when they differ.";
+            key name;
             sw:rfs-transform dorsi.rfs.FabricBaseConfig;
+            leaf name {
+                type string;
+            }
             leaf asn {
                 type inet:as-number;
+                mandatory true;
             }
             container dynstate {
                 description

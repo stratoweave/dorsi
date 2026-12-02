@@ -1,0 +1,646 @@
+import testing
+import yang.gdata as gdata
+import dorsi.app as app
+import dorsi.layers.y_0 as cfs_layer
+import stratoweave.test_rig as swts
+import dorsi.cfs as cfs
+import dorsi.test_fabric as fabrics
+import dorsi.layers.y_0 as y_0
+
+
+def _renumber(port: str) -> str:
+    sep = "/" if "/" in port else "Ethernet"
+    parts = port.split(sep)
+    last = int(parts[len(parts) - 1])
+    return sep.join(parts[:len(parts) - 1] + [str(last + 11 if last < 48 else last - 11)])
+
+
+mut def move_upper(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> None:
+    for l in f.fabric_link:
+        l.upper_port = _renumber(l.upper_port)
+        return
+
+
+mut def move_lower(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> None:
+    for l in f.fabric_link:
+        l.lower_port = _renumber(l.lower_port)
+        return
+
+
+mut def move_server(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> None:
+    for s in f.server:
+        if s.connectivity.profile == "dual-homed" or len(list(s.connectivity.link)) > 1:
+            for l in s.connectivity.link:
+                l.switch_port = _renumber(l.switch_port)
+            return
+
+
+# Not here: taking the whole overlay off a fabric with EOS. dorsi then deletes
+# the enumeration send-community-type, which the mock NETCONF server cannot
+# decode without a value. Not tried on a real EOS.
+
+# Change a running fabric; the change must be taken, and leave every device with
+# exactly the configuration that a fresh start with the changed fabric gives
+actor ChangeTester(t: testing.AsyncT, before: gdata.Node, change: gdata.Node, after_all: gdata.Node, tr: swts.TestRig, ref: swts.TestRig):
+    def finish():
+        got = tr.device_adata_snapshot()
+        want = ref.device_adata_snapshot()
+        if got == want:
+            t.success()
+        else:
+            a = got.split("\n")
+            b = want.split("\n")
+            only_got = [l for l in a if l not in b][:6]
+            only_want = [l for l in b if l not in a][:6]
+            t.failure(ValueError("DIFF got {only_got} want {only_want}"))
+
+    def changed(r: value):
+        if isinstance(r, Exception):
+            t.failure(ValueError("REFUSED {r}"))
+        else:
+            after 4.0: finish()
+
+    def apply():
+        tr.edit_config(change, changed, 0)
+
+    def ref_done(r: value):
+        after 3.0: apply()
+
+    def first(r: value):
+        ref.edit_config(after_all, ref_done, 0)
+
+    proc def __startup__():
+        tr.edit_config(before, first, 0)
+
+
+proc def start(t: testing.AsyncT, before: y_0.root, after_all: y_0.root) -> None:
+    b = before.to_gdata()
+    a = after_all.to_gdata()
+    d = gdata.diff(b, a)
+    if d is not None:
+        ChangeTester(t, b, d, a, swts.TestRig.build(app.SYSSPEC, t.log_handler), swts.TestRig.build(app.SYSSPEC, t.log_handler))
+    else:
+        t.failure(ValueError("NO CHANGE"))
+
+
+mut def _change_switch_id_srl() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    sw = f.switch.get("leaf1")!
+    sw.id = 77
+    return r
+
+actor _test_change_switch_id_srl(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), _change_switch_id_srl())
+
+
+mut def _change_switch_id_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    sw = f.switch.get("leaf2")!
+    sw.id = 77
+    return r
+
+actor _test_change_switch_id_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), _change_switch_id_vjunos())
+
+
+mut def _change_switch_id_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_routed()
+    f = r.ip_fabric.fabric.get("dc1")!
+    sw = f.switch.get("leaf2")!
+    sw.id = 77
+    return r
+
+actor _test_change_switch_id_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), _change_switch_id_nxos())
+
+
+mut def _change_switch_id_eos() -> y_0.root:
+    r = fabrics.three_stage_mixed_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    sw = f.switch.get("leaf3")!
+    sw.id = 77
+    return r
+
+actor _test_change_switch_id_eos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_overlay(), _change_switch_id_eos())
+
+
+mut def _change_spine_id_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_routed()
+    f = r.ip_fabric.fabric.get("dc1")!
+    sw = f.switch.get("spine1")!
+    sw.id = 78
+    return r
+
+actor _test_change_spine_id_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), _change_spine_id_nxos())
+
+
+mut def _change_upper_port_srl() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_upper(f)
+    return r
+
+actor _test_change_upper_port_srl(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), _change_upper_port_srl())
+
+
+mut def _change_lower_port_srl() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_lower(f)
+    return r
+
+actor _test_change_lower_port_srl(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), _change_lower_port_srl())
+
+
+mut def _change_vni_srl() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.vni = 4242
+    return r
+
+actor _test_change_vni_srl(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), _change_vni_srl())
+
+
+mut def _change_upper_port_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_upper(f)
+    return r
+
+actor _test_change_upper_port_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), _change_upper_port_vjunos())
+
+
+mut def _change_lower_port_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_lower(f)
+    return r
+
+actor _test_change_lower_port_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), _change_lower_port_vjunos())
+
+
+mut def _change_vni_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.vni = 4242
+    return r
+
+actor _test_change_vni_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), _change_vni_vjunos())
+
+
+mut def _change_upper_port_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_routed()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_upper(f)
+    return r
+
+actor _test_change_upper_port_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), _change_upper_port_nxos())
+
+
+mut def _change_lower_port_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_routed()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_lower(f)
+    return r
+
+actor _test_change_lower_port_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), _change_lower_port_nxos())
+
+
+mut def _change_vni_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_routed()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.vni = 4242
+    return r
+
+actor _test_change_vni_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), _change_vni_nxos())
+
+
+mut def _change_upper_port_eos() -> y_0.root:
+    r = fabrics.three_stage_mixed_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_upper(f)
+    return r
+
+actor _test_change_upper_port_eos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_overlay(), _change_upper_port_eos())
+
+
+mut def _change_lower_port_eos() -> y_0.root:
+    r = fabrics.three_stage_mixed_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_lower(f)
+    return r
+
+actor _test_change_lower_port_eos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_overlay(), _change_lower_port_eos())
+
+
+mut def _change_vni_eos() -> y_0.root:
+    r = fabrics.three_stage_mixed_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.vni = 4242
+    return r
+
+actor _test_change_vni_eos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_overlay(), _change_vni_eos())
+
+
+mut def _change_upper_port_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_upper(f)
+    return r
+
+actor _test_change_upper_port_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_upper_port_all())
+
+
+mut def _change_lower_port_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_lower(f)
+    return r
+
+actor _test_change_lower_port_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_lower_port_all())
+
+
+mut def _change_vni_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.vni = 4242
+    return r
+
+actor _test_change_vni_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_vni_all())
+
+
+mut def _change_server_tag_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    for s in f.server:
+        for a in s.attachment:
+            if a.network == "web":
+                a.vlan = 55
+    return r
+
+actor _test_change_server_tag_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), _change_server_tag_vjunos())
+
+
+mut def _change_server_tag_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    for s in f.server:
+        for a in s.attachment:
+            if a.network == "web":
+                a.vlan = 55
+    return r
+
+actor _test_change_server_tag_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_overlay(), _change_server_tag_nxos())
+
+
+mut def _change_gateway_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    net = f.tenant.get("t1")!.network.get("web")!
+    net.gateway = "10.10.10.254/24"
+    return r
+
+actor _test_change_gateway_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_gateway_all())
+
+
+mut def _change_vrf_vni_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    v = f.tenant.get("t1")!.vrf.get("main")!
+    v.vni = 5151
+    return r
+
+actor _test_change_vrf_vni_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_vrf_vni_all())
+
+
+mut def _change_vrf_rename_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    f.tenant.get("t1")!.vrf.create("other")
+    for n in f.tenant.get("t1")!.network:
+        n.vrf = "other"
+    return r
+
+actor _test_change_vrf_rename_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_vrf_rename_all())
+
+
+mut def _change_network_out_of_vrf_all() -> y_0.root:
+    r = fabrics.three_stage_mixed_all()
+    f = r.ip_fabric.fabric.get("dc1")!
+    for n in f.tenant.get("t1")!.network:
+        n.vrf = None
+        n.gateway = None
+    return r
+
+actor _test_change_network_out_of_vrf_all(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_all(), _change_network_out_of_vrf_all())
+
+
+mut def _change_server_port_srl() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_server(f)
+    return r
+
+actor _test_change_server_port_srl(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), _change_server_port_srl())
+
+
+mut def _change_server_port_vjunos() -> y_0.root:
+    r = fabrics.three_stage_mixed_vjunos_lag()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_server(f)
+    return r
+
+actor _test_change_server_port_vjunos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_lag(), _change_server_port_vjunos())
+
+
+mut def _change_server_port_nxos() -> y_0.root:
+    r = fabrics.three_stage_mixed_n9kv_lag()
+    f = r.ip_fabric.fabric.get("dc1")!
+    move_server(f)
+    return r
+
+actor _test_change_server_port_nxos(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_lag(), _change_server_port_nxos())
+
+
+actor _test_change_to_three_stage_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage(), fabrics.three_stage_overlay())
+
+
+actor _test_change_back_three_stage_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_overlay(), fabrics.three_stage())
+
+
+actor _test_change_to_three_stage_mixed_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed(), fabrics.three_stage_mixed_overlay())
+
+
+
+actor _test_change_to_five_stage_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.five_stage(), fabrics.five_stage_overlay())
+
+
+actor _test_change_back_five_stage_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.five_stage_overlay(), fabrics.five_stage())
+
+
+actor _test_change_to_three_stage_mixed_crpd_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_crpd(), fabrics.three_stage_mixed_crpd_overlay())
+
+
+
+actor _test_change_to_three_stage_mixed_n9kv_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv(), fabrics.three_stage_mixed_n9kv_overlay())
+
+
+actor _test_change_back_three_stage_mixed_n9kv_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_overlay(), fabrics.three_stage_mixed_n9kv())
+
+
+actor _test_change_to_three_stage_mixed_n9kv_routed_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_overlay(), fabrics.three_stage_mixed_n9kv_routed())
+
+
+actor _test_change_back_three_stage_mixed_n9kv_routed_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_routed(), fabrics.three_stage_mixed_n9kv_overlay())
+
+
+actor _test_change_to_three_stage_mixed_n9kv_lag_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_overlay(), fabrics.three_stage_mixed_n9kv_lag())
+
+
+actor _test_change_back_three_stage_mixed_n9kv_lag_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_n9kv_lag(), fabrics.three_stage_mixed_n9kv_overlay())
+
+
+actor _test_change_to_three_stage_mixed_vjunos_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos(), fabrics.three_stage_mixed_vjunos_overlay())
+
+
+actor _test_change_back_three_stage_mixed_vjunos_overlay_from_underlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), fabrics.three_stage_mixed_vjunos())
+
+
+actor _test_change_to_three_stage_mixed_vjunos_routed_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), fabrics.three_stage_mixed_vjunos_routed())
+
+
+actor _test_change_back_three_stage_mixed_vjunos_routed_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_routed(), fabrics.three_stage_mixed_vjunos_overlay())
+
+
+actor _test_change_to_three_stage_mixed_vjunos_lag_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_overlay(), fabrics.three_stage_mixed_vjunos_lag())
+
+
+actor _test_change_back_three_stage_mixed_vjunos_lag_from_overlay(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start(t, fabrics.three_stage_mixed_vjunos_lag(), fabrics.three_stage_mixed_vjunos_overlay())
+
+
+# A change that the fabric transform rejects must fail as an edit, and leave every
+# device as it was. StratoWeave before 3224c0b (#901) let such an edit succeed when
+# it also took a source away from a transform below, as removing a server does.
+actor RejectTester(t: testing.AsyncT, before: gdata.Node, change: gdata.Node, tr: swts.TestRig, ref: swts.TestRig):
+    def finish():
+        got = tr.device_adata_snapshot()
+        want = ref.device_adata_snapshot()
+        if got == want:
+            t.success()
+        else:
+            a = got.split("\n")
+            b = want.split("\n")
+            only_got = [l for l in a if l not in b][:6]
+            only_want = [l for l in b if l not in a][:6]
+            t.failure(ValueError("DIFF got {only_got} want {only_want}"))
+
+    def changed(r: value):
+        if isinstance(r, Exception):
+            after 4.0: finish()
+        else:
+            t.failure(ValueError("ACCEPTED an invalid change"))
+
+    def apply():
+        tr.edit_config(change, changed, 0)
+
+    def ref_done(r: value):
+        after 3.0: apply()
+
+    def first(r: value):
+        ref.edit_config(before, ref_done, 0)
+
+    proc def __startup__():
+        tr.edit_config(before, first, 0)
+
+
+proc def start_reject(t: testing.AsyncT, before: y_0.root, bad: y_0.root) -> None:
+    b = before.to_gdata()
+    d = gdata.diff(b, bad.to_gdata())
+    if d is not None:
+        RejectTester(t, b, d, swts.TestRig.build(app.SYSSPEC, t.log_handler), swts.TestRig.build(app.SYSSPEC, t.log_handler))
+    else:
+        t.failure(ValueError("NO CHANGE"))
+
+
+mut def _port_used_twice() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    fabrics.add_link(f, "leaf1", "ethernet-1/49", "spine2", "ethernet-1/9")
+    return r
+
+actor _test_reject_port_used_twice(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _port_used_twice())
+
+
+mut def _port_used_twice_and_server_removed() -> y_0.root:
+    r = _port_used_twice()
+    f = r.ip_fabric.fabric.get("dc1")!
+    del f.server["server1"]
+    return r
+
+actor _test_reject_port_used_twice_and_server_removed(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _port_used_twice_and_server_removed())
+
+
+mut def _link_removed_and_link_between_leaves() -> y_0.root:
+    r = fabrics.three_stage_overlay()
+    f = r.ip_fabric.fabric.get("dc1")!
+    for l in f.fabric_link:
+        del f.fabric_link[(lower_switch=l.lower_switch, lower_port=l.lower_port, upper_switch=l.upper_switch, upper_port=l.upper_port)]
+        break
+    fabrics.add_link(f, "leaf1", "ethernet-1/9", "leaf2", "ethernet-1/9")
+    return r
+
+actor _test_reject_link_removed_and_link_between_leaves(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(40.0)
+        start_reject(t, fabrics.three_stage_overlay(), _link_removed_and_link_between_leaves())
