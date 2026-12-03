@@ -87,7 +87,8 @@ jobs:
       - name: "Check out repository code"
         uses: actions/checkout@v7
       - name: Delete tag
-        run: gh release delete ${{ env.TAG }} --cleanup-tag
+        # There is no release on the first run, so a failed delete is fine
+        run: gh release delete ${{ env.TAG }} --cleanup-tag || true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: "Download all binary artifacts"
