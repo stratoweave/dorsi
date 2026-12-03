@@ -7,8 +7,9 @@ on:
 permissions:
   contents: read
 
+# dorsi is always tested on the newest Acton: StratoWeave follows Acton tip.
 env:
-  ACTON_CHANNEL: ${{ (github.ref == 'refs/heads/stable' || github.base_ref == 'stable') && 'stable' || 'tip' }}
+  ACTON_CHANNEL: tip
 
 jobs:
   build-and-test:
@@ -87,7 +88,8 @@ jobs:
       - name: "Check out repository code"
         uses: actions/checkout@v7
       - name: Delete tag
-        run: gh release delete ${{ env.TAG }} --cleanup-tag
+        # There is no release on the first run, so a failed delete is fine
+        run: gh release delete ${{ env.TAG }} --cleanup-tag || true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: "Download all binary artifacts"
