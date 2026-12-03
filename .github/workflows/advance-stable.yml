@@ -1,9 +1,7 @@
 name: Advance stable branch
 
-# Only by hand for now: dorsi works on main alone and has no stable branch yet.
-# The stable Acton release also cannot build Build.act (derived_modules), so
-# this job would fail on every push. Put the push trigger back when a stable
-# branch is wanted and the stable Acton supports derived modules.
+# Only by hand for now: dorsi works on main alone and has no stable branch.
+# Put the push trigger back when a stable branch is wanted.
 on:
   workflow_dispatch:
 
@@ -26,7 +24,7 @@ jobs:
       - id: setup-acton
         uses: actonlang/setup-acton@v1
         with:
-          channel: 'stable'
+          channel: 'tip'
       - name: "Check out main"
         uses: actions/checkout@v7
         with:
