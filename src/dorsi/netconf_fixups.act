@@ -97,9 +97,12 @@ class JunosNamespaceOnce(Fixup):
 
 
 class JunosCommitWarnings(Fixup):
-    """Junos warns in the reply of a commit that succeeded (<ok/>), which RFC
-    6241 allows, and the client takes any rpc-error as a failure. Drop the
-    warnings of a reply that has <ok/> and no error."""
+    """Junos sends warnings (rpc-error of severity warning) together with
+    <ok/> in the reply of a commit that succeeded. RFC 6241 allows warnings
+    but sends <ok/> only when there were no errors or warnings (section 4.4),
+    so Junos stretches the RFC; the reply still means that the commit was
+    done. The client takes any rpc-error as a failure. Drop the warnings of a
+    reply that has <ok/> and no error (StratoWeave #917)."""
 
     def __init__(self):
         Fixup.__init__(self, "junos-commit-warnings")
