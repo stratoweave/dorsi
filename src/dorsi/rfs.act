@@ -1654,7 +1654,15 @@ class MacVrf(base.MacVrf):
             eos_evi = dev.arista.eos.evpn.evpn_instances.evpn_instance.create(str(net_vlan))
             eos_evi.config.name = str(net_vlan)
             eos_evi.config.route_distinguisher = i.route_distinguisher
-            eos_evi.config.redistribute = ["LEARNED"]
+            if i.irb is not None:
+                # A routed network: the MAC/IP routes of its hosts carry the
+                # layer 3 VNI and the route target of the VRF (symmetric
+                # IRB). Without HOST_ROUTE EOS sends them with the layer 2
+                # VNI only, and NX-OS and Junos leaves, unlike SR Linux, then
+                # have no route to the hosts behind EOS in the VRF.
+                eos_evi.config.redistribute = ["LEARNED", "HOST_ROUTE"]
+            else:
+                eos_evi.config.redistribute = ["LEARNED"]
             eos_rt = _eos_route_target(i.route_target)
             eos_evi.route_target.config.import = [eos_rt]
             eos_evi.route_target.config.export = [eos_rt]
