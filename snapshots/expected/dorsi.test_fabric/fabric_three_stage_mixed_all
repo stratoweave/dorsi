@@ -32,6 +32,9 @@ interface_element = lldp.interface.create('ethernet-1/49', admin_state='enable')
 # List /system/lldp/interface element: 'ethernet-1/50'
 interface_element = lldp.interface.create('ethernet-1/50', admin_state='enable')
 
+# List /system/lldp/interface element: 'ethernet-1/51'
+interface_element = lldp.interface.create('ethernet-1/51', admin_state='enable')
+
 # List /system/lldp/interface element: 'mgmt0'
 interface_element = lldp.interface.create('mgmt0', admin_state='enable')
 
@@ -76,6 +79,18 @@ subinterface_element.ipv4.admin_state = 'enable'
 
 # List /interface[name='ethernet-1/50']/subinterface[index='0']/ipv4/address element: '10.100.0.228/31'
 address_element = subinterface_element.ipv4.address.create('10.100.0.228/31')
+
+# List /interface (srl_nokia-interfaces) element: 'ethernet-1/51'
+interface_element_2 = leaf1.interface.create('ethernet-1/51', description='Link to spine3 [Ethernet1]', admin_state='enable')
+
+# List /interface[name='ethernet-1/51']/subinterface element: 0
+subinterface_element = interface_element_2.subinterface.create(u64(0), description='Link to spine3 [Ethernet1]', admin_state='enable', ip_mtu=u64(9000))
+
+# Container: /interface[name='ethernet-1/51']/subinterface[index='0']/ipv4
+subinterface_element.ipv4.admin_state = 'enable'
+
+# List /interface[name='ethernet-1/51']/subinterface[index='0']/ipv4/address element: '10.100.0.230/31'
+address_element = subinterface_element.ipv4.address.create('10.100.0.230/31')
 
 # List /interface (srl_nokia-interfaces) element: 'irb0'
 interface_element_2 = leaf1.interface.create('irb0', admin_state='enable')
@@ -161,6 +176,9 @@ interface_element_3 = network_instance_element.interface.create('ethernet-1/49.0
 # List /network-instance[name='default']/interface element: 'ethernet-1/50.0'
 interface_element_3 = network_instance_element.interface.create('ethernet-1/50.0')
 
+# List /network-instance[name='default']/interface element: 'ethernet-1/51.0'
+interface_element_3 = network_instance_element.interface.create('ethernet-1/51.0')
+
 # List /network-instance[name='default']/interface element: 'system0.0'
 interface_element_3 = network_instance_element.interface.create('system0.0')
 
@@ -191,6 +209,12 @@ neighbor_element = bgp.neighbor.create('10.100.0.227', admin_state='enable', des
 neighbor_element = bgp.neighbor.create('10.100.0.229', admin_state='enable', description='Link to spine2 [ge-0/0/0]', peer_as=u64(4200100101), peer_group='fabric')
 
 # Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.229']/failure-detection
+neighbor_element.failure_detection.enable_bfd = True
+
+# List /network-instance[name='default']/protocols/bgp/neighbor element: '10.100.0.231'
+neighbor_element = bgp.neighbor.create('10.100.0.231', admin_state='enable', description='Link to spine3 [Ethernet1]', peer_as=u64(4200100101), peer_group='fabric')
+
+# Container: /network-instance[name='default']/protocols/bgp/neighbor[peer-address='10.100.0.231']/failure-detection
 neighbor_element.failure_detection.enable_bfd = True
 
 # List /network-instance (srl_nokia-network-instance) element: 'mgmt'
@@ -355,6 +379,9 @@ bfd = leaf1.create_bfd()
 # List /bfd/subinterface element: 'ethernet-1/50.0'
 subinterface_element_2 = bfd.subinterface.create('ethernet-1/50.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
 
+# List /bfd/subinterface element: 'ethernet-1/51.0'
+subinterface_element_2 = bfd.subinterface.create('ethernet-1/51.0', admin_state='enable', desired_minimum_transmit_interval=u64(1000000), required_minimum_receive=u64(1000000), detection_multiplier=u64(3))
+
 # device leaf2
 # YANG module (prefix) and namespace:
 #   Cisco-NX-OS-device (top)  http://cisco.com/ns/yang/cisco-nx-os-device
@@ -396,6 +423,9 @@ DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn')
 
 # Container: /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/gr-items
 Dom_list_element.gr_items.ctrl = ''
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.11'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.11', name='Link to spine3 [Ethernet2]', asn='4200100101', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.3'
 Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.3', name='Link to spine1 [eth1/2]', asn='4200100101', peerImp='fabric')
@@ -573,9 +603,6 @@ If_list_element = leaf2.System.stp_items.inst_items.if_items.If_list.create('eth
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/49'
 If_list_element = leaf2.System.stp_items.inst_items.if_items.If_list.create('eth1/49')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/5'
-If_list_element = leaf2.System.stp_items.inst_items.if_items.If_list.create('eth1/5')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/50'
 If_list_element = leaf2.System.stp_items.inst_items.if_items.If_list.create('eth1/50')
@@ -788,7 +815,7 @@ PhysIf_list_element = leaf2.System.intf_items.phys_items.PhysIf_list.create('eth
 PhysIf_list_element = leaf2.System.intf_items.phys_items.PhysIf_list.create('eth1/49', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
 
 # List /System/intf-items/phys-items/PhysIf-list element: 'eth1/5'
-PhysIf_list_element = leaf2.System.intf_items.phys_items.PhysIf_list.create('eth1/5', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+PhysIf_list_element = leaf2.System.intf_items.phys_items.PhysIf_list.create('eth1/5', descr='Link to spine3 [Ethernet2]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
 
 # List /System/intf-items/phys-items/PhysIf-list element: 'eth1/50'
 PhysIf_list_element = leaf2.System.intf_items.phys_items.PhysIf_list.create('eth1/50', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
@@ -885,6 +912,12 @@ If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/2')
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/2']/addr-items/Addr-list element: '10.100.1.4/31'
 Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.4/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/5'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/5')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/5']/addr-items/Addr-list element: '10.100.1.10/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.10/31')
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'lo0'
 If_list_element_3 = Dom_list_element_2.if_items.If_list.create('lo0')
@@ -1112,6 +1145,13 @@ group_element.export = ['export-loopbacks']
 # P-container: /configuration/protocols/bgp/group[name='fabric']/multipath
 multipath = group_element.create_multipath(multiple_as=True)
 
+# List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.137'
+neighbor_element = group_element.neighbor.create('10.100.1.137', description='Link to spine3 [Ethernet3]', peer_as='4200100101')
+
+# Container: /configuration/protocols/bgp/group[name='fabric']/neighbor[name='10.100.1.137']/bfd-liveness-detection
+neighbor_element.bfd_liveness_detection.minimum_interval = u64(1000)
+neighbor_element.bfd_liveness_detection.multiplier = u64(3)
+
 # List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.225'
 neighbor_element = group_element.neighbor.create('10.100.1.225', description='Link to spine1 [eth1/3]', peer_as='4200100101')
 
@@ -1142,6 +1182,9 @@ neighbor_element = group_element.neighbor.create('10.0.0.11', description='Overl
 # List /configuration/protocols/bgp/group[name='overlay']/neighbor element: '10.0.0.12'
 neighbor_element = group_element.neighbor.create('10.0.0.12', description='Overlay to spine2', peer_as='4200100101')
 
+# List /configuration/protocols/bgp/group[name='overlay']/neighbor element: '10.0.0.13'
+neighbor_element = group_element.neighbor.create('10.0.0.13', description='Overlay to spine3', peer_as='4200100101')
+
 # Container: /configuration/protocols/lldp
 leaf3.configuration.protocols.lldp.port_id_subtype = 'interface-name'
 
@@ -1150,6 +1193,9 @@ interface_element_3 = leaf3.configuration.protocols.lldp.interface.create('ge-0/
 
 # List /configuration/protocols/lldp/interface element: 'ge-0/0/3'
 interface_element_3 = leaf3.configuration.protocols.lldp.interface.create('ge-0/0/3')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/4'
+interface_element_3 = leaf3.configuration.protocols.lldp.interface.create('ge-0/0/4')
 
 # List /configuration/protocols/lldp/interface element: 'ge-0/0/48'
 interface_element_3 = leaf3.configuration.protocols.lldp.interface.create('ge-0/0/48')
@@ -1220,6 +1266,18 @@ interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/3'
 # List /configuration/interfaces/interface[name='ge-0/0/3']/unit element: '40'
 unit_element = interface_element_4.unit.create('40', encapsulation='vlan-bridge', vlan_id='40')
 
+# List /configuration/interfaces/interface element: 'ge-0/0/4'
+interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/4', description='Link to spine3 [Ethernet3]', mtu=u64(9014))
+
+# List /configuration/interfaces/interface[name='ge-0/0/4']/unit element: '0'
+unit_element = interface_element_4.unit.create('0', description='Link to spine3 [Ethernet3]')
+
+# P-container: /configuration/interfaces/interface[name='ge-0/0/4']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='ge-0/0/4']/unit[name='0']/family/inet/address element: '10.100.1.136/31'
+address_element = inet.address.create('10.100.1.136/31')
+
 # List /configuration/interfaces/interface element: 'ge-0/0/48'
 interface_element_4 = leaf3.configuration.interfaces.interface.create('ge-0/0/48', description='Link to spine1 [eth1/3]', mtu=u64(9014))
 
@@ -1279,6 +1337,614 @@ address_element = inet.address.create('10.0.0.3/32')
 
 # Container: /configuration/chassis/aggregated-devices/ethernet
 leaf3.configuration.chassis.aggregated_devices.ethernet.device_count = u64(128)
+
+# device leaf4
+# YANG module (prefix) and namespace:
+#   arista-bgp-augments (arista-bgp-augments)                    http://arista.com/yang/openconfig/bgp/augments
+#   arista-netinst-augments (arista-network-instances-augments)  http://arista.com/yang/openconfig/network-instances/augments
+# Top node: /
+leaf4 = root()
+
+# List /interfaces/interface element: 'Ethernet1'
+interface_element = leaf4.interfaces.interface.create('Ethernet1')
+
+# Container: /interfaces/interface[name='Ethernet1']/config
+interface_element.config.name = 'Ethernet1'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Server server4 [eth1] (single-homed)'
+interface_element.config.enabled = True
+
+# Container: /interfaces/interface[name='Ethernet1']/ethernet/switched-vlan/config
+interface_element.ethernet.switched_vlan.config.interface_mode = 'TRUNK'
+interface_element.ethernet.switched_vlan.config.trunk_vlans = [u64(768)]
+
+# List /interfaces/interface[name='Ethernet1']/ethernet/switched-vlan/vlan-translation/ingress element: 30
+ingress_element = interface_element.ethernet.switched_vlan.vlan_translation.ingress.create(u64(30))
+
+# Container: /interfaces/interface[name='Ethernet1']/ethernet/switched-vlan/vlan-translation/ingress[translation-key='30']/config
+ingress_element.config.translation_key = u64(30)
+ingress_element.config.bridging_vlan = u64(768)
+
+# List /interfaces/interface[name='Ethernet1']/ethernet/switched-vlan/vlan-translation/egress element: 768
+egress_element = interface_element.ethernet.switched_vlan.vlan_translation.egress.create(u64(768))
+
+# Container: /interfaces/interface[name='Ethernet1']/ethernet/switched-vlan/vlan-translation/egress[translation-key='768']/config
+egress_element.config.translation_key = u64(768)
+egress_element.config.bridging_vlan = u64(30)
+
+# List /interfaces/interface element: 'Ethernet2'
+interface_element = leaf4.interfaces.interface.create('Ethernet2')
+
+# Container: /interfaces/interface[name='Ethernet2']/config
+interface_element.config.name = 'Ethernet2'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Server dbserver4 [eth1] (single-homed)'
+interface_element.config.enabled = True
+
+# Container: /interfaces/interface[name='Ethernet2']/ethernet/switched-vlan/config
+interface_element.ethernet.switched_vlan.config.interface_mode = 'TRUNK'
+interface_element.ethernet.switched_vlan.config.trunk_vlans = [u64(268)]
+
+# List /interfaces/interface[name='Ethernet2']/ethernet/switched-vlan/vlan-translation/ingress element: 40
+ingress_element = interface_element.ethernet.switched_vlan.vlan_translation.ingress.create(u64(40))
+
+# Container: /interfaces/interface[name='Ethernet2']/ethernet/switched-vlan/vlan-translation/ingress[translation-key='40']/config
+ingress_element.config.translation_key = u64(40)
+ingress_element.config.bridging_vlan = u64(268)
+
+# List /interfaces/interface[name='Ethernet2']/ethernet/switched-vlan/vlan-translation/egress element: 268
+egress_element = interface_element.ethernet.switched_vlan.vlan_translation.egress.create(u64(268))
+
+# Container: /interfaces/interface[name='Ethernet2']/ethernet/switched-vlan/vlan-translation/egress[translation-key='268']/config
+egress_element.config.translation_key = u64(268)
+egress_element.config.bridging_vlan = u64(40)
+
+# List /interfaces/interface element: 'Ethernet49'
+interface_element = leaf4.interfaces.interface.create('Ethernet49')
+
+# Container: /interfaces/interface[name='Ethernet49']/config
+interface_element.config.name = 'Ethernet49'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to spine1 [eth1/4]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to spine1 [eth1/4]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.2.98'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.2.98')
+
+# Container: /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.2.98']/config
+address_element.config.ip = '10.100.2.98'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet49']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Ethernet50'
+interface_element = leaf4.interfaces.interface.create('Ethernet50')
+
+# Container: /interfaces/interface[name='Ethernet50']/config
+interface_element.config.name = 'Ethernet50'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to spine2 [ge-0/0/3]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to spine2 [ge-0/0/3]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.2.100'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.2.100')
+
+# Container: /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.2.100']/config
+address_element.config.ip = '10.100.2.100'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet50']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Ethernet51'
+interface_element = leaf4.interfaces.interface.create('Ethernet51')
+
+# Container: /interfaces/interface[name='Ethernet51']/config
+interface_element.config.name = 'Ethernet51'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to spine3 [Ethernet4]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to spine3 [Ethernet4]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.2.102'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.2.102')
+
+# Container: /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.2.102']/config
+address_element.config.ip = '10.100.2.102'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet51']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Loopback0'
+interface_element = leaf4.interfaces.interface.create('Loopback0')
+
+# Container: /interfaces/interface[name='Loopback0']/config
+interface_element.config.name = 'Loopback0'
+interface_element.config.type = Identityref('softwareLoopback', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Loopback0']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.0.0.4'
+address_element = subinterface_element.ipv4.addresses.address.create('10.0.0.4')
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.0.0.4']/config
+address_element.config.ip = '10.0.0.4'
+address_element.config.prefix_length = u64(32)
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+
+# List /interfaces/interface element: 'Management0'
+interface_element = leaf4.interfaces.interface.create('Management0')
+
+# Container: /interfaces/interface[name='Management0']/config
+interface_element.config.name = 'Management0'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Management0']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '172.31.43.14'
+address_element = subinterface_element.ipv4.addresses.address.create('172.31.43.14')
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='172.31.43.14']/config
+address_element.config.ip = '172.31.43.14'
+address_element.config.prefix_length = u64(24)
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+
+# List /interfaces/interface element: 'Vlan268'
+interface_element = leaf4.interfaces.interface.create('Vlan268')
+
+# Container: /interfaces/interface[name='Vlan268']/config
+interface_element.config.name = 'Vlan268'
+interface_element.config.type = Identityref('l3ipvlan', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# Container: /interfaces/interface[name='Vlan268']/routed-vlan/config
+interface_element.routed_vlan.config.vlan = 'Vlan268'
+
+# Container: /interfaces/interface[name='Vlan268']/arista-varp/virtual-address/config
+interface_element.arista_varp.virtual_address.config.ip = '10.20.20.1'
+interface_element.arista_varp.virtual_address.config.prefix_length = u64(24)
+
+# List /interfaces/interface element: 'Vlan768'
+interface_element = leaf4.interfaces.interface.create('Vlan768')
+
+# Container: /interfaces/interface[name='Vlan768']/config
+interface_element.config.name = 'Vlan768'
+interface_element.config.type = Identityref('l3ipvlan', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# Container: /interfaces/interface[name='Vlan768']/routed-vlan/config
+interface_element.routed_vlan.config.vlan = 'Vlan768'
+
+# Container: /interfaces/interface[name='Vlan768']/arista-varp/virtual-address/config
+interface_element.arista_varp.virtual_address.config.ip = '10.10.10.1'
+interface_element.arista_varp.virtual_address.config.prefix_length = u64(24)
+
+# List /interfaces/interface element: 'Vxlan1'
+interface_element = leaf4.interfaces.interface.create('Vxlan1')
+
+# Container: /interfaces/interface[name='Vxlan1']/config
+interface_element.config.name = 'Vxlan1'
+interface_element.config.type = Identityref('other', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# Container: /interfaces/interface[name='Vxlan1']/arista-vxlan/config
+interface_element.arista_vxlan.config.src_ip_intf = 'Loopback0'
+interface_element.arista_vxlan.config.udp_port = u64(4789)
+
+# List /interfaces/interface[name='Vxlan1']/arista-vxlan/vrf-to-vnis/vrf-to-vni element: 't1-main'
+vrf_to_vni_element = interface_element.arista_vxlan.vrf_to_vnis.vrf_to_vni.create('t1-main')
+
+# Container: /interfaces/interface[name='Vxlan1']/arista-vxlan/vrf-to-vnis/vrf-to-vni[vrf='t1-main']/config
+vrf_to_vni_element.config.vrf = 't1-main'
+vrf_to_vni_element.config.vni = u64(1226145)
+
+# List /interfaces/interface[name='Vxlan1']/arista-vxlan/vlan-to-vnis/vlan-to-vni element: 268
+vlan_to_vni_element = interface_element.arista_vxlan.vlan_to_vnis.vlan_to_vni.create(u64(268))
+
+# Container: /interfaces/interface[name='Vxlan1']/arista-vxlan/vlan-to-vnis/vlan-to-vni[vlan='268']/config
+vlan_to_vni_element.config.vlan = u64(268)
+vlan_to_vni_element.config.vni = u64(268182)
+
+# List /interfaces/interface[name='Vxlan1']/arista-vxlan/vlan-to-vnis/vlan-to-vni element: 768
+vlan_to_vni_element = interface_element.arista_vxlan.vlan_to_vnis.vlan_to_vni.create(u64(768))
+
+# Container: /interfaces/interface[name='Vxlan1']/arista-vxlan/vlan-to-vnis/vlan-to-vni[vlan='768']/config
+vlan_to_vni_element.config.vlan = u64(768)
+vlan_to_vni_element.config.vni = u64(15906)
+
+# List /routing-policy/defined-sets/prefix-sets/prefix-set element: 'loopbacks'
+prefix_set_element = leaf4.routing_policy.defined_sets.prefix_sets.prefix_set.create('loopbacks')
+
+# Container: /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/config
+prefix_set_element.config.name = 'loopbacks'
+prefix_set_element.config.mode = 'IPV4'
+
+# List /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/prefixes/prefix element: '10.0.0.0/16', '32..32'
+prefix_element = prefix_set_element.prefixes.prefix.create((ip_prefix='10.0.0.0/16', masklength_range='32..32'))
+
+# Container: /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/prefixes/prefix[ip-prefix='10.0.0.0/16',masklength-range='32..32']/config
+prefix_element.config.ip_prefix = '10.0.0.0/16'
+prefix_element.config.masklength_range = '32..32'
+
+# List /routing-policy/policy-definitions/policy-definition element: 'accept-all'
+policy_definition_element = leaf4.routing_policy.policy_definitions.policy_definition.create('accept-all')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/config
+policy_definition_element.config.name = 'accept-all'
+
+# List /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement element: '10'
+statement_element = policy_definition_element.statements.statement.create('10')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement[name='10']/config
+statement_element.config.name = '10'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement[name='10']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /routing-policy/policy-definitions/policy-definition element: 'export-loopbacks'
+policy_definition_element = leaf4.routing_policy.policy_definitions.policy_definition.create('export-loopbacks')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/config
+policy_definition_element.config.name = 'export-loopbacks'
+
+# List /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement element: '10'
+statement_element = policy_definition_element.statements.statement.create('10')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/config
+statement_element.config.name = '10'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/conditions/match-prefix-set/config
+statement_element.conditions.match_prefix_set.config.prefix_set = 'loopbacks'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement element: '20'
+statement_element = policy_definition_element.statements.statement.create('20')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/config
+statement_element.config.name = '20'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/conditions/bgp-conditions/config
+statement_element.conditions.bgp_conditions.config.afi_safi_in = [Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')]
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /network-instances/network-instance element: 'MGMT'
+network_instance_element = leaf4.network_instances.network_instance.create('MGMT')
+
+# Container: /network-instances/network-instance[name='MGMT']/config
+network_instance_element.config.name = 'MGMT'
+network_instance_element.config.type = Identityref('L3VRF', ns='http://openconfig.net/yang/network-instance-types', mod='openconfig-network-instance-types', pfx='oc-ni-types')
+
+# List /network-instances/network-instance[name='MGMT']/interfaces/interface element: 'Management0'
+interface_element_2 = network_instance_element.interfaces.interface.create('Management0')
+
+# Container: /network-instances/network-instance[name='MGMT']/interfaces/interface[id='Management0']/config
+interface_element_2.config.id = 'Management0'
+interface_element_2.config.interface = 'Management0'
+interface_element_2.config.subinterface = u64(0)
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol element: Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), 'STATIC'
+protocol_element = network_instance_element.protocols.protocol.create((identifier=Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), name='STATIC'))
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/config
+protocol_element.config.identifier = Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+protocol_element.config.name = 'STATIC'
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static element: '0.0.0.0/0'
+static_element = protocol_element.static_routes.static.create('0.0.0.0/0')
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/config
+static_element.config.prefix = '0.0.0.0/0'
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/next-hops/next-hop element: 'AUTO_1_172-31-43-1'
+next_hop_element = static_element.next_hops.next_hop.create('AUTO_1_172-31-43-1')
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/next-hops/next-hop[index='AUTO_1_172-31-43-1']/config
+next_hop_element.config.index = 'AUTO_1_172-31-43-1'
+next_hop_element.config.next_hop = '172.31.43.1'
+
+# List /network-instances/network-instance element: 'default'
+network_instance_element = leaf4.network_instances.network_instance.create('default')
+
+# Container: /network-instances/network-instance[name='default']/config
+network_instance_element.config.name = 'default'
+network_instance_element.config.type = Identityref('DEFAULT_INSTANCE', ns='http://openconfig.net/yang/network-instance-types', mod='openconfig-network-instance-types', pfx='oc-ni-types')
+network_instance_element.config.ipv4_routing_enabled = True  # arista-netinst-augments
+
+# List /network-instances/network-instance[name='default']/table-connections/table-connection element: Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element = network_instance_element.table_connections.table_connection.create((src_protocol=Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), dst_protocol=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), address_family=Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')))
+
+# Container: /network-instances/network-instance[name='default']/table-connections/table-connection[src-protocol='Identityref(\'DIRECTLY_CONNECTED\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',dst-protocol='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',address-family='Identityref(\'IPV4\', ns=\'http://openconfig.net/yang/openconfig-types\', mod=\'openconfig-types\', pfx=\'oc-types\')']/config
+table_connection_element.config.src_protocol = Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+table_connection_element.config.address_family = Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element.config.dst_protocol = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+
+# List /network-instances/network-instance[name='default']/vlans/vlan element: 268
+vlan_element = network_instance_element.vlans.vlan.create(u64(268))
+
+# Container: /network-instances/network-instance[name='default']/vlans/vlan[vlan-id='268']/config
+vlan_element.config.vlan_id = u64(268)
+vlan_element.config.name = 't1-db'
+
+# List /network-instances/network-instance[name='default']/vlans/vlan element: 768
+vlan_element = network_instance_element.vlans.vlan.create(u64(768))
+
+# Container: /network-instances/network-instance[name='default']/vlans/vlan[vlan-id='768']/config
+vlan_element.config.vlan_id = u64(768)
+vlan_element.config.name = 't1-web'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol element: Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), 'BGP'
+protocol_element = network_instance_element.protocols.protocol.create((identifier=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), name='BGP'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/config
+protocol_element.config.identifier = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+protocol_element.config.name = 'BGP'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/config
+protocol_element.bgp.global.config.as_ = u64(4200000004)
+protocol_element.bgp.global.config.router_id = '10.0.0.4'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi element: Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element = protocol_element.bgp.global.afi_safis.afi_safi.create(Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element.config.afi_safi_name = Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element.config.enabled = True
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/use-multiple-paths/ebgp/config
+afi_safi_element.use_multiple_paths.ebgp.config.maximum_paths = u64(64)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi element: Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element = protocol_element.bgp.global.afi_safis.afi_safi.create(Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element.config.afi_safi_name = Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element.config.enabled = True
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.2.101'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.2.101')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.101']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.2.101'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200100101)
+neighbor_element.config.description = 'Link to spine2 [ge-0/0/3]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.101']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.2.103'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.2.103')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.103']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.2.103'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200100101)
+neighbor_element.config.description = 'Link to spine3 [Ethernet4]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.103']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.2.99'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.2.99')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.99']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.2.99'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200100101)
+neighbor_element.config.description = 'Link to spine1 [eth1/4]'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group element: 'fabric'
+peer_group_element = protocol_element.bgp.peer_groups.peer_group.create('fabric')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/config
+peer_group_element.config.peer_group_name = 'fabric'
+peer_group_element.config.send_community_type = ['EXTENDED']
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/apply-policy/config
+peer_group_element.apply_policy.config.import_policy = ['accept-all']
+peer_group_element.apply_policy.config.export_policy = ['export-loopbacks']
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi element: Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2 = peer_group_element.afi_safis.afi_safi.create(Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element_2.config.afi_safi_name = Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2.config.enabled = True
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi element: Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2 = peer_group_element.afi_safis.afi_safi.create(Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element_2.config.afi_safi_name = Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2.config.enabled = True
+
+# List /network-instances/network-instance element: 't1-main'
+network_instance_element = leaf4.network_instances.network_instance.create('t1-main')
+
+# Container: /network-instances/network-instance[name='t1-main']/config
+network_instance_element.config.name = 't1-main'
+network_instance_element.config.type = Identityref('L3VRF', ns='http://openconfig.net/yang/network-instance-types', mod='openconfig-network-instance-types', pfx='oc-ni-types')
+network_instance_element.config.route_distinguisher = '10.0.0.4:46516'
+network_instance_element.config.ipv4_routing_enabled = True  # arista-netinst-augments
+
+# List /network-instances/network-instance[name='t1-main']/table-connections/table-connection element: Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element = network_instance_element.table_connections.table_connection.create((src_protocol=Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), dst_protocol=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), address_family=Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')))
+
+# Container: /network-instances/network-instance[name='t1-main']/table-connections/table-connection[src-protocol='Identityref(\'DIRECTLY_CONNECTED\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',dst-protocol='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',address-family='Identityref(\'IPV4\', ns=\'http://openconfig.net/yang/openconfig-types\', mod=\'openconfig-types\', pfx=\'oc-types\')']/config
+table_connection_element.config.src_protocol = Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+table_connection_element.config.address_family = Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element.config.dst_protocol = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+
+# List /network-instances/network-instance[name='t1-main']/interfaces/interface element: 'Vlan268'
+interface_element_2 = network_instance_element.interfaces.interface.create('Vlan268')
+
+# Container: /network-instances/network-instance[name='t1-main']/interfaces/interface[id='Vlan268']/config
+interface_element_2.config.id = 'Vlan268'
+interface_element_2.config.interface = 'Vlan268'
+
+# List /network-instances/network-instance[name='t1-main']/interfaces/interface element: 'Vlan768'
+interface_element_2 = network_instance_element.interfaces.interface.create('Vlan768')
+
+# Container: /network-instances/network-instance[name='t1-main']/interfaces/interface[id='Vlan768']/config
+interface_element_2.config.id = 'Vlan768'
+interface_element_2.config.interface = 'Vlan768'
+
+# List /network-instances/network-instance[name='t1-main']/protocols/protocol element: Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), 'BGP'
+protocol_element = network_instance_element.protocols.protocol.create((identifier=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), name='BGP'))
+
+# Container: /network-instances/network-instance[name='t1-main']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/config
+protocol_element.config.identifier = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+protocol_element.config.name = 'BGP'
+
+# Container: /network-instances/network-instance[name='t1-main']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/evpn (arista-bgp-augments)
+protocol_element.bgp.global.evpn.import_target = ['45278:1226145']
+protocol_element.bgp.global.evpn.export_target = ['45278:1226145']
+
+# Container: /system/config
+leaf4.system.config.hostname = 'leaf4'
+
+# Container: /system/mac-address/config
+leaf4.system.mac_address.config.routing_mac = '02:dc:00:00:00:01'
+
+# Container: /lldp/config
+leaf4.lldp.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet1'
+interface_element_3 = leaf4.lldp.interfaces.interface.create('Ethernet1')
+
+# Container: /lldp/interfaces/interface[name='Ethernet1']/config
+interface_element_3.config.name = 'Ethernet1'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet2'
+interface_element_3 = leaf4.lldp.interfaces.interface.create('Ethernet2')
+
+# Container: /lldp/interfaces/interface[name='Ethernet2']/config
+interface_element_3.config.name = 'Ethernet2'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet49'
+interface_element_3 = leaf4.lldp.interfaces.interface.create('Ethernet49')
+
+# Container: /lldp/interfaces/interface[name='Ethernet49']/config
+interface_element_3.config.name = 'Ethernet49'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet50'
+interface_element_3 = leaf4.lldp.interfaces.interface.create('Ethernet50')
+
+# Container: /lldp/interfaces/interface[name='Ethernet50']/config
+interface_element_3.config.name = 'Ethernet50'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet51'
+interface_element_3 = leaf4.lldp.interfaces.interface.create('Ethernet51')
+
+# Container: /lldp/interfaces/interface[name='Ethernet51']/config
+interface_element_3.config.name = 'Ethernet51'
+interface_element_3.config.enabled = True
+
+# List /arista/eos/evpn/evpn-instances/evpn-instance element: '268'
+evpn_instance_element = leaf4.arista.eos.evpn.evpn_instances.evpn_instance.create('268')
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='268']/config
+evpn_instance_element.config.name = '268'
+evpn_instance_element.config.route_distinguisher = '10.0.0.4:6043'
+evpn_instance_element.config.redistribute = ['HOST_ROUTE', 'LEARNED']
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='268']/route-target/config
+evpn_instance_element.route_target.config.import = ['45278:268182']
+evpn_instance_element.route_target.config.export = ['45278:268182']
+
+# List /arista/eos/evpn/evpn-instances/evpn-instance[name='268']/vlans/vlan element: 268
+vlan_element_2 = evpn_instance_element.vlans.vlan.create(u64(268))
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='268']/vlans/vlan[vlan-id='268']/config
+vlan_element_2.config.vlan_id = u64(268)
+
+# List /arista/eos/evpn/evpn-instances/evpn-instance element: '768'
+evpn_instance_element = leaf4.arista.eos.evpn.evpn_instances.evpn_instance.create('768')
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='768']/config
+evpn_instance_element.config.name = '768'
+evpn_instance_element.config.route_distinguisher = '10.0.0.4:15907'
+evpn_instance_element.config.redistribute = ['HOST_ROUTE', 'LEARNED']
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='768']/route-target/config
+evpn_instance_element.route_target.config.import = ['45278:15906']
+evpn_instance_element.route_target.config.export = ['45278:15906']
+
+# List /arista/eos/evpn/evpn-instances/evpn-instance[name='768']/vlans/vlan element: 768
+vlan_element_2 = evpn_instance_element.vlans.vlan.create(u64(768))
+
+# Container: /arista/eos/evpn/evpn-instances/evpn-instance[name='768']/vlans/vlan[vlan-id='768']/config
+vlan_element_2.config.vlan_id = u64(768)
 
 # device spine1
 # YANG module (prefix) and namespace:
@@ -1345,6 +2011,9 @@ Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', n
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.224'
 Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.224', name='Link to leaf3 [ge-0/0/48]', asn='4200000003', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.2.98'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.2.98', name='Link to leaf4 [Ethernet49]', asn='4200000004', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
 Dom_list_element = spine1.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
@@ -1441,9 +2110,6 @@ If_list_element = spine1.System.stp_items.inst_items.if_items.If_list.create('et
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/39'
 If_list_element = spine1.System.stp_items.inst_items.if_items.If_list.create('eth1/39')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/4'
-If_list_element = spine1.System.stp_items.inst_items.if_items.If_list.create('eth1/4')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/40'
 If_list_element = spine1.System.stp_items.inst_items.if_items.If_list.create('eth1/40')
@@ -1638,7 +2304,7 @@ PhysIf_list_element = spine1.System.intf_items.phys_items.PhysIf_list.create('et
 PhysIf_list_element = spine1.System.intf_items.phys_items.PhysIf_list.create('eth1/39', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
 
 # List /System/intf-items/phys-items/PhysIf-list element: 'eth1/4'
-PhysIf_list_element = spine1.System.intf_items.phys_items.PhysIf_list.create('eth1/4', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+PhysIf_list_element = spine1.System.intf_items.phys_items.PhysIf_list.create('eth1/4', descr='Link to leaf4 [Ethernet49]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
 
 # List /System/intf-items/phys-items/PhysIf-list element: 'eth1/40'
 PhysIf_list_element = spine1.System.intf_items.phys_items.PhysIf_list.create('eth1/40', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
@@ -1756,6 +2422,12 @@ If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/3')
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/3']/addr-items/Addr-list element: '10.100.1.225/31'
 Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.225/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/4'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/4')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/4']/addr-items/Addr-list element: '10.100.2.99/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.2.99/31')
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'lo0'
 If_list_element_3 = Dom_list_element_2.if_items.If_list.create('lo0')
@@ -1880,6 +2552,13 @@ neighbor_element.bfd_liveness_detection.multiplier = u64(3)
 # List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.4'
 neighbor_element = group_element.neighbor.create('10.100.1.4', description='Link to leaf2 [eth1/2]', peer_as='4200000002')
 
+# List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.2.100'
+neighbor_element = group_element.neighbor.create('10.100.2.100', description='Link to leaf4 [Ethernet50]', peer_as='4200000004')
+
+# Container: /configuration/protocols/bgp/group[name='fabric']/neighbor[name='10.100.2.100']/bfd-liveness-detection
+neighbor_element.bfd_liveness_detection.minimum_interval = u64(1000)
+neighbor_element.bfd_liveness_detection.multiplier = u64(3)
+
 # List /configuration/protocols/bgp/group element: 'overlay'
 group_element = spine2.configuration.protocols.bgp.group.create('overlay', type='external', accept_remote_nexthop=True, local_address='10.0.0.12')
 group_element.import = ['accept-all']
@@ -1908,6 +2587,9 @@ interface_element = spine2.configuration.protocols.lldp.interface.create('ge-0/0
 
 # List /configuration/protocols/lldp/interface element: 'ge-0/0/2'
 interface_element = spine2.configuration.protocols.lldp.interface.create('ge-0/0/2')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/3'
+interface_element = spine2.configuration.protocols.lldp.interface.create('ge-0/0/3')
 
 # List /configuration/policy-options/policy-statement element: 'accept-all'
 policy_statement_element = spine2.configuration.policy_options.policy_statement.create('accept-all')
@@ -1999,6 +2681,18 @@ inet = unit_element.family.create_inet()
 # List /configuration/interfaces/interface[name='ge-0/0/2']/unit[name='0']/family/inet/address element: '10.100.1.227/31'
 address_element = inet.address.create('10.100.1.227/31')
 
+# List /configuration/interfaces/interface element: 'ge-0/0/3'
+interface_element_2 = spine2.configuration.interfaces.interface.create('ge-0/0/3', description='Link to leaf4 [Ethernet50]', mtu=u64(9014))
+
+# List /configuration/interfaces/interface[name='ge-0/0/3']/unit element: '0'
+unit_element = interface_element_2.unit.create('0', description='Link to leaf4 [Ethernet50]')
+
+# P-container: /configuration/interfaces/interface[name='ge-0/0/3']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='ge-0/0/3']/unit[name='0']/family/inet/address element: '10.100.2.101/31'
+address_element = inet.address.create('10.100.2.101/31')
+
 # List /configuration/interfaces/interface element: 'lo0'
 interface_element_2 = spine2.configuration.interfaces.interface.create('lo0')
 
@@ -2010,3 +2704,476 @@ inet = unit_element.family.create_inet()
 
 # List /configuration/interfaces/interface[name='lo0']/unit[name='0']/family/inet/address element: '10.0.0.12/32'
 address_element = inet.address.create('10.0.0.12/32')
+
+# device spine3
+# YANG module (prefix) and namespace:
+#   arista-netinst-augments (arista-network-instances-augments)  http://arista.com/yang/openconfig/network-instances/augments
+# Top node: /
+spine3 = root()
+
+# List /interfaces/interface element: 'Ethernet1'
+interface_element = spine3.interfaces.interface.create('Ethernet1')
+
+# Container: /interfaces/interface[name='Ethernet1']/config
+interface_element.config.name = 'Ethernet1'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to leaf1 [ethernet-1/51]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to leaf1 [ethernet-1/51]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.0.231'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.0.231')
+
+# Container: /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.0.231']/config
+address_element.config.ip = '10.100.0.231'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet1']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Ethernet2'
+interface_element = spine3.interfaces.interface.create('Ethernet2')
+
+# Container: /interfaces/interface[name='Ethernet2']/config
+interface_element.config.name = 'Ethernet2'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to leaf2 [eth1/5]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to leaf2 [eth1/5]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.1.11'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.1.11')
+
+# Container: /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.1.11']/config
+address_element.config.ip = '10.100.1.11'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet2']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Ethernet3'
+interface_element = spine3.interfaces.interface.create('Ethernet3')
+
+# Container: /interfaces/interface[name='Ethernet3']/config
+interface_element.config.name = 'Ethernet3'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to leaf3 [ge-0/0/4]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to leaf3 [ge-0/0/4]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.1.137'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.1.137')
+
+# Container: /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.1.137']/config
+address_element.config.ip = '10.100.1.137'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet3']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Ethernet4'
+interface_element = spine3.interfaces.interface.create('Ethernet4')
+
+# Container: /interfaces/interface[name='Ethernet4']/config
+interface_element.config.name = 'Ethernet4'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.description = 'Link to leaf4 [Ethernet51]'
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.description = 'Link to leaf4 [Ethernet51]'
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.100.2.103'
+address_element = subinterface_element.ipv4.addresses.address.create('10.100.2.103')
+
+# Container: /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.100.2.103']/config
+address_element.config.ip = '10.100.2.103'
+address_element.config.prefix_length = u64(31)
+
+# Container: /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+subinterface_element.ipv4.config.mtu = u64(9000)
+
+# Container: /interfaces/interface[name='Ethernet4']/subinterfaces/subinterface[index='0']/ipv6/config
+subinterface_element.ipv6.config.mtu = u64(9000)
+
+# List /interfaces/interface element: 'Loopback0'
+interface_element = spine3.interfaces.interface.create('Loopback0')
+
+# Container: /interfaces/interface[name='Loopback0']/config
+interface_element.config.name = 'Loopback0'
+interface_element.config.type = Identityref('softwareLoopback', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Loopback0']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '10.0.0.13'
+address_element = subinterface_element.ipv4.addresses.address.create('10.0.0.13')
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='10.0.0.13']/config
+address_element.config.ip = '10.0.0.13'
+address_element.config.prefix_length = u64(32)
+
+# Container: /interfaces/interface[name='Loopback0']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+
+# List /interfaces/interface element: 'Management0'
+interface_element = spine3.interfaces.interface.create('Management0')
+
+# Container: /interfaces/interface[name='Management0']/config
+interface_element.config.name = 'Management0'
+interface_element.config.type = Identityref('ethernetCsmacd', ns='urn:ietf:params:xml:ns:yang:iana-if-type', mod='iana-if-type', pfx='ianaift')
+interface_element.config.enabled = True
+
+# List /interfaces/interface[name='Management0']/subinterfaces/subinterface element: 0
+subinterface_element = interface_element.subinterfaces.subinterface.create(u64(0))
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/config
+subinterface_element.config.index = u64(0)
+subinterface_element.config.enabled = True
+
+# List /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address element: '172.31.43.23'
+address_element = subinterface_element.ipv4.addresses.address.create('172.31.43.23')
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/addresses/address[ip='172.31.43.23']/config
+address_element.config.ip = '172.31.43.23'
+address_element.config.prefix_length = u64(24)
+
+# Container: /interfaces/interface[name='Management0']/subinterfaces/subinterface[index='0']/ipv4/config
+subinterface_element.ipv4.config.enabled = True
+
+# List /routing-policy/defined-sets/prefix-sets/prefix-set element: 'loopbacks'
+prefix_set_element = spine3.routing_policy.defined_sets.prefix_sets.prefix_set.create('loopbacks')
+
+# Container: /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/config
+prefix_set_element.config.name = 'loopbacks'
+prefix_set_element.config.mode = 'IPV4'
+
+# List /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/prefixes/prefix element: '10.0.0.0/16', '32..32'
+prefix_element = prefix_set_element.prefixes.prefix.create((ip_prefix='10.0.0.0/16', masklength_range='32..32'))
+
+# Container: /routing-policy/defined-sets/prefix-sets/prefix-set[name='loopbacks']/prefixes/prefix[ip-prefix='10.0.0.0/16',masklength-range='32..32']/config
+prefix_element.config.ip_prefix = '10.0.0.0/16'
+prefix_element.config.masklength_range = '32..32'
+
+# List /routing-policy/policy-definitions/policy-definition element: 'accept-all'
+policy_definition_element = spine3.routing_policy.policy_definitions.policy_definition.create('accept-all')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/config
+policy_definition_element.config.name = 'accept-all'
+
+# List /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement element: '10'
+statement_element = policy_definition_element.statements.statement.create('10')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement[name='10']/config
+statement_element.config.name = '10'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='accept-all']/statements/statement[name='10']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /routing-policy/policy-definitions/policy-definition element: 'export-loopbacks'
+policy_definition_element = spine3.routing_policy.policy_definitions.policy_definition.create('export-loopbacks')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/config
+policy_definition_element.config.name = 'export-loopbacks'
+
+# List /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement element: '10'
+statement_element = policy_definition_element.statements.statement.create('10')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/config
+statement_element.config.name = '10'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/conditions/match-prefix-set/config
+statement_element.conditions.match_prefix_set.config.prefix_set = 'loopbacks'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='10']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement element: '20'
+statement_element = policy_definition_element.statements.statement.create('20')
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/config
+statement_element.config.name = '20'
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/conditions/bgp-conditions/config
+statement_element.conditions.bgp_conditions.config.afi_safi_in = [Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')]
+
+# Container: /routing-policy/policy-definitions/policy-definition[name='export-loopbacks']/statements/statement[name='20']/actions/config
+statement_element.actions.config.policy_result = 'ACCEPT_ROUTE'
+
+# List /network-instances/network-instance element: 'MGMT'
+network_instance_element = spine3.network_instances.network_instance.create('MGMT')
+
+# Container: /network-instances/network-instance[name='MGMT']/config
+network_instance_element.config.name = 'MGMT'
+network_instance_element.config.type = Identityref('L3VRF', ns='http://openconfig.net/yang/network-instance-types', mod='openconfig-network-instance-types', pfx='oc-ni-types')
+
+# List /network-instances/network-instance[name='MGMT']/interfaces/interface element: 'Management0'
+interface_element_2 = network_instance_element.interfaces.interface.create('Management0')
+
+# Container: /network-instances/network-instance[name='MGMT']/interfaces/interface[id='Management0']/config
+interface_element_2.config.id = 'Management0'
+interface_element_2.config.interface = 'Management0'
+interface_element_2.config.subinterface = u64(0)
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol element: Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), 'STATIC'
+protocol_element = network_instance_element.protocols.protocol.create((identifier=Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), name='STATIC'))
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/config
+protocol_element.config.identifier = Identityref('STATIC', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+protocol_element.config.name = 'STATIC'
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static element: '0.0.0.0/0'
+static_element = protocol_element.static_routes.static.create('0.0.0.0/0')
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/config
+static_element.config.prefix = '0.0.0.0/0'
+
+# List /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/next-hops/next-hop element: 'AUTO_1_172-31-43-1'
+next_hop_element = static_element.next_hops.next_hop.create('AUTO_1_172-31-43-1')
+
+# Container: /network-instances/network-instance[name='MGMT']/protocols/protocol[identifier='Identityref(\'STATIC\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='STATIC']/static-routes/static[prefix='0.0.0.0/0']/next-hops/next-hop[index='AUTO_1_172-31-43-1']/config
+next_hop_element.config.index = 'AUTO_1_172-31-43-1'
+next_hop_element.config.next_hop = '172.31.43.1'
+
+# List /network-instances/network-instance element: 'default'
+network_instance_element = spine3.network_instances.network_instance.create('default')
+
+# Container: /network-instances/network-instance[name='default']/config
+network_instance_element.config.name = 'default'
+network_instance_element.config.type = Identityref('DEFAULT_INSTANCE', ns='http://openconfig.net/yang/network-instance-types', mod='openconfig-network-instance-types', pfx='oc-ni-types')
+network_instance_element.config.ipv4_routing_enabled = True  # arista-netinst-augments
+
+# List /network-instances/network-instance[name='default']/table-connections/table-connection element: Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element = network_instance_element.table_connections.table_connection.create((src_protocol=Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), dst_protocol=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), address_family=Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')))
+
+# Container: /network-instances/network-instance[name='default']/table-connections/table-connection[src-protocol='Identityref(\'DIRECTLY_CONNECTED\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',dst-protocol='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',address-family='Identityref(\'IPV4\', ns=\'http://openconfig.net/yang/openconfig-types\', mod=\'openconfig-types\', pfx=\'oc-types\')']/config
+table_connection_element.config.src_protocol = Identityref('DIRECTLY_CONNECTED', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+table_connection_element.config.address_family = Identityref('IPV4', ns='http://openconfig.net/yang/openconfig-types', mod='openconfig-types', pfx='oc-types')
+table_connection_element.config.dst_protocol = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+
+# List /network-instances/network-instance[name='default']/protocols/protocol element: Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), 'BGP'
+protocol_element = network_instance_element.protocols.protocol.create((identifier=Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types'), name='BGP'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/config
+protocol_element.config.identifier = Identityref('BGP', ns='http://openconfig.net/yang/policy-types', mod='openconfig-policy-types', pfx='oc-pol-types')
+protocol_element.config.name = 'BGP'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/config
+protocol_element.bgp.global.config.as_ = u64(4200100101)
+protocol_element.bgp.global.config.router_id = '10.0.0.13'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi element: Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element = protocol_element.bgp.global.afi_safis.afi_safi.create(Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element.config.afi_safi_name = Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element.config.enabled = True
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/use-multiple-paths/ebgp/config
+afi_safi_element.use_multiple_paths.ebgp.config.maximum_paths = u64(64)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi element: Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element = protocol_element.bgp.global.afi_safis.afi_safi.create(Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element.config.afi_safi_name = Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element.config.enabled = True
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/global/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/next-hop/config
+afi_safi_element.next_hop.config.preserve_next_hop = True
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.0.0.3'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.0.0.3')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.0.0.3']/config
+neighbor_element.config.peer_group = 'overlay'
+neighbor_element.config.neighbor_address = '10.0.0.3'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200000003)
+neighbor_element.config.description = 'Overlay to leaf3'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.0.230'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.0.230')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.0.230']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.0.230'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200000001)
+neighbor_element.config.description = 'Link to leaf1 [ethernet-1/51]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.0.230']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.1.10'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.1.10')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.10']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.1.10'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200000002)
+neighbor_element.config.description = 'Link to leaf2 [eth1/5]'
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.1.136'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.1.136')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.136']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.1.136'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200000003)
+neighbor_element.config.description = 'Link to leaf3 [ge-0/0/4]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.1.136']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor element: '10.100.2.102'
+neighbor_element = protocol_element.bgp.neighbors.neighbor.create('10.100.2.102')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.102']/config
+neighbor_element.config.peer_group = 'fabric'
+neighbor_element.config.neighbor_address = '10.100.2.102'
+neighbor_element.config.enabled = True
+neighbor_element.config.peer_as = u64(4200000004)
+neighbor_element.config.description = 'Link to leaf4 [Ethernet51]'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/neighbors/neighbor[neighbor-address='10.100.2.102']/enable-bfd/config
+neighbor_element.enable_bfd.config.enabled = True
+neighbor_element.enable_bfd.config.desired_minimum_tx_interval = u64(1000)
+neighbor_element.enable_bfd.config.required_minimum_receive = u64(1000)
+neighbor_element.enable_bfd.config.detection_multiplier = u64(3)
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group element: 'fabric'
+peer_group_element = protocol_element.bgp.peer_groups.peer_group.create('fabric')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/config
+peer_group_element.config.peer_group_name = 'fabric'
+peer_group_element.config.send_community_type = ['EXTENDED']
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/apply-policy/config
+peer_group_element.apply_policy.config.import_policy = ['accept-all']
+peer_group_element.apply_policy.config.export_policy = ['export-loopbacks']
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi element: Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2 = peer_group_element.afi_safis.afi_safi.create(Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi[afi-safi-name='Identityref(\'IPV4_UNICAST\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element_2.config.afi_safi_name = Identityref('IPV4_UNICAST', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2.config.enabled = True
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi element: Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2 = peer_group_element.afi_safis.afi_safi.create(Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='fabric']/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element_2.config.afi_safi_name = Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2.config.enabled = True
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group element: 'overlay'
+peer_group_element = protocol_element.bgp.peer_groups.peer_group.create('overlay')
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/config
+peer_group_element.config.peer_group_name = 'overlay'
+peer_group_element.config.send_community_type = ['EXTENDED']
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/transport/config
+peer_group_element.transport.config.local_address = 'Loopback0'
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/ebgp-multihop/config
+peer_group_element.ebgp_multihop.config.enabled = True
+peer_group_element.ebgp_multihop.config.multihop_ttl = u64(2)
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/apply-policy/config
+peer_group_element.apply_policy.config.import_policy = ['accept-all']
+peer_group_element.apply_policy.config.export_policy = ['export-loopbacks']
+
+# List /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/afi-safis/afi-safi element: Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2 = peer_group_element.afi_safis.afi_safi.create(Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types'))
+
+# Container: /network-instances/network-instance[name='default']/protocols/protocol[identifier='Identityref(\'BGP\', ns=\'http://openconfig.net/yang/policy-types\', mod=\'openconfig-policy-types\', pfx=\'oc-pol-types\')',name='BGP']/bgp/peer-groups/peer-group[peer-group-name='overlay']/afi-safis/afi-safi[afi-safi-name='Identityref(\'L2VPN_EVPN\', ns=\'http://openconfig.net/yang/bgp-types\', mod=\'openconfig-bgp-types\', pfx=\'oc-bgp-types\')']/config
+afi_safi_element_2.config.afi_safi_name = Identityref('L2VPN_EVPN', ns='http://openconfig.net/yang/bgp-types', mod='openconfig-bgp-types', pfx='oc-bgp-types')
+afi_safi_element_2.config.enabled = True
+
+# Container: /system/config
+spine3.system.config.hostname = 'spine3'
+
+# Container: /lldp/config
+spine3.lldp.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet1'
+interface_element_3 = spine3.lldp.interfaces.interface.create('Ethernet1')
+
+# Container: /lldp/interfaces/interface[name='Ethernet1']/config
+interface_element_3.config.name = 'Ethernet1'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet2'
+interface_element_3 = spine3.lldp.interfaces.interface.create('Ethernet2')
+
+# Container: /lldp/interfaces/interface[name='Ethernet2']/config
+interface_element_3.config.name = 'Ethernet2'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet3'
+interface_element_3 = spine3.lldp.interfaces.interface.create('Ethernet3')
+
+# Container: /lldp/interfaces/interface[name='Ethernet3']/config
+interface_element_3.config.name = 'Ethernet3'
+interface_element_3.config.enabled = True
+
+# List /lldp/interfaces/interface element: 'Ethernet4'
+interface_element_3 = spine3.lldp.interfaces.interface.create('Ethernet4')
+
+# Container: /lldp/interfaces/interface[name='Ethernet4']/config
+interface_element_3.config.name = 'Ethernet4'
+interface_element_3.config.enabled = True
