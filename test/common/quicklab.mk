@@ -132,7 +132,7 @@ stop:
 
 .PHONY: wait $(addprefix wait-,$(ROUTERS_XR) $(ROUTERS_CRPD))
 WAIT?=60
-wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
+wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
 
 # The configuration file sent to dorsi, one per lab directory
 CONFIG ?= ip-fabric.xml
