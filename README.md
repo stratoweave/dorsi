@@ -5,7 +5,8 @@ on [StratoWeave](https://github.com/stratoweave/stratoweave). It turns a short
 description of a network into the configuration of every device and applies it.
 
 Today it covers one domain: an **IP fabric for data centers** (3-stage and
-5-stage Clos, on Nokia SR Linux).
+5-stage Clos, on Nokia SR Linux, Arista EOS, Cisco NX-OS and Juniper
+vJunos-switch, which one fabric can mix).
 
 > **Status: preliminary.** The IP fabric support is new. See
 > [IP fabric: what is verified](#ip-fabric-what-is-verified) before relying on
@@ -152,7 +153,7 @@ address, which Linux `lldpd` sends by default. A server link that is down is an
 error when the server has no working link left, and a warning when a
 dual-homed server has only lost its redundancy.
 
-#### EVPN-VXLAN overlay (SR Linux and Arista EOS, preliminary)
+#### EVPN-VXLAN overlay (preliminary)
 
 A `fabric` can have `tenant`s, each with layer 2 `network`s, and a `server`
 lists the networks it is `attachment` of, with the VLAN tag it sends each one
@@ -202,6 +203,14 @@ prefix routes (type 5). The layer 3 VNI comes from a range of its own, apart
 from those of the networks. On Arista EOS the gateway is a virtual address
 (VARP) on the VLAN interface of the network; DORSI reads no state of a VRF on
 EOS yet.
+
+Cisco NX-OS and Juniper vJunos-switch take the overlay too, bridged and
+routed, as leaves and as spines. NX-OS bridges a network in the VLAN of its
+servers' tag and has no EVPN multihoming on Nexus 9300v, so a server LAG there
+is on one leaf only. A vJunos-switch leaf sends its EVPN routes over sessions
+between the loopbacks (`overlay-peer`) and bridges in EX style `vlans`. See
+[`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) and
+[`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md).
 
 Known limits of the overlay on SR Linux 25.3, seen in the labs:
 
@@ -259,8 +268,19 @@ LAG state only: EOS has no OpenConfig state for an ethernet segment.
   and disabling or enabling a port of an ESI-LAG loses no ping, bridged or
   routed. [`test/fabric-5stage-srl`](test/fabric-5stage-srl/README.md) runs
   the layer 2 overlay through a super-spine, with an ESI-LAG across the pods.
-* Not covered: live changes to a running fabric. The live state is covered by the build but has not
-  been checked against a failing link.
+* The overlay on Cisco NX-OS and Juniper vJunos-switch has been run in
+  [`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md)
+  and [`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md),
+  bridged, routed and with server LAGs, together with SR Linux.
+* All four vendors in one fabric, routed and bridged between every pair of
+  leaves, have been run in
+  [`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md).
+* Live changes are covered by `src/dorsi/test_changes.act`: a new id of a
+  switch, new ports, VNIs, VLAN tags, gateways and VRFs, adding and removing
+  the overlay, the routing and server LAGs, and changes that the validation
+  rejects. Removing and adding back servers, and a restart of dorsi from its
+  database, have been run on the lab of SR Linux, NX-OS and vJunos. Link and
+  switch failures have been run in the labs of each vendor.
 
 ### Service automation layering
 
@@ -298,21 +318,31 @@ result into the `fabric-link` state.
 
 ### Vendors
 
-The service stack is designed to be vendor-neutral. The IP fabric is
-implemented for [Nokia SR Linux](https://www.nokia.com/ip-networks/service-router-linux-NOS/)
-and Arista EOS (`AristaEOS_4_36_3_2M`, configured through OpenConfig, see
-[`spec/yang/AristaEOS_4_36_3_2M`](spec/yang/AristaEOS_4_36_3_2M/README.md)),
-and one fabric can mix them. The underlay is also implemented for Juniper cRPD
-(`JuniperCRPD_24_4R1_9`, configured through the native Junos model, its state
-polled with Junos RPCs, see [test/fabric-3stage-crpd](test/fabric-3stage-crpd/README.md)),
-with a layer 2 overlay of tagged single-homed servers: a cRPD leaf sends its
-EVPN routes over eBGP sessions between loopbacks, see
-[test/fabric-3stage-mixed-crpd](test/fabric-3stage-mixed-crpd/README.md). A device model for Cisco IOS XR is generated as well
-(`spec/yang/`), but no service uses it yet. A new vendor
-needs its models in `spec/yang/` with a filter in `src/dorsi_spec.act`, a
-branch in each RFS transform (`src/dorsi/rfs.act`) that also puts the
-`management-address` on its management interface, and, if it takes that
-address from DHCP, an entry in `DHCP_MANAGEMENT_TYPES` (`src/dorsi/cfs.act`).
+The service stack is designed to be vendor-neutral. One fabric can mix:
+
+| Vendor | Device type | Configured through | Lab |
+| --- | --- | --- | --- |
+| [Nokia SR Linux](https://www.nokia.com/ip-networks/service-router-linux-NOS/) 25.3.2 | `NokiaSRLinux_25_3_2` | native model | [`test/fabric-3stage`](test/fabric-3stage/README.md) |
+| Arista cEOS-lab 4.36.3.2M | `AristaEOS_4_36_3_2M` | OpenConfig and Arista's experimental models, see [`spec/yang/AristaEOS_4_36_3_2M`](spec/yang/AristaEOS_4_36_3_2M/README.md) | [`test/fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md) |
+| Cisco Nexus 9300v, NX-OS 10.6(4)M | `CiscoNXOS_10_6_4M` | native model (`Cisco-NX-OS-device`) | [`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) |
+| Juniper vJunos-switch 24.4R2.23 | `JuniperVJunosSwitch_24_4R2_23` | native Junos model | [`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md) |
+
+[`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md) has all
+four in one fabric. NX-OS and vJunos-switch are VMs: their labs need an x86_64
+host with KVM. dorsi reaches them through its own copy of the StratoWeave
+NETCONF adapter (`src/dorsi/netconf_adapter.act`) with fixups for their NETCONF
+(`src/dorsi/netconf_fixups.act`).
+
+Juniper cRPD (`JuniperCRPD_24_4R1_9`) takes the underlay and a layer 2 overlay
+of tagged single-homed servers ([`test/fabric-3stage-crpd`](test/fabric-3stage-crpd/README.md)),
+but is no longer developed: vJunos-switch replaces it. A device model for Cisco
+IOS XR is generated as well (`spec/yang/`), but no service uses it yet.
+
+A new vendor needs its models in `spec/yang/` with a filter in
+`src/dorsi_spec.act`, a branch in each RFS transform (`src/dorsi/rfs.act`) that
+also puts the `management-address` on its management interface, and, if it
+takes that address from DHCP, an entry in `DHCP_MANAGEMENT_TYPES`
+(`src/dorsi/cfs.act`).
 
 ## Running it
 

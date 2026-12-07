@@ -32,6 +32,12 @@ topology:
         # fxp0 gets the management address of the container instead of one
         # behind NAT in the container, so that dorsi connects to it
         CLAB_MGMT_PASSTHROUGH: "true"
+    # cEOS-lab is not in a public registry: download it from arista.com and
+    # `docker import` it under this name (see ../fabric-3stage-mixed/README.md).
+    arista_ceos:
+      image: ceos:4.36.3.2M
+      image-pull-policy: never
+      startup-config: ceos-startup.partial.cfg
   nodes:
     leaf1:
       mgmt-ipv4: 172.31.43.11
@@ -42,12 +48,18 @@ topology:
     leaf3:
       mgmt-ipv4: 172.31.43.13
       kind: juniper_vjunosswitch
+    leaf4:
+      mgmt-ipv4: 172.31.43.14
+      kind: arista_ceos
     spine1:
       mgmt-ipv4: 172.31.43.21
       kind: cisco_n9kv
     spine2:
       mgmt-ipv4: 172.31.43.22
       kind: juniper_vjunosswitch
+    spine3:
+      mgmt-ipv4: 172.31.43.23
+      kind: arista_ceos
     server1:
       mgmt-ipv4: 172.31.43.31
       kind: linux
@@ -108,6 +120,26 @@ topology:
         - ip link set eth1.40 up
         - ip address add 10.20.20.13/24 dev eth1.40
         - ip route add 10.10.10.0/24 via 10.20.20.1
+    server4:
+      mgmt-ipv4: 172.31.43.34
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      image-pull-policy: if-not-present
+      exec:
+        - ip link add link eth1 name eth1.30 type vlan id 30
+        - ip link set eth1.30 up
+        - ip address add 10.10.10.14/24 dev eth1.30
+        - ip route add 10.20.20.0/24 via 10.10.10.1
+    dbserver4:
+      mgmt-ipv4: 172.31.43.44
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      image-pull-policy: if-not-present
+      exec:
+        - ip link add link eth1 name eth1.40 type vlan id 40
+        - ip link set eth1.40 up
+        - ip address add 10.20.20.14/24 dev eth1.40
+        - ip route add 10.10.10.0/24 via 10.20.20.1
     sweave:
       mgmt-ipv4: 172.31.43.10
       kind: linux
@@ -119,7 +151,7 @@ topology:
         - "830/tcp"
 
   # Nexus 9300v maps the container interface ethN to Ethernet1/N, vJunos-switch
-  # to ge-0/0/(N-1).
+  # to ge-0/0/(N-1), cEOS to EthernetN.
   links:
     - endpoints: ["leaf1:e1-49", "spine1:eth1"]
     - endpoints: ["leaf1:e1-50", "spine2:eth1"]
@@ -127,9 +159,17 @@ topology:
     - endpoints: ["leaf2:eth2", "spine2:eth2"]
     - endpoints: ["leaf3:eth49", "spine1:eth3"]
     - endpoints: ["leaf3:eth50", "spine2:eth3"]
+    - endpoints: ["leaf1:e1-51", "spine3:eth1"]
+    - endpoints: ["leaf2:eth5", "spine3:eth2"]
+    - endpoints: ["leaf3:eth5", "spine3:eth3"]
+    - endpoints: ["leaf4:eth49", "spine1:eth4"]
+    - endpoints: ["leaf4:eth50", "spine2:eth4"]
+    - endpoints: ["leaf4:eth51", "spine3:eth4"]
     - endpoints: ["server1:eth1", "leaf1:e1-1"]
     - endpoints: ["dbserver1:eth1", "leaf1:e1-2"]
     - endpoints: ["server2:eth1", "leaf2:eth3"]
     - endpoints: ["dbserver2:eth1", "leaf2:eth4"]
     - endpoints: ["server3:eth1", "leaf3:eth3"]
     - endpoints: ["dbserver3:eth1", "leaf3:eth4"]
+    - endpoints: ["server4:eth1", "leaf4:eth1"]
+    - endpoints: ["dbserver4:eth1", "leaf4:eth2"]

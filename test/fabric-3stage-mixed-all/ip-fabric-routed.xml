@@ -25,6 +25,14 @@
                 <role>leaf</role>
             </switch>
             <switch>
+                <name>leaf4</name>
+                <id>4</id>
+                <type>AristaEOS_4_36_3_2M</type>
+                <management-address>172.31.43.14/24</management-address>
+                <management-gateway>172.31.43.1</management-gateway>
+                <role>leaf</role>
+            </switch>
+            <switch>
                 <name>spine1</name>
                 <id>11</id>
                 <type>CiscoNXOS_10_6_4M</type>
@@ -37,6 +45,14 @@
                 <id>12</id>
                 <type>JuniperVJunosSwitch_24_4R2_23</type>
                 <management-address>172.31.43.22/24</management-address>
+                <management-gateway>172.31.43.1</management-gateway>
+                <role>spine</role>
+            </switch>
+            <switch>
+                <name>spine3</name>
+                <id>13</id>
+                <type>AristaEOS_4_36_3_2M</type>
+                <management-address>172.31.43.23/24</management-address>
                 <management-gateway>172.31.43.1</management-gateway>
                 <role>spine</role>
             </switch>
@@ -75,6 +91,42 @@
                 <lower-port>ge-0/0/49</lower-port>
                 <upper-switch>spine2</upper-switch>
                 <upper-port>ge-0/0/2</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf1</lower-switch>
+                <lower-port>ethernet-1/51</lower-port>
+                <upper-switch>spine3</upper-switch>
+                <upper-port>Ethernet1</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf2</lower-switch>
+                <lower-port>eth1/5</lower-port>
+                <upper-switch>spine3</upper-switch>
+                <upper-port>Ethernet2</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf3</lower-switch>
+                <lower-port>ge-0/0/4</lower-port>
+                <upper-switch>spine3</upper-switch>
+                <upper-port>Ethernet3</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf4</lower-switch>
+                <lower-port>Ethernet49</lower-port>
+                <upper-switch>spine1</upper-switch>
+                <upper-port>eth1/4</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf4</lower-switch>
+                <lower-port>Ethernet50</lower-port>
+                <upper-switch>spine2</upper-switch>
+                <upper-port>ge-0/0/3</upper-port>
+            </fabric-link>
+            <fabric-link>
+                <lower-switch>leaf4</lower-switch>
+                <lower-port>Ethernet51</lower-port>
+                <upper-switch>spine3</upper-switch>
+                <upper-port>Ethernet4</upper-port>
             </fabric-link>
             <tenant>
                 <name>t1</name>
@@ -190,6 +242,40 @@
                     <link>
                         <switch>leaf3</switch>
                         <switch-port>ge-0/0/3</switch-port>
+                        <server-port>eth1</server-port>
+                    </link>
+                </connectivity>
+            </server>
+            <server>
+                <name>server4</name>
+                <attachment>
+                    <tenant>t1</tenant>
+                    <network>web</network>
+                    <vlan>30</vlan>
+                    <ipv4-address>10.10.10.14/24</ipv4-address>
+                </attachment>
+                <connectivity>
+                    <profile>single-homed</profile>
+                    <link>
+                        <switch>leaf4</switch>
+                        <switch-port>Ethernet1</switch-port>
+                        <server-port>eth1</server-port>
+                    </link>
+                </connectivity>
+            </server>
+            <server>
+                <name>dbserver4</name>
+                <attachment>
+                    <tenant>t1</tenant>
+                    <network>db</network>
+                    <vlan>40</vlan>
+                    <ipv4-address>10.20.20.14/24</ipv4-address>
+                </attachment>
+                <connectivity>
+                    <profile>single-homed</profile>
+                    <link>
+                        <switch>leaf4</switch>
+                        <switch-port>Ethernet2</switch-port>
                         <server-port>eth1</server-port>
                     </link>
                 </connectivity>
