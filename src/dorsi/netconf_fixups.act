@@ -77,6 +77,60 @@ def _is_delete(node: xml.Node) -> bool:
     return False
 
 
+class EosKeepDynamicVlanInterfaces(Fixup):
+    """EOS makes a VLAN interface of its own for the layer 3 VNI of each VRF,
+    Vlan4097 and up, and refuses to remove one ("no interface Vlan4097":
+    invalid command), which fails the whole commit. dorsi keeps them once it
+    has seen them on the device (the dynstate of the base configuration), but
+    an edit before that, after a start of dorsi or right after a VRF is made,
+    would remove them. Leave their removal out of an <edit-config>."""
+
+    def __init__(self):
+        Fixup.__init__(self, "eos-keep-dynamic-vlan-interfaces")
+
+    def activate(self, capabilities: list[str]) -> bool:
+        return _is_eos(capabilities)
+
+    mut def on_request(self, op: xml.Node) -> xml.Node:
+        if op.tag != "edit-config":
+            return op
+        return _without_dynamic_vlan_deletes(op)
+
+
+def _without_dynamic_vlan_deletes(node: xml.Node) -> xml.Node:
+    children: list[xml.Node] = []
+    changed = False
+    for c in node.children:
+        if c.tag == "interface" and _is_delete(c) and is_eos_dynamic_vlan(_child_text(c, "name")):
+            changed = True
+            continue
+        if c.tag in {"config", "interfaces"}:
+            children.append(_without_dynamic_vlan_deletes(c))
+            changed = True
+            continue
+        children.append(c)
+    if not changed:
+        return node
+    return xml.Node(node.tag, node.nsdefs, node.prefix, node.attributes, children, node.text, node.tail)
+
+
+def is_eos_dynamic_vlan(name: ?str) -> bool:
+    """Whether name is a VLAN interface that only EOS makes: of a VLAN above
+    4094, which EOS takes for the layer 3 VNI of a VRF."""
+    if name is not None and name.startswith("Vlan"):
+        number = name[len("Vlan"):]
+        return number.isdecimal() and int(number) > 4094
+    return False
+
+
+def _child_text(node: xml.Node, tag: str) -> ?str:
+    for c in node.children:
+        if c.tag == tag:
+            text = c.text
+            return text.strip() if text is not None else None
+    return None
+
+
 class JunosNamespaceOnce(Fixup):
     """The client declares the NETCONF namespace on <rpc> and again on the
     operation. With a prefix, Junos then leaves out the opening tag of the
@@ -179,6 +233,13 @@ def _is_nxos(capabilities: list[str]) -> bool:
     return False
 
 
+def _is_eos(capabilities: list[str]) -> bool:
+    for cap in capabilities:
+        if "arista.com/yang" in cap:
+            return True
+    return False
+
+
 def _is_junos(capabilities: list[str]) -> bool:
     for cap in capabilities:
         if "xml.juniper.net" in cap or "yang.juniper.net" in cap:
@@ -198,6 +259,7 @@ def _is_warning(err: xml.Node) -> bool:
 DORSI_FIXUPS: list[() -> Fixup] = FIXUPS + [
     NxosGetConfigFilter,
     NxosKeepStpEntries,
+    EosKeepDynamicVlanInterfaces,
     JunosNamespaceOnce,
     JunosCommitWarnings,
 ]
@@ -205,6 +267,7 @@ DORSI_FIXUPS: list[() -> Fixup] = FIXUPS + [
 
 _NXOS_CAPS = ["urn:ietf:params:netconf:base:1.1", _NS_NXOS + "?revision=2026-08-14&module=Cisco-NX-OS-device"]
 _JUNOS_CAPS = ["urn:ietf:params:netconf:base:1.0", "http://xml.juniper.net/netconf/junos/1.0"]
+_EOS_CAPS = ["urn:ietf:params:netconf:base:1.1", "http://arista.com/yang/openconfig/interfaces/augments?module=arista-intf-augments&revision=2025-11-05"]
 
 
 def _test_fixups_activate_by_device():
@@ -212,6 +275,9 @@ def _test_fixups_activate_by_device():
     testing.assertEqual(NxosGetConfigFilter().activate(_NXOS_CAPS), True)
     testing.assertEqual(JunosNamespaceOnce().activate(_JUNOS_CAPS), True)
     testing.assertEqual(JunosCommitWarnings().activate(_JUNOS_CAPS), True)
+    testing.assertEqual(EosKeepDynamicVlanInterfaces().activate(_EOS_CAPS), True)
+    for caps in [srl, _NXOS_CAPS, _JUNOS_CAPS]:
+        testing.assertEqual(EosKeepDynamicVlanInterfaces().activate(caps), False)
     for caps in [srl, _JUNOS_CAPS]:
         testing.assertEqual(NxosGetConfigFilter().activate(caps), False)
     for caps in [srl, _NXOS_CAPS]:
@@ -256,6 +322,21 @@ def _test_nxos_keep_stp_entries():
     out = xml.encode(fx.on_request(xml.decode(edit(keep + unset + gone))))
     testing.assertEqual(out, xml.encode(xml.decode(edit(keep + unset))))
     testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
+
+
+def _test_eos_keep_dynamic_vlan_interfaces():
+    fx = EosKeepDynamicVlanInterfaces()
+    def edit(interfaces: str) -> str:
+        return '<edit-config xmlns:xc="urn:x"><target><running/></target><config><interfaces xmlns="http://openconfig.net/yang/interfaces">' + interfaces + '</interfaces><vlans xc:operation="remove"/></config></edit-config>'
+    keep = '<interface><name>Vlan268</name><config><name>Vlan268</name></config></interface>'
+    gone = '<interface xc:operation="remove"><name>Vlan268</name></interface>'
+    dynamic = '<interface xc:operation="remove"><name>Vlan4097</name></interface>'
+    dynamic_kept = '<interface><name>Vlan4098</name><config><name>Vlan4098</name></config></interface>'
+    out = xml.encode(fx.on_request(xml.decode(edit(keep + gone + dynamic + dynamic_kept))))
+    testing.assertEqual(out, xml.encode(xml.decode(edit(keep + gone + dynamic_kept))))
+    testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
+    for name, expected in [("Vlan4097", True), ("Vlan4094", False), ("Vlan1", False), ("Vlanx", False), ("Ethernet4097", False), (None, False)]:
+        testing.assertEqual(is_eos_dynamic_vlan(name), expected)
 
 
 def _test_nxos_replace_bgp():
