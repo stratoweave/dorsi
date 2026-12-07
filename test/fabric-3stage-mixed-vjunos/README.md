@@ -25,7 +25,7 @@ server2 and server3 (VLAN 40).
 dorsi makes a `mac-vrf` per network with EX style `vlans` and the VTEP on lo0.
 A server port has a `vlan-bridge` unit per VLAN tag, and Junos translates the tag
 to the internal VLAN of the network. A leaf has its EVPN sessions between the
-loopbacks, with every spine (`overlay-peer`, as on cRPD): on the sessions of the
+loopbacks, with every spine (`overlay-peer`): on the sessions of the
 links Junos hides the routes, `Protocol nexthop is not on the interface`. The
 commit warns `requires 'VxLAN' license`; it works without.
 

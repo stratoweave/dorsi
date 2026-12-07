@@ -518,7 +518,7 @@ dorsi-fabric-3stage-sweave    Up 2 minutes</span></pre></div>
       <tr><td><code>exec: "xz": executable file not found</code> on <code>docker import</code></td><td>The Docker daemon (in the Colima VM) has no <code>xz</code>. Decompress on the Mac instead: <code>xz -dc &lt;file&gt; | docker import - ceos:4.36.3.2M</code>.</td></tr>
       <tr><td>DORSI loses an Arista switch right after configuring it</td><td>The switch did not start with Management0 in the VRF <code>MGMT</code> (it comes from <code>ceos-startup.partial.cfg</code>), or has no <code>management-address</code> in <code>ip-fabric.xml</code>. EOS keeps its management address in the configuration DORSI manages, so without one DORSI removes it from <code>Management0</code>.</td></tr>
       <tr><td>NETCONF authentication fails on an Arista switch</td><td>The lab startup file turns on password login for SSH (<code>authentication protocol keyboard-interactive password public-key</code>). It takes a few seconds after boot; wait until <code>show management api netconf</code> says <em>running</em>.</td></tr>
-      <tr><td><code>make get-dev-config-leaf1</code> or <code>make save-logs</code> do nothing</td><td>These shared make targets only know XR and cRPD routers, not SR Linux. Use <code>sr_cli</code> and <code>docker logs</code> as shown above.</td></tr>
+      <tr><td><code>make get-dev-config-leaf1</code> or <code>make save-logs</code> do nothing</td><td>These shared make targets only know XR and vJunos-switch routers, not SR Linux. Use <code>sr_cli</code> and <code>docker logs</code> as shown above.</td></tr>
     </tbody>
   </table></div>
 </section>

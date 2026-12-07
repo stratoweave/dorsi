@@ -3,50 +3,29 @@ import std.xml as xml
 
 import dorsi.rfs as rfs
 
-# Replies of a cRPD 24.4R1.9 in the fabric-3stage-crpd lab, cut down to the
-# elements read
+# Replies of Junos RPCs, cut down to the elements read. The BGP, LLDP and EVPN
+# instance replies were taken from cRPD 24.4R1.9, whose RPCs answer as those of
+# vJunos-switch do.
 
-def _test_oper_status_up():
-    reply = xml.decode("""<rpc-reply><output>
-Interface        State Addresses
-eth49            Up    MPLS  enabled
-                       INET  10.100.0.226
-</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_oper_status(reply, "eth49"), "up")
-
-def _test_oper_status_down():
-    reply = xml.decode("""<rpc-reply><output>
-Interface        State Addresses
-eth49            Down  MPLS  enabled
-</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_oper_status(reply, "eth49"), "down")
-
-def _test_oper_status_other_interface():
-    # eth4 is not eth49, even though eth49 starts with it
-    reply = xml.decode("""<rpc-reply><output>
-Interface        State Addresses
-eth49            Up    MPLS  enabled
-</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_oper_status(reply, "eth4"), None)
 
 def _test_bgp_status_established():
     reply = xml.decode("""<rpc-reply><bgp-information><bgp-peer>
 <peer-address>10.100.0.227+34119</peer-address>
 <peer-state>Established</peer-state>
 </bgp-peer></bgp-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_bgp_status(reply), "up")
+    testing.assertEqual(rfs.junos_bgp_status(reply), "up")
 
 def _test_bgp_status_active():
     reply = xml.decode("""<rpc-reply><bgp-information><bgp-peer>
 <peer-address>10.100.0.227</peer-address>
 <peer-state>Active</peer-state>
 </bgp-peer></bgp-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_bgp_status(reply), "down")
+    testing.assertEqual(rfs.junos_bgp_status(reply), "down")
 
 def _test_bgp_status_not_running():
     reply = xml.decode("""<rpc-reply><output>
 BGP is not running</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_bgp_status(reply), None)
+    testing.assertEqual(rfs.junos_bgp_status(reply), None)
 
 def _test_lldp_neighbor():
     reply = xml.decode("""<rpc-reply><lldp-neighbors-information>
@@ -58,15 +37,14 @@ def _test_lldp_neighbor():
 <lldp-remote-system-name>spine1</lldp-remote-system-name>
 </lldp-neighbor-information>
 </lldp-neighbors-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_lldp_neighbor(reply), ("spine1", "eth1"))
+    testing.assertEqual(rfs.junos_lldp_neighbor(reply), ("spine1", "eth1"))
 
 def _test_lldp_no_neighbor():
     reply = xml.decode("""<rpc-reply><lldp-neighbors-information>
 </lldp-neighbors-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_lldp_neighbor(reply), (None, None))
+    testing.assertEqual(rfs.junos_lldp_neighbor(reply), (None, None))
 
-# get-evpn-instance-information of instance t1-web in the
-# fabric-3stage-mixed-crpd lab
+# get-evpn-instance-information of instance t1-web
 def _test_evpn_instance_up():
     reply = xml.decode("""<rpc-reply><evpn-instance-information><evpn-instance>
 <evpn-instance-name>t1-web</evpn-instance-name>
@@ -75,7 +53,7 @@ def _test_evpn_instance_up():
 <evpn-interface><evpn-interface-name>eth1.30</evpn-interface-name><evpn-interface-status>Up</evpn-interface-status></evpn-interface>
 </evpn-interface-status-table>
 </evpn-instance></evpn-instance-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_evpn_instance_status(reply), "up")
+    testing.assertEqual(rfs.junos_evpn_instance_status(reply), "up")
 
 def _test_evpn_instance_server_port_down():
     # The instance's own .local interface is up, the server port is not
@@ -86,20 +64,13 @@ def _test_evpn_instance_server_port_down():
 <evpn-interface><evpn-interface-name>eth1.30</evpn-interface-name><evpn-interface-status>Down</evpn-interface-status></evpn-interface>
 </evpn-interface-status-table>
 </evpn-instance></evpn-instance-information></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_evpn_instance_status(reply), "down")
+    testing.assertEqual(rfs.junos_evpn_instance_status(reply), "down")
 
 def _test_evpn_instance_not_running():
     reply = xml.decode("""<rpc-reply><output>
 EVPN instance with this name is not running</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_evpn_instance_status(reply), None)
+    testing.assertEqual(rfs.junos_evpn_instance_status(reply), None)
 
-def _test_vxlan_device_down():
-    # The VXLAN device of the VNI while irb holds UDP port 4789
-    reply = xml.decode("""<rpc-reply><output>
-Interface        State Addresses
-vxlan15906       Down  MPLS  enabled
-</output></rpc-reply>""")
-    testing.assertEqual(rfs.crpd_oper_status(reply, "vxlan15906"), "down")
 
 # Cut down from a vJunos-switch 24.4R2.23 in the fabric-3stage-mixed-vjunos lab
 _VJUNOS_INSTANCE = """<rpc-reply><evpn-instance-information><evpn-instance>

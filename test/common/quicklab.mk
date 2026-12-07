@@ -130,9 +130,9 @@ stop-dev-webui:
 stop:
 	$(CLAB_BIN) destroy --topo $(TESTENV:dorsi-%=%).clab.yml --log-level debug
 
-.PHONY: wait $(addprefix wait-,$(ROUTERS_XR) $(ROUTERS_CRPD))
+.PHONY: wait $(addprefix wait-,$(ROUTERS_XR))
 WAIT?=60
-wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
+wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
 
 # The configuration file sent to dorsi, one per lab directory
 CONFIG ?= ip-fabric.xml
@@ -267,41 +267,41 @@ upper = $(shell printf '%s' "$(1)" | tr '[:lower:]' '[:upper:]')
 # "target" is the StratoWeave's intended configuration, i.e. the configuration
 # *we* want on the device. Note how this is not NMDA-speak for "intended
 # configuration" of the device itself.
-.PHONY: $(addprefix get-target-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-target-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-target-,$(ROUTERS_XR))
+$(addprefix get-target-,$(ROUTERS_XR)):
 	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-target-,,$@))/target?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-target-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-target-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-target-adata-,$(ROUTERS_XR))
+$(addprefix get-target-adata-,$(ROUTERS_XR)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
 # "running" is the currently running configuration on the device, which in
 # NMDA-speak is the "intended configuration".
-.PHONY: $(addprefix get-running-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-running-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-running-,$(ROUTERS_XR))
+$(addprefix get-running-,$(ROUTERS_XR)):
 	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-running-,,$@))/running?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-running-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-running-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-running-adata-,$(ROUTERS_XR))
+$(addprefix get-running-adata-,$(ROUTERS_XR)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
-.PHONY: $(addprefix get-diff-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-diff-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-diff-,$(ROUTERS_XR))
+$(addprefix get-diff-,$(ROUTERS_XR)):
 	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-diff-,,$@))/diff?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-diff-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix get-diff-adata-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix get-diff-adata-,$(ROUTERS_XR))
+$(addprefix get-diff-adata-,$(ROUTERS_XR)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
-.PHONY: $(addprefix resync-,$(ROUTERS_XR) $(ROUTERS_CRPD))
-$(addprefix resync-,$(ROUTERS_XR) $(ROUTERS_CRPD)):
+.PHONY: $(addprefix resync-,$(ROUTERS_XR))
+$(addprefix resync-,$(ROUTERS_XR)):
 	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst resync-,,$@))/resync
 
-.PHONY: $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
-$(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS)): cli-%: platform-cli-%
+.PHONY: $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
+$(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)): cli-%: platform-cli-%
 
-.PHONY: $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
-$(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS)):
+.PHONY: $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
+$(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)):
 	docker run $(INTERACTIVE) --rm --network container:$(TESTENV)-sweave ghcr.io/stratoweave/ncurl --host $(@:get-dev-config-%=%) --port 830 --username clab --password clab@123 get-config
 
 .PHONY: test
@@ -314,13 +314,13 @@ test-ping::
 
 .PHONY: test-get-config
 test-get-config:
-	$(MAKE) $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
+	$(MAKE) $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
 
 .PHONY: save-logs
-save-logs: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
+save-logs: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
 
-.PHONY: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS))
-$(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_CRPD) $(ROUTERS_VJUNOS)):
+.PHONY: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
+$(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)):
 	mkdir -p logs
 	docker logs --timestamps $(TESTENV)-$(@:save-logs-%=%) > logs/$(@:save-logs-%=%)_docker.log 2>&1
 	$(MAKE) get-dev-config-$(@:save-logs-%=%) > logs/$(@:save-logs-%=%)_netconf.log || true

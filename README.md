@@ -333,10 +333,9 @@ host with KVM. dorsi reaches them through its own copy of the StratoWeave
 NETCONF adapter (`src/dorsi/netconf_adapter.act`) with fixups for their NETCONF
 (`src/dorsi/netconf_fixups.act`).
 
-Juniper cRPD (`JuniperCRPD_24_4R1_9`) takes the underlay and a layer 2 overlay
-of tagged single-homed servers ([`test/fabric-3stage-crpd`](test/fabric-3stage-crpd/README.md)),
-but is no longer developed: vJunos-switch replaces it. A device model for Cisco
-IOS XR is generated as well (`spec/yang/`), but no service uses it yet.
+A device model for Cisco IOS XR is generated as well (`spec/yang/`), but no
+service uses it yet. Juniper cRPD was supported up to the underlay and a layer
+2 overlay, and removed once vJunos-switch replaced it.
 
 A new vendor needs its models in `spec/yang/` with a filter in
 `src/dorsi_spec.act`, a branch in each RFS transform (`src/dorsi/rfs.act`) that

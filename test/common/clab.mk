@@ -1,5 +1,5 @@
 PROJECT_DIR:=$(realpath $(dir $(lastword $(MAKEFILE_LIST)))/../../)
-# Set this env var to empty string if you have local cRPD, XRd container images
+# Set this env var to empty string if you have local XRd container images
 export IMAGE_PATH?=ghcr.io/stratoweave/
 # Host port for the dorsi HTTP port 80 (APIs + embedded Web UI) on sweave.
 export WEBUI_PORT?=3000

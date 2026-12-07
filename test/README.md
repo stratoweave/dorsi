@@ -13,12 +13,15 @@ labs/development environments which you can run:
   SR Linux and cEOS cut down to five switches, which fits in about 8 GB. It has been run.
 * **[fabric-5stage-srl](fabric-5stage-srl/README.md)** is the same five-switch fabric all
   on SR Linux, with the EVPN-VXLAN overlay through the super-spine.
-* **[fabric-3stage-crpd](fabric-3stage-crpd/README.md)** is `fabric-3stage` with every
-  switch running Juniper cRPD, the underlay only. Its image is in the private
-  registry `ghcr.io/stratoweave`. It has been run.
-* **[fabric-3stage-mixed-crpd](fabric-3stage-mixed-crpd/README.md)** is `fabric-3stage`
-  with switches of all three vendors, SR Linux, cEOS and cRPD, the underlay only.
-  It has been run.
+* **[fabric-3stage-mixed-n9kv](fabric-3stage-mixed-n9kv/README.md)** is `fabric-3stage`
+  with leaf2, leaf3 and spine1 running Cisco Nexus 9300v. It needs an x86_64 host
+  with KVM and a vrnetlab image built from the qcow2. It has been run.
+* **[fabric-3stage-mixed-vjunos](fabric-3stage-mixed-vjunos/README.md)** is
+  `fabric-3stage` with leaf2, leaf3 and spine1 running Juniper vJunos-switch. It
+  needs an x86_64 host with KVM and nested virtualization. It has been run.
+* **[fabric-3stage-mixed-all](fabric-3stage-mixed-all/README.md)** has a leaf of each
+  of the four vendors and three spines, NX-OS, vJunos-switch and cEOS. It needs
+  the images of the three labs above. It has been run.
 
 The SR Linux image (`ghcr.io/nokia/srlinux`) is public, no account or license is
 needed.
