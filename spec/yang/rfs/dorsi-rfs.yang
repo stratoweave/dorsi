@@ -90,12 +90,11 @@ module dorsi-rfs {
             list overlay-peer {
                 description
                     "An eBGP session between loopbacks that carries EVPN
-                     only, multihop. Juniper cRPD advertises the EVPN routes
-                     of its own networks with the local address of the
-                     session as next hop, whatever the export policy sets,
-                     so a cRPD leaf sends them from its loopback, its VTEP,
-                     to the loopbacks of its spines instead of over the
-                     sessions of the links.";
+                     only, multihop. On the sessions of the links Junos
+                     hides EVPN routes whose next hop, the VTEP, is not on
+                     the link, so a Juniper leaf sends them from its
+                     loopback, its VTEP, to the loopbacks of its spines
+                     instead.";
                 key address;
                 leaf address {
                     description "Loopback of the peer.";

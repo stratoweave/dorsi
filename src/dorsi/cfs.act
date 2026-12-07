@@ -73,7 +73,7 @@ def fabric_link_addresses(lower_id: int, lower_port: str) -> (str, str):
 #   LAG             lag<lowest port number of the server on the leaf>, on
 #                   Arista EOS Port-Channel<the same>
 #   internal VLAN   200 + fnv1a32(vlan/<VNI>) % 800, on switches that bridge
-#                   in VLANs (EOS, cRPD), below the VLANs EOS keeps for
+#                   in VLANs (EOS, vJunos), below the VLANs EOS keeps for
 #                   routed ports from 1006 up. Unique per switch, as is the
 #                   IRB: only 800 values, a clash anywhere in the fabric
 #                   would be likely with a few dozen networks
@@ -137,20 +137,19 @@ def irb_index(evi: int) -> int:
 # Device types that bridge in VLANs and name LAGs Port-Channel<n>, apart from
 # SR Linux
 _EOS = "AristaEOS_4_36_3_2M"
-_CRPD = "JuniperCRPD_24_4R1_9"
 _NXOS = "CiscoNXOS_10_6_4M"
 _VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
 # Junos has EVPN sessions of its own between the loopbacks
-_JUNOS_TYPES = {_CRPD, _VJUNOS}
+_JUNOS_TYPES = {_VJUNOS}
 # The ae interfaces a vJunos-switch makes, ae0 and up
 VJUNOS_LAGS = 128
 # Device types that run BFD on the eBGP sessions of the fabric links. Not Cisco
 # NX-OS: Nexus 9300v takes the configuration and sends no BFD packet.
 _BFD_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _VJUNOS}
 # Device types that take the EVPN-VXLAN overlay
-_OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _CRPD, _NXOS, _VJUNOS}
+_OVERLAY_TYPES = {"NokiaSRLinux_25_3_2", _EOS, _NXOS, _VJUNOS}
 # Device types that bridge a network in an internal VLAN of the switch
-_VLAN_BRIDGING_TYPES = {_EOS, _CRPD, _VJUNOS}
+_VLAN_BRIDGING_TYPES = {_EOS, _VJUNOS}
 
 
 def _is_numbers(text: str, separator: str, counts: list[int]) -> bool:
@@ -173,8 +172,6 @@ def port_name_example(switch_type: str, port: str) -> ?str:
         return None if port.startswith("ethernet-") and _is_numbers(port[9:], "/", [2, 3]) else "ethernet-1/1"
     if switch_type == _EOS:
         return None if port.startswith("Ethernet") and _is_numbers(port[8:], "/", [1, 2, 3]) else "Ethernet1"
-    if switch_type == _CRPD:
-        return None if port.startswith("eth") and _is_numbers(port[3:], "/", [1]) else "eth1"
     if switch_type == _VJUNOS:
         return None if port[0:3] in {"ge-", "xe-", "et-"} and _is_numbers(port[3:], "/", [3]) else "ge-0/0/0"
     if switch_type == _NXOS:
@@ -332,12 +329,12 @@ def server_uses_lag(server: y_0.ip_fabric__ip_fabric__fabric__server_entry, port
     return len(server.attachment) > 0 and (server.connectivity.profile == "dual-homed" or len(ports) > 1)
 
 
-# Device types that take their management address from DHCP, or, as Juniper
-# cRPD, from the container they run in. The address is not in configuration
+# Device types that take their management address from DHCP. The address is
+# not in configuration
 # dorsi manages, so they need no management-address. Every other type, a new
 # one too, needs it: its address sits in configuration dorsi owns, which would
 # otherwise drop it and cut dorsi off from the device.
-DHCP_MANAGEMENT_TYPES = {"NokiaSRLinux_25_3_2", "JuniperCRPD_24_4R1_9"}
+DHCP_MANAGEMENT_TYPES = {"NokiaSRLinux_25_3_2"}
 
 
 def _decimal_at_most(s: str, max_digits: int, max_value: int) -> bool:
@@ -492,12 +489,11 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
     if len(f.tenant) == 0:
         return errors
 
-    # The overlay is built on SR Linux, Arista EOS, Juniper cRPD and Cisco
-    # NX-OS: every
-    # switch carries EVPN routes, the spines too
+    # The overlay is built on SR Linux, Arista EOS, Cisco NX-OS and Juniper
+    # vJunos-switch: every switch carries EVPN routes, the spines too
     for sw in f.switch:
         if sw.type not in _OVERLAY_TYPES:
-            errors.append("switch {sw.name}: the EVPN overlay is supported on NokiaSRLinux_25_3_2, {_EOS}, {_CRPD}, {_NXOS} and {_VJUNOS} only, not {sw.type}")
+            errors.append("switch {sw.name}: the EVPN overlay is supported on NokiaSRLinux_25_3_2, {_EOS}, {_NXOS} and {_VJUNOS} only, not {sw.type}")
 
     # Identifiers derived or set must be unique in the fabric, those of VRFs
     # and networks together: they share the VNIs, EVIs and the names of
@@ -569,9 +565,7 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                 irb = irb_index(overlay_evi(vni))
                 for leaf in leaves:
                     sw = switches.get(leaf)
-                    if sw is not None and sw.type == _CRPD:
-                        errors.append("{what}: a routed network cannot be placed on {leaf} ({sw.type}) yet")
-                    elif sw is not None and (sw.type == _EOS or sw.type == _NXOS or sw.type == _VJUNOS):
+                    if sw is not None and (sw.type == _EOS or sw.type == _NXOS or sw.type == _VJUNOS):
                         # The gateway of EOS, NX-OS and vJunos-switch is on
                         # the interface of the VLAN of the network, checked
                         # above
@@ -684,14 +678,6 @@ def validate_overlay(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[s
                     # It refuses the configuration of an ethernet segment:
                     # This platform does not support EVPN multihoming
                     errors.append("{what}: a dual-homed server cannot be attached on {leaf} ({_NXOS}), it has no EVPN multihoming")
-                if sw is not None and sw.type == _CRPD:
-                    # cRPD bridges a server port as a VLAN subinterface; an
-                    # untagged port and a LAG did not come up in the lab
-                    if server_uses_lag(server, leaf_ports[leaf]):
-                        errors.append("{what}: a server on a LAG cannot be attached on {leaf} ({sw.type}) yet")
-                    for att in server.attachment:
-                        if att.vlan is None:
-                            errors.append("{what}: an untagged attachment cannot be placed on {leaf} ({sw.type}) yet, set a vlan")
         if len(server.attachment) > 0 and server.connectivity.profile == "dual-homed":
             es = server_es_name(server.name)
             if not _is_srl_name(es, 32):

@@ -25,12 +25,6 @@ def _test_valid_five_stage():
 def _test_valid_three_stage_mixed():
     testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed())), [])
 
-def _test_valid_three_stage_crpd():
-    # cRPD takes its management address from its container, so it needs none
-    testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_crpd())), [])
-
-def _test_valid_three_stage_mixed_crpd():
-    testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed_crpd())), [])
 
 def _test_eos_without_management_address():
     f = _fabric(fabrics.three_stage_mixed())
@@ -266,32 +260,6 @@ def _test_overlay_routed_network_on_eos():
     web.gateway = "10.10.10.1/24"
     testing.assertEqual(cfs.validate_fabric(f), [])
 
-def _test_valid_three_stage_mixed_crpd_overlay():
-    testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed_crpd_overlay())), [])
-
-def _test_overlay_untagged_on_crpd_rejected():
-    f = _fabric(fabrics.three_stage_mixed_crpd_overlay())
-    att = f.server.get("server3")!.attachment.get(("t1", "web"))!
-    att.vlan = None
-    _single_error(f, "server server3: an untagged attachment cannot be placed on leaf3 (JuniperCRPD_24_4R1_9) yet")
-
-def _test_overlay_lag_on_crpd_rejected():
-    f = _fabric(fabrics.three_stage_mixed_crpd_overlay())
-    server3 = f.server.get("server3")!
-    server3.connectivity = cfs_layer.ip_fabric__ip_fabric__fabric__server__connectivity("single-homed")
-    server3.connectivity.link.create(("leaf3", "eth1"), "eth1")
-    server3.connectivity.link.create(("leaf3", "eth2"), "eth2")
-    _single_error(f, "server server3: a server on a LAG cannot be attached on leaf3 (JuniperCRPD_24_4R1_9) yet")
-
-def _test_overlay_routed_network_on_crpd_rejected():
-    f = _fabric(fabrics.three_stage_mixed_crpd_overlay())
-    tenant = f.tenant.get("t1")!
-    tenant.vrf.create("main")
-    web = tenant.network.get("web")!
-    web.vrf = "main"
-    web.gateway = "10.10.10.1/24"
-    errors = cfs.validate_fabric(f)
-    testing.assertTrue(any(["network t1/web: a routed network cannot be placed on leaf3 (JuniperCRPD_24_4R1_9) yet" in e for e in errors]), "{errors}")
 
 def _test_valid_three_stage_mixed_vjunos_overlay():
     testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed_vjunos_overlay())), [])
@@ -407,9 +375,9 @@ def _test_overlay_nxos_l3_vlan_of_a_network_rejected():
     _has_error(f, "VRF t1/main: the VLAN {l3_vlan} of its layer 3 VNI on leaf3 (CiscoNXOS_10_6_4M) is also that of network t1/web")
 
 def _test_port_names():
-    for switch_type, port in [("NokiaSRLinux_25_3_2", "ethernet-1/49"), ("NokiaSRLinux_25_3_2", "ethernet-1/3/1"), ("AristaEOS_4_36_3_2M", "Ethernet49/1"), ("AristaEOS_4_36_3_2M", "Ethernet1"), ("JuniperCRPD_24_4R1_9", "eth49"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0/48"), ("JuniperVJunosSwitch_24_4R2_23", "xe-0/0/0"), ("CiscoNXOS_10_6_4M", "eth1/64"), ("CiscoIosXr_25_3_1", "anything")]:
+    for switch_type, port in [("NokiaSRLinux_25_3_2", "ethernet-1/49"), ("NokiaSRLinux_25_3_2", "ethernet-1/3/1"), ("AristaEOS_4_36_3_2M", "Ethernet49/1"), ("AristaEOS_4_36_3_2M", "Ethernet1"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0/48"), ("JuniperVJunosSwitch_24_4R2_23", "xe-0/0/0"), ("CiscoNXOS_10_6_4M", "eth1/64"), ("CiscoIosXr_25_3_1", "anything")]:
         testing.assertEqual(cfs.port_name_example(switch_type, port), None)
-    for switch_type, port in [("NokiaSRLinux_25_3_2", "ge-0/0/9"), ("NokiaSRLinux_25_3_2", "ethernet-1/"), ("NokiaSRLinux_25_3_2", "ethernet-1"), ("AristaEOS_4_36_3_2M", "ethernet-1/1"), ("AristaEOS_4_36_3_2M", "Ethernet"), ("JuniperCRPD_24_4R1_9", "eth1/1"), ("JuniperVJunosSwitch_24_4R2_23", "Ethernet7"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0"), ("CiscoNXOS_10_6_4M", "Ethernet1/9"), ("CiscoNXOS_10_6_4M", "eth1/65"), ("CiscoNXOS_10_6_4M", "eth1/0"), ("CiscoNXOS_10_6_4M", "eth2/1")]:
+    for switch_type, port in [("NokiaSRLinux_25_3_2", "ge-0/0/9"), ("NokiaSRLinux_25_3_2", "ethernet-1/"), ("NokiaSRLinux_25_3_2", "ethernet-1"), ("AristaEOS_4_36_3_2M", "ethernet-1/1"), ("AristaEOS_4_36_3_2M", "Ethernet"), ("JuniperVJunosSwitch_24_4R2_23", "Ethernet7"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0"), ("CiscoNXOS_10_6_4M", "Ethernet1/9"), ("CiscoNXOS_10_6_4M", "eth1/65"), ("CiscoNXOS_10_6_4M", "eth1/0"), ("CiscoNXOS_10_6_4M", "eth2/1")]:
         testing.assertNotEqual(cfs.port_name_example(switch_type, port), None)
 
 def _test_port_of_another_type_rejected():
