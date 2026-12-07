@@ -1,10 +1,38 @@
-# Fabric 3-stage mixed, SR Linux, Cisco NX-OS and Juniper vJunos-switch
+# Fabric 3-stage mixed, all four vendors
 
-leaf1 SR Linux, leaf2 and spine1 Cisco Nexus 9300v, leaf3 and spine2 Juniper
-vJunos-switch, each leaf linked to both spines. `ip-fabric-routed.xml`: server<n>
-in network web and dbserver<n> in db, on leaf<n>, both routed in VRF t1/main. It
-needs an x86_64 host with KVM and nested virtualization, and the images of the
-fabric-3stage-mixed-n9kv and fabric-3stage-mixed-vjunos labs.
+SR Linux, Cisco NX-OS, Juniper vJunos-switch and Arista EOS in one fabric:
+
+| Switch | Vendor |
+| --- | --- |
+| leaf1 | Nokia SR Linux 25.3.2 |
+| leaf2, spine1 | Cisco Nexus 9300v, NX-OS 10.6(4)M |
+| leaf3, spine2 | Juniper vJunos-switch 24.4R2.23 |
+| leaf4, spine3 | Arista cEOS-lab 4.36.3.2M |
+
+Each leaf is linked to all three spines. `ip-fabric-routed.xml`: server<n> in
+network web and dbserver<n> in db, on leaf<n>, both routed in VRF t1/main. It
+needs an x86_64 host with KVM and nested virtualization, the images of the
+fabric-3stage-mixed-n9kv and fabric-3stage-mixed-vjunos labs, and the x86 cEOS
+image `ceos:4.36.3.2M` (see ../fabric-3stage-mixed/README.md).
+
+`make wait` waits until every switch has booted: about 6 minutes, most of it
+for NX-OS. `make check-all` pings every pair of leaves, bridged in web and in
+db and routed between them both ways, and with 1500 byte frames to the next
+leaf: 64 checks, and it lists the ones that fail.
+
+Verified 2026-12-07 with all four vendors on a first deploy: `make check-all`
+passes, 64 of 64, twice in a row. All 12 fabric links are up, with their BGP
+session up and their cabling ok, and web and db are up on all four leaves.
+dorsi reads no state of a VRF on EOS yet, so leaf4 has none in VRF t1/main.
+
+This lab found one fault of dorsi on EOS, fixed: EOS sent the MAC/IP routes
+of the hosts of a routed network without the layer 3 VNI, so NX-OS and vJunos,
+unlike SR Linux, had no route to them, and routed traffic between them and
+leaf4 was lost. On a start of dorsi, leaf4 logs one refused edit (`no interface
+Vlan4097`) and one `txid mismatch` before dorsi follows the VLAN interface that
+EOS adds for the layer 3 VNI; both pass without a lost ping.
+
+Earlier, with three vendors (SR Linux, NX-OS, vJunos):
 
 Verified 2026-12-01 on a first deploy: `make check-all` passes (36 checks: every pair
 of vendors, bridged, routed both ways, and with 1500 byte frames), without changes
