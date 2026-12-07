@@ -538,8 +538,8 @@ actor _test_fabric_three_stage_mixed_n9kv_lag(t: testing.AsyncT):
         FabricTester(t, three_stage_mixed_n9kv_lag().to_gdata())
 
 # The fabric of the fabric-3stage-mixed-all lab: a leaf of each of SR Linux, Cisco
-# NX-OS and Juniper vJunos-switch, a spine of each of the last two, all servers in
-# web and db, routed
+# NX-OS, Juniper vJunos-switch and Arista EOS, a spine of each of the last three,
+# all servers in web and db, routed
 def three_stage_mixed_all():
     root = _empty_root()
     f = root.ip_fabric.fabric.create("dc1")
@@ -548,22 +548,30 @@ def three_stage_mixed_all():
     add_switch(f, "leaf3", 3, "leaf", device_type=VJUNOS, management_address="172.31.43.13/24", management_gateway="172.31.43.1")
     add_switch(f, "spine1", 11, "spine", device_type=NXOS, management_address="172.31.43.21/24", management_gateway="172.31.43.1")
     add_switch(f, "spine2", 12, "spine", device_type=VJUNOS, management_address="172.31.43.22/24", management_gateway="172.31.43.1")
+    add_switch(f, "leaf4", 4, "leaf", device_type=EOS, management_address="172.31.43.14/24", management_gateway="172.31.43.1")
+    add_switch(f, "spine3", 13, "spine", device_type=EOS, management_address="172.31.43.23/24", management_gateway="172.31.43.1")
     add_link(f, "leaf1", "ethernet-1/49", "spine1", "eth1/1")
     add_link(f, "leaf1", "ethernet-1/50", "spine2", "ge-0/0/0")
     add_link(f, "leaf2", "eth1/1", "spine1", "eth1/2")
     add_link(f, "leaf2", "eth1/2", "spine2", "ge-0/0/1")
     add_link(f, "leaf3", "ge-0/0/48", "spine1", "eth1/3")
     add_link(f, "leaf3", "ge-0/0/49", "spine2", "ge-0/0/2")
+    add_link(f, "leaf1", "ethernet-1/51", "spine3", "Ethernet1")
+    add_link(f, "leaf2", "eth1/5", "spine3", "Ethernet2")
+    add_link(f, "leaf3", "ge-0/0/4", "spine3", "Ethernet3")
+    add_link(f, "leaf4", "Ethernet49", "spine1", "eth1/4")
+    add_link(f, "leaf4", "Ethernet50", "spine2", "ge-0/0/3")
+    add_link(f, "leaf4", "Ethernet51", "spine3", "Ethernet4")
     tenant = f.tenant.create("t1")
     tenant.vrf.create("main")
     for name, gateway in [("web", "10.10.10.1/24"), ("db", "10.20.20.1/24")]:
         network = tenant.network.create(name)
         network.vrf = "main"
         network.gateway = gateway
-    for n, port in [(1, "ethernet-1/1"), (2, "eth1/3"), (3, "ge-0/0/2")]:
+    for n, port in [(1, "ethernet-1/1"), (2, "eth1/3"), (3, "ge-0/0/2"), (4, "Ethernet1")]:
         add_server(f, "server{n}", "single-homed", [("leaf{n}", port, "eth1")])
         f.server.get("server{n}")!.attachment.create(("t1", "web"), vlan=30, ipv4_address="10.10.10.1{n}/24")
-        add_server(f, "dbserver{n}", "single-homed", [("leaf{n}", {1: "ethernet-1/2", 2: "eth1/4", 3: "ge-0/0/3"}[n], "eth1")])
+        add_server(f, "dbserver{n}", "single-homed", [("leaf{n}", {1: "ethernet-1/2", 2: "eth1/4", 3: "ge-0/0/3", 4: "Ethernet2"}[n], "eth1")])
         f.server.get("dbserver{n}")!.attachment.create(("t1", "db"), vlan=40, ipv4_address="10.20.20.1{n}/24")
     return root
 
