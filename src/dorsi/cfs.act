@@ -1109,12 +1109,9 @@ actor FabricTransform(path: ttt.Path,
         subs: set[gdata.SubscriptionSpec] = set()
         for link in conf.fabric_link:
             links.append((link.lower_switch, link.lower_port, link.upper_switch, link.upper_port))
-            subs.add(y_1_oper.subs.rfs.entry(link.lower_switch).fabric_interface.entry(link.lower_port).state.subscribe(period=5.0))
-            subs.add(y_1_oper.subs.rfs.entry(link.upper_switch).fabric_interface.entry(link.upper_port).state.subscribe(period=5.0))
         for server in conf.server:
             for link in server.connectivity.link:
                 server_links.append((server.name, link.switch, link.switch_port, link.server_port))
-                subs.add(y_1_oper.subs.rfs.entry(link.switch).server_port.entry(link.switch_port).state.subscribe(period=5.0))
         # (kind, tenant or server, network or VRF, leaf, RFS entry)
         placements: list[(str, str, str, str, str)] = []
         for tenant in conf.tenant:
@@ -1122,12 +1119,10 @@ actor FabricTransform(path: ttt.Path,
                 name = mac_vrf_name(tenant.name, network.name)
                 for leaf in network_leaves(conf, tenant.name, network.name):
                     placements.append(("network", tenant.name, network.name, leaf, name))
-                    subs.add(y_1_oper.subs.rfs.entry(leaf).mac_vrf.entry(name).state.subscribe(period=5.0))
             for vrf in tenant.vrf:
                 name = ip_vrf_name(tenant.name, vrf.name)
                 for leaf in vrf_leaves(conf, tenant, vrf.name):
                     placements.append(("vrf", tenant.name, vrf.name, leaf, name))
-                    subs.add(y_1_oper.subs.rfs.entry(leaf).ip_vrf.entry(name).state.subscribe(period=5.0))
         switch_types: dict[str, str] = {}
         for sw in conf.switch:
             switch_types[sw.name] = sw.type
@@ -1136,7 +1131,20 @@ actor FabricTransform(path: ttt.Path,
                 if server_uses_lag(server, ports):
                     lag = server_lag_name(ports, switch_types[leaf] if leaf in switch_types else "")
                     placements.append(("lag", server.name, "", leaf, lag))
-                    subs.add(y_1_oper.subs.rfs.entry(leaf).server_lag.entry(lag).state.subscribe(period=5.0))
+        # One subscription per kind of RFS entry, for all of them: one per link
+        # end, port and placement made StratoWeave merge thousands of filters
+        # on every read in a large fabric
+        if len(links) > 0:
+            subs.add(y_1_oper.subs.rfs.fabric_interface.state.subscribe(period=5.0))
+        if len(server_links) > 0:
+            subs.add(y_1_oper.subs.rfs.server_port.state.subscribe(period=5.0))
+        kinds = set([p.0 for p in placements])
+        if "network" in kinds:
+            subs.add(y_1_oper.subs.rfs.mac_vrf.state.subscribe(period=5.0))
+        if "vrf" in kinds:
+            subs.add(y_1_oper.subs.rfs.ip_vrf.state.subscribe(period=5.0))
+        if "lag" in kinds:
+            subs.add(y_1_oper.subs.rfs.server_lag.state.subscribe(period=5.0))
         dst = y_1_oper.dst(lambda r, e: on_rfs_state(r, e, links, server_links, placements))
         want.add(dst.deliver(subs))
         _subs.declare(want)
