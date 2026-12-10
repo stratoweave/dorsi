@@ -21,6 +21,7 @@ import dorsi.devices.JuniperVJunosSwitch_24_4R2_23 as vjunos244
 import dorsi.devices.NokiaSRLinux_25_3_2 as srl25
 import dorsi.devices.NokiaSRLinux_25_3_2_oper as srl25_oper
 from dorsi.devices.NokiaSRLinux_25_3_2_oper import root as srl25_oper_root
+from dorsi.netconf_fixups import is_eos_dynamic_vlan
 
 
 def _link_description(remote_device: str, remote_interface: str) -> str:
@@ -263,15 +264,9 @@ def _eos_policy(dev: eos436.root, name: str):
     return statement
 
 def eos_dynamic_vlan_interfaces(names: list[str]) -> list[str]:
-    """The VLAN interfaces among names that only EOS makes: those of a VLAN
-    above 4094, which EOS takes for the layer 3 VNI of a VRF."""
-    found: list[str] = []
-    for name in names:
-        if name.startswith("Vlan"):
-            number = name[len("Vlan"):]
-            if number.isdecimal() and int(number) > 4094:
-                found.append(name)
-    return sorted(found)
+    """The VLAN interfaces among names that only EOS makes (see
+    is_eos_dynamic_vlan)."""
+    return sorted([name for name in names if is_eos_dynamic_vlan(name)])
 
 
 class FabricBaseConfig(base.FabricBaseConfig):
