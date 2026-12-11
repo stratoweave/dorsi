@@ -184,7 +184,7 @@ actor FabricTransform(path: ttt.Path,
     # Monotonic time in ns at which the eBGP session of a link went down, by link
     var _bgp_down_since: dict[str, int] = {}
 
-    def on_rfs_state(root: ?y_1_oper.root, err: ?Exception, links: list[(str, str, str, str)], server_links: list[(str, str, str, str)], placements: list[(str, str, str, str, str)]):
+    def rfs_state_received(root: ?y_1_oper.root, err: ?Exception, links: list[(str, str, str, str)], server_links: list[(str, str, str, str)], placements: list[(str, str, str, str, str)]):
         if err is not None:
             print("cfs.FabricTransform RFS subscription error: {err}", err=True)
             return
@@ -341,7 +341,7 @@ actor FabricTransform(path: ttt.Path,
             subs.add(y_1_oper.subs.rfs.ip_vrf.state.subscribe(period=5.0))
         if "lag" in kinds:
             subs.add(y_1_oper.subs.rfs.server_lag.state.subscribe(period=5.0))
-        dst = y_1_oper.dst(lambda r, e: on_rfs_state(r, e, links, server_links, placements))
+        dst = y_1_oper.dst(lambda r, e: rfs_state_received(r, e, links, server_links, placements))
         want.add(dst.deliver(subs))
         _subs.declare(want)
 
