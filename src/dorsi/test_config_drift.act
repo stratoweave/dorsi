@@ -1,0 +1,59 @@
+import testing
+
+import yang.gdata as gdata
+
+import dorsi.rfs as rfs
+
+NS = "urn:test"
+
+def _id(name: str) -> gdata.Id:
+    return gdata.Id(NS, name)
+
+def _instance(name: str, admin_state: str) -> gdata.Node:
+    return gdata.Container({_id("name"): gdata.Leaf(name), _id("admin-state"): gdata.Leaf(admin_state)})
+
+def _config(instances: list[gdata.Node], hostname: str="leaf1") -> gdata.Node:
+    return gdata.Container({
+        _id("system"): gdata.Container({_id("hostname"): gdata.Leaf(hostname)}),
+        _id("network-instance"): gdata.List([_id("name")], instances),
+    })
+
+def _changes(sent: gdata.Node, found: gdata.Node) -> list[str]:
+    d = gdata.diff(sent, found)
+    if d is not None:
+        return rfs.config_changes(d)
+    return []
+
+def _test_config_changes_leaf_in_list_entry():
+    sent = _config([_instance("t1-web", "enable"), _instance("t1-db", "enable")])
+    found = _config([_instance("t1-web", "disable"), _instance("t1-db", "enable")])
+    testing.assertEqual(_changes(sent, found), ["/network-instance[name=t1-web]/admin-state: disable"])
+
+def _test_config_changes_leaf_in_container():
+    sent = _config([], hostname="leaf1")
+    found = _config([], hostname="other")
+    testing.assertEqual(_changes(sent, found), ["/system/hostname: other"])
+
+def _test_config_changes_removed_entry():
+    sent = _config([_instance("t1-web", "enable"), _instance("t1-db", "enable")])
+    found = _config([_instance("t1-web", "enable")])
+    testing.assertEqual(_changes(sent, found), ["/network-instance[name=t1-db]: removed"])
+
+def _test_config_changes_none():
+    sent = _config([_instance("t1-web", "enable")])
+    testing.assertEqual(gdata.diff(sent, _config([_instance("t1-web", "enable")])) is None, True)
+
+def _test_config_changes_limit():
+    names = ["n{i}" for i in range(20)]
+    sent = _config([_instance(n, "enable") for n in names])
+    found = _config([_instance(n, "disable") for n in names])
+    d = gdata.diff(sent, found)
+    if d is not None:
+        testing.assertEqual(len(rfs.config_changes(d)), 10)
+        testing.assertEqual(len(rfs.config_changes(d, limit=3)), 3)
+    else:
+        testing.assertEqual("a diff", "no diff")
+
+def _test_utc_timestamp():
+    testing.assertEqual(rfs.utc_timestamp(0), "1970-01-01T00:00:00Z")
+    testing.assertEqual(rfs.utc_timestamp(1796990400), "2026-12-11T12:00:00Z")

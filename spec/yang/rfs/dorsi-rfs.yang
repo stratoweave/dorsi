@@ -113,6 +113,44 @@ module dorsi-rfs {
                     type string;
                 }
             }
+            leaf config-check-interval {
+                description
+                    "How often dorsi reads the configuration of the switch
+                     to find changes made outside dorsi, which it then
+                     restores. 0 turns the check off.";
+                type uint32;
+                units seconds;
+                default 0;
+            }
+            container state {
+                config false;
+                description
+                    "Changes found in the configuration of the switch that
+                     dorsi did not make, since dorsi started.";
+                container config-drift {
+                    leaf count {
+                        description
+                            "How many times the configuration was found
+                             changed outside dorsi.";
+                        type uint32;
+                    }
+                    leaf last-detected {
+                        description
+                            "When the last change was found, in UTC, such as
+                             2026-12-11T12:00:00Z.";
+                        type string;
+                    }
+                    leaf-list last-change {
+                        description
+                            "What the last change did to the configuration that
+                             dorsi had sent, one path and new value per entry,
+                             such as /network-instance[name=t1-web]/admin-state:
+                             disable. At most ten.";
+                        type string;
+                        ordered-by user;
+                    }
+                }
+            }
         }
         list fabric-evpn {
             description

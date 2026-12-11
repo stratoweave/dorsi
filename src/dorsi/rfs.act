@@ -4,6 +4,7 @@ import std.xml as xml
 import yang.gdata as gdata
 import stratoweave.device as swdev
 import stratoweave.ttt as ttt
+import yang.type as ytype
 
 import dorsi.layers.base_1 as base
 import dorsi.layers.y_1 as y_1
@@ -2062,20 +2063,76 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-com def FabricBaseConfigTransform(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, dev: swdev.DeviceMgr):
+def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
+    """What a diff of a configuration does, one path and new value per
+    entry, such as /network-instance[name=t1-web]/admin-state: disable, at
+    most limit of them. A removed node says removed, a list entry is named
+    by its keys."""
+    out: list[str] = []
+
+    def walk(node: gdata.Node, path: str, skip: set[str]):
+        if len(out) >= limit:
+            return
+        if isinstance(node, gdata.Leaf):
+            out.append("{path}: {ytype.str_value(node.val)}")
+        elif isinstance(node, gdata.LeafList):
+            out.append("{path}: {', '.join([ytype.str_value(e.val) for e in node.entries])}")
+        elif isinstance(node, gdata.Delete) or isinstance(node, gdata.Absent):
+            out.append("{path}: removed")
+        elif isinstance(node, gdata.List):
+            key_names = set([k.name for k in node.keys])
+            for entry in node.elements.values():
+                keys = ",".join(["{k.name}={ytype.str_value(entry.get_leaf(k).val)}" for k in node.keys])
+                walk(entry, "{path}[{keys}]", key_names)
+        else:
+            if isinstance(node, gdata.Create) or isinstance(node, gdata.Replace):
+                out.append("{path}: added")
+                return
+            for id, child in node.children.items():
+                if id.name not in skip:
+                    walk(child, "{path}/{id.name}", set())
+
+    walk(diff, "", set())
+    return out
+
+
+def utc_timestamp(seconds: int) -> str:
+    """seconds since the epoch as 2026-12-11T12:00:00Z"""
+    tm = time.gmtime(seconds)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (tm.0, tm.1, tm.2, tm.3, tm.4, tm.5)
+
+
+com def FabricBaseConfigTransform(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> FabricBaseConfigDynstate:
         return FabricBaseConfigDynstate()
     # StratoWeave restores the dynstate it kept, after a restart from the database
     dynstate = restored if restored is not None else new_dynstate()
-    return FabricBaseConfigTransformActor(path, update_dynstate, dev, provider, dynstate)
+    return FabricBaseConfigTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
-actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
+actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
     """Follows the VLAN interfaces an EOS switch makes of its own, for the
-    transform to keep them in the configuration."""
+    transform to keep them in the configuration, and checks every
+    config-check-interval seconds that the configuration of the switch is
+    the one dorsi sent.
+
+    The check reads the configuration from the switch and compares it with
+    the copy StratoWeave keeps of what the switch runs. When they differ and
+    the copy did not change during the read (dorsi did not configure the
+    switch meanwhile), someone else changed the switch: the change is
+    counted, logged and published in the state of the entry, and a resync of
+    the device makes StratoWeave read the configuration and send what dorsi
+    wants, which restores it. Checks that find no change cost one read."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
+    _oper = base.FabricBaseConfig.new_state(path)
+    var _running = True
+    var _interval = 0
+    # Each new interval starts a new chain of checks; an older one stops
+    var _generation = 0
+    var _drift_count = 0
+    var _error_logged = False
 
     def on_eos(root: ?eos436_oper_root, err: ?Exception):
         # A failed poll leaves the interfaces as they were last seen
@@ -2091,15 +2148,59 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
                 _dynstate.eos_dynamic_vlan_interface = found
                 update_dynstate(_dynstate)
 
+    def _schedule(generation: int):
+        if _running and generation == _generation and _interval > 0:
+            after float(_interval): _check(generation)
+
+    def _check(generation: int):
+        if not _running or generation != _generation:
+            return
+        before = dev.get_running_conf()
+        # Nothing to compare with before StratoWeave has read or configured
+        # the switch, nor while it is not connected
+        if before is not None and len(dev.get_unconnected_adapters()) == 0:
+            dev.fetch_config(lambda conf, err: _on_fetched(generation, before, conf, err))
+        else:
+            _schedule(generation)
+
+    def _on_fetched(generation: int, before: gdata.Node, conf: ?gdata.Node, err: ?Exception):
+        if not _running or generation != _generation:
+            return
+        if err is not None:
+            if not _error_logged:
+                print("FabricBaseConfigTransform {path}: reading the configuration failed: {err}", err=True)
+                _error_logged = True
+        elif conf is not None:
+            _error_logged = False
+            now = dev.get_running_conf()
+            # dorsi configured the switch during the read: compare next time
+            if now is not None and now.txid == before.txid:
+                diff = gdata.diff(before, conf)
+                if diff is not None:
+                    changes = config_changes(diff)
+                    _drift_count += 1
+                    print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
+                    _oper.state.config_drift.count = u64(_drift_count)
+                    _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
+                    _oper.state.config_drift.last_change = changes
+                    update_oper(_oper)
+                    dev.resync()
+        _schedule(generation)
+
     def on_conf(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
         if _EOS_MODULE in dev.get_modules().0:
             eos_dst = eos436_oper.dst(on_eos)
             want.add(eos_dst.deliver({eos436_oper.subs.interfaces.interface.name.subscribe(period=_POLL_PERIOD)}))
         _subs.declare(want)
+        interval = int(conf.config_check_interval)
+        if interval != _interval:
+            _interval = interval
+            _generation += 1
+            _schedule(_generation)
 
     def shutdown():
-        pass
+        _running = False
 
 
 actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: action(?srl25_oper_root)->None, on_eos: action(?eos436_oper_root, ?Exception)->None):

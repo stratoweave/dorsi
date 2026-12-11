@@ -184,7 +184,7 @@ actor FabricTransform(path: ttt.Path,
     # Monotonic time in ns at which the eBGP session of a link went down, by link
     var _bgp_down_since: dict[str, int] = {}
 
-    def on_rfs_state(root: ?y_1_oper.root, err: ?Exception, links: list[(str, str, str, str)], server_links: list[(str, str, str, str)], placements: list[(str, str, str, str, str)]):
+    def on_rfs_state(root: ?y_1_oper.root, err: ?Exception, switches: list[str], links: list[(str, str, str, str)], server_links: list[(str, str, str, str)], placements: list[(str, str, str, str, str)]):
         if err is not None:
             print("cfs.FabricTransform RFS subscription error: {err}", err=True)
             return
@@ -193,6 +193,18 @@ actor FabricTransform(path: ttt.Path,
         fabric_state = base.Fabric.new_state(path)
         now = time.monotonic_ns()
         bgp_down_since: dict[str, int] = {}
+        # Changes made to a switch outside dorsi, found by its base
+        # configuration
+        if root is not None:
+            for r in root.rfs:
+                if r.name in switches:
+                    for bc in r.fabric_base_config:
+                        drift = bc.state.config_drift
+                        if drift.count is not None:
+                            sw_drift = fabric_state.switch.create(r.name).state.config_drift
+                            sw_drift.count = drift.count
+                            sw_drift.last_detected = drift.last_detected
+                            sw_drift.last_change = drift.last_change
         for lower, lower_port, upper, upper_port in links:
             lower_oper: ?str = None
             upper_oper: ?str = None
@@ -330,6 +342,8 @@ actor FabricTransform(path: ttt.Path,
         # One subscription per kind of RFS entry, for all of them: one per link
         # end, port and placement made StratoWeave merge thousands of filters
         # on every read in a large fabric
+        switches = [sw.name for sw in conf.switch]
+        subs.add(y_1_oper.subs.rfs.fabric_base_config.state.subscribe(period=5.0))
         if len(links) > 0:
             subs.add(y_1_oper.subs.rfs.fabric_interface.state.subscribe(period=5.0))
         if len(server_links) > 0:
@@ -341,7 +355,7 @@ actor FabricTransform(path: ttt.Path,
             subs.add(y_1_oper.subs.rfs.ip_vrf.state.subscribe(period=5.0))
         if "lag" in kinds:
             subs.add(y_1_oper.subs.rfs.server_lag.state.subscribe(period=5.0))
-        dst = y_1_oper.dst(lambda r, e: on_rfs_state(r, e, links, server_links, placements))
+        dst = y_1_oper.dst(lambda r, e: on_rfs_state(r, e, switches, links, server_links, placements))
         want.add(dst.deliver(subs))
         _subs.declare(want)
 
