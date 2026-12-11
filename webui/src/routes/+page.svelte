@@ -8,6 +8,7 @@
   import { lowercaseFirst } from '$lib/core/registry/types';
   import { fetchDevices, isPendingQueueItem, type DeviceSummary } from '$lib/core/orchestron/client';
   import { queuesPoll } from '$lib/core/orchestron/poll-store';
+  import FabricEvents from '$lib/core/topology/FabricEvents.svelte';
   import FabricProblems from '$lib/core/topology/FabricProblems.svelte';
   import TopologyMap from '$lib/core/topology/TopologyMap.svelte';
   import TopologyTable from '$lib/core/topology/TopologyTable.svelte';
@@ -262,6 +263,17 @@
         shown={shownProblem?.id ?? null}
         onshow={showProblem}
       />
+    </section>
+  {/if}
+
+  {#if !loadingTopology && !topologyError && topologyGraphs && topologyGraphs.length > 0}
+    <section class="overview__section" aria-label="Recent events">
+      <div class="section-head">
+        <h2>Recent Events</h2>
+      </div>
+      {#each topologyGraphs as graph (graph.fabric)}
+        <FabricEvents events={graph.events} fabric={topologyGraphs.length > 1 ? graph.fabric : ''} />
+      {/each}
     </section>
   {/if}
 

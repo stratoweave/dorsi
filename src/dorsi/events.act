@@ -1,0 +1,89 @@
+"""The history of the state of a fabric: which status of which link, server
+link or overlay placement changed, when, from what to what."""
+
+import time
+
+# Statuses of a fabric link that count as a change of the link, for its
+# changes counter: a flapping link changes these
+LINK_STATUSES = {"interfaces", "bgp"}
+
+
+def utc_timestamp(seconds: int) -> str:
+    """seconds since the epoch as 2026-12-11T12:00:00Z"""
+    tm = time.gmtime(seconds)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (tm.0, tm.1, tm.2, tm.3, tm.4, tm.5)
+
+
+class FabricEvent(object):
+    id: int
+    at: str
+    kind: str
+    obj: str
+    status: str
+    old: str
+    new: str
+
+    def __init__(self, id: int, at: str, kind: str, obj: str, status: str, old: str, new: str):
+        self.id = id
+        self.at = at
+        self.kind = kind
+        self.obj = obj
+        self.status = status
+        self.old = old
+        self.new = new
+
+
+class EventLog(object):
+    """The last limit changes of the statuses seen, and per object how many
+    times its link statuses changed and when last.
+
+    A status seen for the first time is no change: when dorsi starts, every
+    status goes from nothing, or unknown, to what it is. A status that is not reported
+    any more is unknown, so a switch that stops answering shows as changes
+    to unknown, and back."""
+    limit: int
+    last: dict[str, str]
+    events: list[FabricEvent]
+    next_id: int
+    changes: dict[str, int]
+    last_change: dict[str, str]
+
+    def __init__(self, limit: int=500):
+        self.limit = limit
+        self.last = {}
+        self.events = []
+        self.next_id = 1
+        self.changes = {}
+        self.last_change = {}
+
+    mut def observe(self, kind: str, obj: str, status: str, value: ?str, at: str) -> bool:
+        """Record value as the status of obj seen at time at, and an event
+        when it changed. Returns whether it changed."""
+        key = "{kind}|{obj}|{status}"
+        old = self.last.get(key)
+        new = value if value is not None else "unknown"
+        # Before the first poll answers there is nothing to compare with: an
+        # unknown status is kept only once a known one was seen, so the
+        # first known status is no change either
+        if old is None and new == "unknown":
+            return False
+        self.last[key] = new
+        if old is not None:
+            if old != new:
+                self.events.append(FabricEvent(self.next_id, at, kind, obj, status, old, new))
+                self.next_id += 1
+                while len(self.events) > self.limit:
+                    del self.events[0]
+                if kind == "fabric-link" and status in LINK_STATUSES:
+                    okey = "{kind}|{obj}"
+                    self.changes[okey] = (self.changes[okey] if okey in self.changes else 0) + 1
+                    self.last_change[okey] = at
+                return True
+        return False
+
+    def link_changes(self, obj: str) -> int:
+        key = "fabric-link|{obj}"
+        return self.changes[key] if key in self.changes else 0
+
+    def link_last_change(self, obj: str) -> ?str:
+        return self.last_change.get("fabric-link|{obj}")
