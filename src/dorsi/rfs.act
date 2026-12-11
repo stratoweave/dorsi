@@ -872,6 +872,10 @@ _POLL_PERIOD = 5.0
 # so that it reads as unknown instead of the last state seen.
 _STALE_AFTER_NS = 20 * 1000000000
 
+# Seconds the drift check waits for StratoWeave to read the changed
+# configuration of a switch, see FabricBaseConfigTransformActor
+_RESTORE_WAIT = 30
+
 
 def _srl_oper_status(root: srl25_oper_root) -> ?str:
     """The oper-state of the one interface subscribed to."""
@@ -2123,7 +2127,15 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     switch meanwhile), someone else changed the switch: the change is
     counted, logged and published in the state of the entry, and a resync of
     the device makes StratoWeave read the configuration and send what dorsi
-    wants, which restores it. Checks that find no change cost one read."""
+    wants, which restores it. Checks that find no change cost one read.
+
+    StratoWeave keeps what dorsi wants on a device only after it sent it a
+    change. After a restart of dorsi on switches that already have their
+    configuration it sends none, and a resync then restores nothing. For
+    that case the transform hands StratoWeave the copy from before the
+    change as the configuration to send, once the resync has read the
+    changed one: the diff of the two undoes the change, and from then on
+    StratoWeave keeps what to restore."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
     _oper = base.FabricBaseConfig.new_state(path)
@@ -2185,7 +2197,24 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
                     _oper.state.config_drift.last_change = changes
                     update_oper(_oper)
                     dev.resync()
+                    _restore(generation, before, 0)
         _schedule(generation)
+
+    def _restore(generation: int, before: gdata.Node, waited: int):
+        """Send before as the configuration of the switch, when StratoWeave
+        does not know what to send, once the resync has read the changed
+        configuration. Waits at most _RESTORE_WAIT seconds for it."""
+        if not _running or generation != _generation:
+            return
+        # StratoWeave knows what dorsi wants and sends it after the resync
+        if dev.get_target_conf() is not None:
+            return
+        now = dev.get_running_conf()
+        if now is not None and now.txid != before.txid:
+            print("FabricBaseConfigTransform {path}: StratoWeave has no configuration to restore, sending the one from before the change", err=True)
+            dev.configure(before, dev.get_modules().1, "config-drift-{_drift_count}")
+        elif waited < _RESTORE_WAIT:
+            after 1.0: _restore(generation, before, waited + 1)
 
     def configured(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
