@@ -241,11 +241,9 @@ The service stack is vendor-neutral, and one fabric can mix vendors.
 | Underlay, 5-stage | [`fabric-5stage-mixed`](test/fabric-5stage-mixed/README.md), [`fabric-5stage-mixed-srlss`](test/fabric-5stage-mixed-srlss/README.md) | SR Linux and EOS, five switches: every loopback reachable across five stages. Link and switch failures: traffic moves to the other link without loss, and DORSI reports failure and recovery |
 | Overlay, bridged and routed | [`fabric-3stage`](test/fabric-3stage/README.md) | Bridged over VXLAN and routed between networks; disabling or enabling a port of an ESI-LAG loses no ping |
 | Overlay through a super-spine | [`fabric-5stage-srl`](test/fabric-5stage-srl/README.md) | Layer 2 overlay with an ESI-LAG across the pods |
+| Full 5-stage | [`fabric-5stage`](test/fabric-5stage/README.md) | Ten SR Linux switches on an x86_64 lab host: every leaf reaches every loopback, all BGP sessions up, the layer 2 overlay across both pods with an ESI-LAG spanning them; BFD brings the outage of a hung spine or super-spine under 5 s |
 | Mixed vendors | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md), [`-n9kv`](test/fabric-3stage-mixed-n9kv/README.md), [`-vjunos`](test/fabric-3stage-mixed-vjunos/README.md), [`-all`](test/fabric-3stage-mixed-all/README.md) | Bridged, routed and with server LAGs; all four vendors routed and bridged between every pair of leaves |
 | Operations | labs of SR Linux, NX-OS and vJunos | Removing and adding back servers; a restart from the database; link and switch failures on each vendor |
-
-> [!NOTE]
-> The full 5-stage lab ([`test/fabric-5stage`](test/fabric-5stage/README.md)) has not been deployed: ten SR Linux nodes need much more memory than the 3-stage lab, which already needs about 9 GB.
 
 ## Repository layout
 
