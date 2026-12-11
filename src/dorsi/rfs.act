@@ -1993,11 +1993,12 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-com def FabricBaseConfigTransform(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr):
+com def FabricBaseConfigTransform(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> FabricBaseConfigDynstate:
         return FabricBaseConfigDynstate()
-    dynstate = new_dynstate()
+    # StratoWeave restores the dynstate it kept, after a restart from the database
+    dynstate = restored if restored is not None else new_dynstate()
     return FabricBaseConfigTransformActor(path, update_dynstate, dev, provider, dynstate)
 
 
@@ -2554,11 +2555,12 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
         _poll()
 
 
-com def ServerLagTransform(path, update_dynstate: action(?ServerLagDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
+com def ServerLagTransform(path, update_dynstate: action(?ServerLagDynstate)->None, restored: ?ServerLagDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> ServerLagDynstate:
         return ServerLagDynstate()
-    dynstate = new_dynstate()
+    # StratoWeave restores the dynstate it kept, after a restart from the database
+    dynstate = restored if restored is not None else new_dynstate()
     return ServerLagTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
