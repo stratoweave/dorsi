@@ -18,13 +18,17 @@ export const TOPOLOGY_LABEL_HEIGHT = 16;
 
 const SLOT_WIDTH = 176;
 const TIER_GAP = 150;
+/** Each switch above a tier past the second adds this much room between the two tiers, since each of its lines brings a port label at both ends; at most TIER_GAP_MAX_EXTRA. */
+const TIER_GAP_PER_UPPER_SWITCH = 20;
+const TIER_GAP_MAX_EXTRA = 80;
 const MARGIN_LEFT = 120;
 const MARGIN_RIGHT = 40;
 const MARGIN_TOP = 40;
 const MARGIN_BOTTOM = 40;
 const SERVER_SLOT_WIDTH = 132;
-/** How far from its node a port label may sit, tried in this order until it does not overlap another label. */
-const PORT_LABEL_DISTANCES = [18, 32, 46];
+/** A port label sits at least this far from its node, and moves along its line in these steps until it does not overlap another label. */
+const PORT_LABEL_MIN_DISTANCE = 18;
+const PORT_LABEL_STEP = 4;
 
 /** Top to bottom. */
 const SWITCH_TIERS: { role: SwitchRole; label: string }[] = [
@@ -210,9 +214,9 @@ function isSwitchRole(value: string): value is SwitchRole {
   return value === 'super-spine' || value === 'spine' || value === 'leaf';
 }
 
-/** `ethernet-1/49` becomes `e1/49`, which fits next to the line. */
+/** `ethernet-1/49` (SR Linux) becomes `e1/49` and `Ethernet50` (EOS) `Et50`, as EOS itself shortens it, so that labels fit next to the line. */
 function shortPort(port: string): string {
-  return port.replace(/^ethernet-/, 'e');
+  return port.replace(/^ethernet-/, 'e').replace(/^Ethernet(?=\d)/, 'Et');
 }
 
 function portLabel(port: string, x: number, y: number): TopologyPortLabel {
@@ -231,28 +235,30 @@ function alongY(x1: number, y1: number, x2: number, y2: number, dy: number): { x
 class LabelPlacer {
   private placed: TopologyPortLabel[] = [];
 
-  private collides(label: TopologyPortLabel): boolean {
-    return this.placed.some(
-      (other) =>
-        Math.abs(other.x - label.x) < (other.width + label.width) / 2 + 2 &&
-        Math.abs(other.y - label.y) < TOPOLOGY_LABEL_HEIGHT + 2
-    );
+  /** How much `label` covers the labels placed so far, as an area; 0 when it is clear of them. */
+  private overlap(label: TopologyPortLabel): number {
+    let area = 0;
+    for (const other of this.placed) {
+      const w = (other.width + label.width) / 2 + 2 - Math.abs(other.x - label.x);
+      const h = TOPOLOGY_LABEL_HEIGHT + 2 - Math.abs(other.y - label.y);
+      if (w > 0 && h > 0) area += w * h;
+    }
+    return area;
   }
 
-  /** The label of `port`, on the line that starts at the node end (x1, y1) and runs to (x2, y2). */
+  /** The label of `port`, on the line that starts at the node end (x1, y1) and runs to (x2, y2): the nearest clear spot up to half way, or else the one that covers the least. */
   place(port: string, x1: number, y1: number, x2: number, y2: number): TopologyPortLabel {
-    let first: TopologyPortLabel | null = null;
-    for (const distance of PORT_LABEL_DISTANCES) {
+    const halfway = Math.abs(y2 - y1) / 2 - TOPOLOGY_LABEL_HEIGHT / 2;
+    let best: { label: TopologyPortLabel; overlap: number } | null = null;
+    for (let distance = PORT_LABEL_MIN_DISTANCE; distance <= Math.max(PORT_LABEL_MIN_DISTANCE, halfway); distance += PORT_LABEL_STEP) {
       const at = alongY(x1, y1, x2, y2, distance);
       const label = portLabel(port, at.x, at.y);
-      first ??= label;
-      if (!this.collides(label)) {
-        this.placed.push(label);
-        return label;
-      }
+      const overlap = this.overlap(label);
+      if (best === null || overlap < best.overlap) best = { label, overlap };
+      if (overlap === 0) break;
     }
-    this.placed.push(first!);
-    return first!;
+    this.placed.push(best!.label);
+    return best!.label;
   }
 }
 
@@ -331,8 +337,12 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
 
   const tiers: TopologyTier[] = [];
   const labels = new LabelPlacer();
+  let y = MARGIN_TOP + TOPOLOGY_SWITCH_HEIGHT / 2;
   presentTiers.forEach((tier, index) => {
-    const y = MARGIN_TOP + TOPOLOGY_SWITCH_HEIGHT / 2 + index * TIER_GAP;
+    if (index > 0) {
+      const above = byRole.get(presentTiers[index - 1].role)!.length;
+      y += TIER_GAP + Math.min(TIER_GAP_MAX_EXTRA, TIER_GAP_PER_UPPER_SWITCH * Math.max(0, above - 2));
+    }
     tiers.push({ label: tier.label, y });
     const row = sortSwitches(tier.role, byRole.get(tier.role)!);
     row.forEach((node, position) => {
@@ -341,7 +351,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
     });
   });
 
-  const serverY = MARGIN_TOP + TOPOLOGY_SWITCH_HEIGHT / 2 + presentTiers.length * TIER_GAP;
+  const serverY = y + TIER_GAP;
   if (hasServers) {
     tiers.push({ label: 'Servers', y: serverY });
   }
