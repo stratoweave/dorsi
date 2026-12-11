@@ -8,12 +8,18 @@
   let {
     problems,
     liveState,
-    showFabric = false
+    showFabric = false,
+    shown = null,
+    onshow
   }: {
     problems: FabricProblem[];
     /** Whether any link reports live state; without it there is nothing to judge by. */
     liveState: boolean;
     showFabric?: boolean;
+    /** The id of the problem the map shows. */
+    shown?: string | null;
+    /** Shows a problem on the map; without it there is no button. */
+    onshow?: (problem: FabricProblem) => void;
   } = $props();
 </script>
 
@@ -30,6 +36,15 @@
           <a class="problem__title" href={appHref(problem.href)}>{problem.title}</a>
           {#if showFabric}
             <span class="problem__fabric">{problem.fabric}</span>
+          {/if}
+          {#if onshow}
+            <button
+              class="btn btn-secondary btn-sm problem__show"
+              class:problem__show--active={shown === problem.id}
+              type="button"
+              aria-pressed={shown === problem.id}
+              onclick={() => onshow(problem)}
+            >{shown === problem.id ? 'On the map' : 'Show on map'}</button>
           {/if}
         </div>
         {#each problem.detail as line (line)}
@@ -86,6 +101,15 @@
 
   .problem__title:hover {
     color: var(--sw-accent);
+  }
+
+  .problem__show {
+    margin-left: auto;
+  }
+
+  .problem__show--active {
+    color: var(--sw-accent);
+    border-color: var(--sw-accent-dim);
   }
 
   .problem__fabric {

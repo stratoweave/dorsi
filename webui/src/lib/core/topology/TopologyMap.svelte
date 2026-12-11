@@ -6,12 +6,14 @@
     TOPOLOGY_SWITCH_HEIGHT,
     TOPOLOGY_SWITCH_WIDTH
   } from '$lib/core/topology/model';
+  import { focusOf, primaryKey } from '$lib/core/topology/focus';
   import { OVERLAY_ALL, buildOverlayView, overlayOptions, parseSelection } from '$lib/core/topology/overlay-view';
   import { COLOR_BY_OPTIONS, fabricLinkTone, serverLinkTone, vendorOf, vendorsIn } from '$lib/core/topology/underlay-view';
   import SegmentedControl from '$lib/core/ui/SegmentedControl.svelte';
   import { appHref } from '$lib/core/util/nav';
 
   import type { DeviceSummary } from '$lib/core/orchestron/client';
+  import type { MapTarget } from '$lib/core/topology/focus';
   import type { OverlayTone } from '$lib/core/topology/overlay-view';
   import type { ColorBy, LineTone } from '$lib/core/topology/underlay-view';
   import type { TopologyGraph, TopologyPortLabel, TopologyView } from '$lib/core/topology/model';
@@ -20,8 +22,44 @@
     graph,
     devices = [],
     note = '',
-    view = 'underlay'
-  }: { graph: TopologyGraph; devices?: DeviceSummary[]; note?: string; view?: TopologyView } = $props();
+    view = 'underlay',
+    pin = null,
+    onclearpin
+  }: {
+    graph: TopologyGraph;
+    devices?: DeviceSummary[];
+    note?: string;
+    view?: TopologyView;
+    /** Kept in focus until cleared, such as a problem shown on the map; a new object each time it is set. */
+    pin?: { target: MapTarget; label: string; overlayKey?: string } | null;
+    onclearpin?: () => void;
+  } = $props();
+
+  let hovered = $state<MapTarget | null>(null);
+  // What the pointer is on wins over the pin, while it is there
+  let focus = $derived(focusOf(graph, hovered) ?? focusOf(graph, pin?.target ?? null));
+  let pinPrimary = $derived(focusOf(graph, pin?.target ?? null)?.primary ?? null);
+
+  let canvas: HTMLDivElement | undefined = $state();
+
+  // A new pin selects its network or VRF on the overlay map and brings its target into sight
+  $effect(() => {
+    if (!pin) return;
+    if (pin.overlayKey) selectionKey = pin.overlayKey;
+    const element = canvas?.querySelector('.topology__primary');
+    element?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  });
+
+  function hover(target: MapTarget | null): void {
+    hovered = target;
+  }
+
+  /** dim, when another part of the map is in focus; primary, when this is what is in focus. */
+  function focusClass(inFocus: boolean, key: string): string {
+    if (!focus) return '';
+    if (!inFocus) return 'topology__dim';
+    return key === focus.primary || key === pinPrimary ? 'topology__primary' : '';
+  }
 
   let overlay = $derived(view === 'overlay');
   let selectionKey = $state(OVERLAY_ALL);
@@ -137,8 +175,17 @@
     {/if}
   </div>
 
+  {#if pin && pinPrimary}
+    <div class="topology__pin" role="status">
+      <span class="topology__pin-label">On the map: <strong>{pin.label}</strong></span>
+      {#if onclearpin}
+        <button class="btn btn-secondary btn-sm" type="button" onclick={onclearpin}>Clear</button>
+      {/if}
+    </div>
+  {/if}
+
   <div class="card topology__canvas-card">
-    <div class="card-body topology__canvas-wrap">
+    <div class="card-body topology__canvas-wrap" bind:this={canvas}>
       <svg
         class="topology__svg"
         viewBox={`0 0 ${graph.width} ${graph.height}`}
@@ -160,7 +207,11 @@
           {#each graph.links as link (link.id)}
             <a
               href={appHref(`/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`)}
-              class="topology__link-link"
+              class={`topology__link-link ${focusClass(focus?.links.has(link.id) ?? false, primaryKey('link', link.id))}`}
+              onmouseenter={() => hover({ kind: 'link', id: link.id })}
+              onmouseleave={() => hover(null)}
+              onfocus={() => hover({ kind: 'link', id: link.id })}
+              onblur={() => hover(null)}
               aria-label={`Open fabric link ${link.lowerSwitch} ${link.lowerPort} ↔ ${link.upperSwitch} ${link.upperPort}, status ${link.status}`}
             >
               <title>{`${link.lowerSwitch} ${link.lowerPort} ↔ ${link.upperSwitch} ${link.upperPort}: interfaces ${link.linkStatus}, eBGP ${link.bgpStatus}${link.cablingStatus ? `, cabling ${link.cablingStatus}` : ''}`}</title>
@@ -181,12 +232,13 @@
 
           {#each graph.servers as server (server.name)}
             {#each server.links as link (link.id)}
+              {@const linkFocus = focusClass(focus?.serverLinks.has(link.id) ?? false, primaryKey('server-link', link.id))}
               {#if overlayView}
-                <g class={toneClass(overlayView.serverLinks.get(link.id))}>
+                <g class={`${toneClass(overlayView.serverLinks.get(link.id))} ${linkFocus}`}>
                   <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} class="topology__ov-link"></line>
                 </g>
               {:else}
-                <g class="topology__server-link-group">
+                <g class={`topology__server-link-group ${linkFocus}`}>
                   <line
                     x1={link.x1}
                     y1={link.y1}
@@ -205,7 +257,14 @@
         <g class="topology__servers">
           {#each graph.servers as server (server.name)}
             {@const ov = overlayView?.servers.get(server.name)}
-            <a href={appHref(`/services/ip-fabric-server/${encodeURIComponent(server.routeId)}`)}>
+            <a
+              href={appHref(`/services/ip-fabric-server/${encodeURIComponent(server.routeId)}`)}
+              class={focusClass(focus?.servers.has(server.name) ?? false, primaryKey('server', server.name))}
+              onmouseenter={() => hover({ kind: 'server', name: server.name })}
+              onmouseleave={() => hover(null)}
+              onfocus={() => hover({ kind: 'server', name: server.name })}
+              onblur={() => hover(null)}
+            >
               {#if ov}<title>{ov.title}</title>{/if}
               <g class={`topology__server ${ov ? toneClass(ov.tone) : ''}`} transform={`translate(${server.x}, ${server.y})`}>
                 <rect
@@ -229,7 +288,14 @@
           {#each graph.switches as node (node.name)}
             {@const ov = overlayView?.switches.get(node.name)}
             {@const vendor = vendorOf(node.type)}
-            <a href={appHref(`/devices/${encodeURIComponent(node.name)}`)}>
+            <a
+              href={appHref(`/devices/${encodeURIComponent(node.name)}`)}
+              class={focusClass(focus?.switches.has(node.name) ?? false, primaryKey('switch', node.name))}
+              onmouseenter={() => hover({ kind: 'switch', name: node.name })}
+              onmouseleave={() => hover(null)}
+              onfocus={() => hover({ kind: 'switch', name: node.name })}
+              onblur={() => hover(null)}
+            >
               {#if ov}
                 <title>{ov.title}</title>
               {:else}
@@ -530,6 +596,51 @@
 
   .pill--miscabled {
     color: var(--sw-warning);
+  }
+
+  /* Focus: what is not part of it steps back, the target itself stands out */
+  .topology__dim {
+    opacity: 0.16;
+    transition: opacity 0.15s ease;
+  }
+
+  .topology__primary .topology__link,
+  .topology__primary .topology__ov-link {
+    stroke-width: 4;
+    filter: drop-shadow(0 0 4px rgb(var(--sw-accent-rgb) / 0.8));
+  }
+
+  .topology__primary .topology__switch-core,
+  .topology__primary .topology__server-core {
+    stroke-width: 3;
+    filter: drop-shadow(0 0 6px rgb(var(--sw-accent-rgb) / 0.7));
+  }
+
+  .topology__pin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--sw-accent-dim);
+    border-radius: var(--sw-radius-md);
+    background: var(--sw-accent-glow);
+    font-size: 13px;
+    color: var(--sw-text-secondary);
+  }
+
+  .topology__pin-label {
+    overflow-wrap: anywhere;
+  }
+
+  .topology__pin-label strong {
+    color: var(--sw-text-primary);
+    font-family: var(--sw-font-mono);
+    font-weight: 600;
+  }
+
+  .topology__pin .btn {
+    margin-left: auto;
   }
 
   .topology__colorby {

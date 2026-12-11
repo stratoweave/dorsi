@@ -1,3 +1,6 @@
+import { selectionKey } from '$lib/core/topology/overlay-view';
+
+import type { MapTarget } from '$lib/core/topology/focus';
 import type { LldpNeighbor, OverlayPlacement, TopologyGraph, TopologyLink, TopologyServer, TopologyServerLink } from '$lib/core/topology/model';
 
 export type ProblemSeverity = 'danger' | 'warning';
@@ -13,6 +16,11 @@ export interface FabricProblem {
   hint: string;
   /** The page of the link or switch, for appHref. */
   href: string;
+  /** What to put in focus on the map. */
+  target: MapTarget;
+  /** The map that shows it, with the network or VRF to select on the overlay map. */
+  view: 'underlay' | 'overlay';
+  overlayKey?: string;
 }
 
 function linkName(link: TopologyLink): string {
@@ -53,7 +61,12 @@ const BGP_GRACE_SECONDS = 120;
 
 /** The problems of one link, the cause first: a miscabled link also has its eBGP session down. */
 function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
-  const base = { fabric, href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}` };
+  const base = {
+    fabric,
+    href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`,
+    target: { kind: 'link', id: link.id } as MapTarget,
+    view: 'underlay' as const
+  };
   if (link.cablingStatus === 'mismatch') {
     const detail = mismatchedEnds(link);
     if (detail.length === 0) detail.push(`${linkName(link)}: an end sees another switch or port over LLDP.`);
@@ -128,7 +141,9 @@ function silentSwitchProblem(fabric: string, name: string): FabricProblem {
     title: `No state from ${name}`,
     detail: [`DORSI gets no state from ${name}, so the state of its links is unknown.`],
     hint: 'Check that the switch is running and that its management address answers NETCONF.',
-    href: `/devices/${encodeURIComponent(name)}`
+    href: `/devices/${encodeURIComponent(name)}`,
+    target: { kind: 'switch', name },
+    view: 'underlay'
   };
 }
 
@@ -138,7 +153,7 @@ function serverLinkName(link: TopologyServerLink, server: string): string {
 
 /** The problems of the links of one server. Only the leaf end of a server link can be read. */
 function serverProblems(fabric: string, server: TopologyServer, silent: Set<string>): FabricProblem[] {
-  const base = { fabric, href: `/services/ip-fabric-server/${encodeURIComponent(server.routeId)}` };
+  const base = { fabric, href: `/services/ip-fabric-server/${encodeURIComponent(server.routeId)}`, view: 'underlay' as const };
   const working = server.links.filter((link) => link.linkStatus === 'up' && link.cablingStatus !== 'mismatch');
   const problems: FabricProblem[] = [];
   for (const link of server.links) {
@@ -146,6 +161,7 @@ function serverProblems(fabric: string, server: TopologyServer, silent: Set<stri
     if (link.cablingStatus === 'mismatch' && link.neighbor) {
       problems.push({
         ...base,
+        target: { kind: 'server-link', id: link.id },
         id: `${server.name}|${link.id}|cabling`,
         severity: 'danger',
         title: `Miscabled server link ${serverLinkName(link, server.name)}`,
@@ -156,6 +172,7 @@ function serverProblems(fabric: string, server: TopologyServer, silent: Set<stri
       const others = working.map((other) => other.switchName).filter((name) => name !== link.switchName);
       problems.push({
         ...base,
+        target: { kind: 'server-link', id: link.id },
         id: `${server.name}|${link.id}|link`,
         // A server that still has a working link has lost redundancy, not its connection
         severity: working.length > 0 ? 'warning' : 'danger',
@@ -182,7 +199,11 @@ function serverProblems(fabric: string, server: TopologyServer, silent: Set<stri
  * with its ports down is a server link problem already.
  */
 function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): FabricProblem[] {
-  const base = { fabric: graph.fabric, href: `/devices/${encodeURIComponent(placement.switchName)}` };
+  const base = {
+    fabric: graph.fabric,
+    href: `/devices/${encodeURIComponent(placement.switchName)}`,
+    view: 'overlay' as const
+  };
   const id = `${placement.kind}|${placement.owner}|${placement.name}|${placement.switchName}`;
   if (placement.kind !== 'lag') {
     const what = placement.kind === 'network' ? 'Network' : 'VRF';
@@ -195,6 +216,8 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
     if (detail.length === 0) return [];
     return [{
       ...base,
+      target: { kind: 'switch', name: placement.switchName },
+      overlayKey: selectionKey({ kind: placement.kind, tenant: placement.owner, name: placement.name }),
       id,
       severity: 'danger',
       title: `${what} ${placement.owner}/${placement.name} down on ${placement.switchName}`,
@@ -212,6 +235,7 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
     return [{
       ...base,
       href: serverHref,
+      target: { kind: 'server', name: placement.owner, switchName: placement.switchName },
       id,
       severity: 'danger',
       title: `LAG ${placement.name} of ${placement.owner} down on ${placement.switchName}`,
@@ -225,6 +249,7 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
     return [{
       ...base,
       href: serverHref,
+      target: { kind: 'server', name: placement.owner, switchName: placement.switchName },
       id,
       severity: 'danger',
       title: `Ethernet segment of ${placement.owner} down on ${placement.switchName}`,

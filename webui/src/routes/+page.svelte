@@ -26,6 +26,7 @@
   import { startPolling } from '$lib/core/util/poll';
 
   import type { FabricPayload, TopologyGraph, TopologyView } from '$lib/core/topology/model';
+  import type { FabricProblem } from '$lib/core/topology/problems';
 
   const modules = listServiceModules();
 
@@ -41,6 +42,23 @@
 
   // Kept in the URL (?view=overlay) so that a link opens the same view
   let topologyView = $state<TopologyView>(viewFromUrl(page.url.searchParams.get('view')));
+
+  /** The problem shown on the map; a new object on each click, so that it is brought into sight again. */
+  let shownProblem = $state.raw<FabricProblem | null>(null);
+  let topologySection: HTMLElement | undefined = $state();
+
+  function showProblem(problem: FabricProblem): void {
+    if (topologyView !== problem.view) changeTopologyView(problem.view);
+    shownProblem = { ...problem };
+    topologySection?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // The same object until another problem is shown: the map reacts to a new one only, not to each poll
+  let shownPin = $derived(
+    shownProblem
+      ? { fabric: shownProblem.fabric, target: shownProblem.target, label: shownProblem.title, overlayKey: shownProblem.overlayKey }
+      : null
+  );
 
   function changeTopologyView(next: TopologyView): void {
     topologyView = next;
@@ -237,11 +255,17 @@
       <div class="section-head">
         <h2>Problems</h2>
       </div>
-      <FabricProblems {problems} {liveState} showFabric={topologyGraphs.length > 1} />
+      <FabricProblems
+        {problems}
+        {liveState}
+        showFabric={topologyGraphs.length > 1}
+        shown={shownProblem?.id ?? null}
+        onshow={showProblem}
+      />
     </section>
   {/if}
 
-  <section class="overview__section" data-tour="topology">
+  <section class="overview__section" data-tour="topology" bind:this={topologySection}>
     <div class="section-head">
       <h2>Fabric Topology</h2>
       <SegmentedControl
@@ -263,7 +287,14 @@
         {#if topologyView === 'table'}
           <TopologyTable {graph} note={topologyNote} />
         {:else}
-          <TopologyMap {graph} {devices} note={topologyNote} view={topologyView} />
+          <TopologyMap
+            {graph}
+            {devices}
+            note={topologyNote}
+            view={topologyView}
+            pin={shownPin?.fabric === graph.fabric ? shownPin : null}
+            onclearpin={() => (shownProblem = null)}
+          />
         {/if}
       {/each}
     {/if}
