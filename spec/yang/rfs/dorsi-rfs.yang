@@ -73,10 +73,12 @@ module dorsi-rfs {
             leaf evpn {
                 status deprecated;
                 description
-                    "No longer set: EVPN is the fabric-evpn entry of the
-                     switch. Kept so that a database written by an earlier
-                     dorsi still loads; the base configuration renders EVPN
-                     for it until the CFS recomputes the switch.";
+                    "No longer set nor read: EVPN is the fabric-evpn entry
+                     of the switch. Kept so that a database written by an
+                     earlier dorsi still loads (StratoWeave refuses data of a
+                     removed node); dorsi recomputes the RFS entries when it
+                     starts, which drops it. Remove it once no such database
+                     is left.";
                 type boolean;
                 default false;
             }
