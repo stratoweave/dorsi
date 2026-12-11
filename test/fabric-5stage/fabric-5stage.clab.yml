@@ -1,9 +1,12 @@
 name: dorsi-fabric-5stage
 prefix: __lab-name
 
+# Fixed management addresses: ip-fabric*.xml gives the SR Linux switches
+# theirs as management-address, which dorsi connects to and shows. SR Linux
+# still takes the address from DHCP, so the two must agree.
 mgmt:
   network: dorsi-fabric-5stage
-  ipv4-subnet: auto
+  ipv4-subnet: 172.31.44.0/24
   ipv6-subnet: auto
 
 topology:
@@ -14,38 +17,52 @@ topology:
       startup-config: srl-startup.conf
   nodes:
     leaf1:
+      mgmt-ipv4: 172.31.44.11
       kind: nokia_srlinux
     leaf2:
+      mgmt-ipv4: 172.31.44.12
       kind: nokia_srlinux
     leaf3:
+      mgmt-ipv4: 172.31.44.13
       kind: nokia_srlinux
     leaf4:
+      mgmt-ipv4: 172.31.44.14
       kind: nokia_srlinux
     spine1:
+      mgmt-ipv4: 172.31.44.21
       kind: nokia_srlinux
     spine2:
+      mgmt-ipv4: 172.31.44.22
       kind: nokia_srlinux
     spine3:
+      mgmt-ipv4: 172.31.44.23
       kind: nokia_srlinux
     spine4:
+      mgmt-ipv4: 172.31.44.24
       kind: nokia_srlinux
     superspine1:
+      mgmt-ipv4: 172.31.44.31
       kind: nokia_srlinux
     superspine2:
+      mgmt-ipv4: 172.31.44.32
       kind: nokia_srlinux
     server1:
+      mgmt-ipv4: 172.31.44.41
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
     server2:
+      mgmt-ipv4: 172.31.44.42
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
     server3:
+      mgmt-ipv4: 172.31.44.43
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
     sweave:
+      mgmt-ipv4: 172.31.44.10
       kind: linux
       image: dorsi-sweave-base
       image-pull-policy: if-not-present
