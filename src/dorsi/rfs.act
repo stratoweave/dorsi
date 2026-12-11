@@ -3,6 +3,8 @@ import std.xml as xml
 
 import yang.gdata as gdata
 import stratoweave.device as swdev
+import stratoweave.ttt as ttt
+import yang.type as ytype
 
 import dorsi.layers.base_1 as base
 import dorsi.layers.y_1 as y_1
@@ -1058,7 +1060,7 @@ def junos_lldp_neighbor(reply: xml.Node) -> (?str, ?str):
     return (None, None)
 
 
-actor _JunosPortPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None):
+actor _JunosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None):
     """Polls the state of a port of a vJunos-switch and, for a fabric port,
     of the BGP session over it, with Junos RPCs. Each reply passes on the last
     state of the others; a device that does not answer passes on nothing."""
@@ -1210,7 +1212,7 @@ def nxos_bgp_status(reply: xml.Node, peer_address: str) -> ?str:
     return None
 
 
-actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None):
+actor _NxosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?str, ?str)->None):
     """Polls the state of a port of an NX-OS and of the BGP session over it,
     with one <get> per poll. A device that does not answer passes on
     nothing."""
@@ -1254,12 +1256,12 @@ actor _NxosPortPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str, ?st
         _poll()
 
 
-com def FabricInterfaceTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr):
+com def FabricInterfaceTransform(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     return FabricInterfaceTransformActor(path, update_oper, dev, provider)
 
 
-actor FabricInterfaceTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_interface_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _subs = gdata.SubscriptionManager(provider, str(path))
     _oper = base.FabricInterface.new_state(path)
     var _last_delivery: ?int = None
@@ -1939,12 +1941,12 @@ class ServerLag(base.ServerLag):
         raise UnsupportedDevice()
 
 
-com def ServerPortTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr):
+com def ServerPortTransform(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     return ServerPortTransformActor(path, update_oper, dev, provider)
 
 
-actor ServerPortTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_port_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _subs = gdata.SubscriptionManager(provider, str(path))
     _oper = base.ServerPort.new_state(path)
     var _last_delivery: ?int = None
@@ -2061,20 +2063,76 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-com def FabricBaseConfigTransform(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, dev: swdev.DeviceMgr):
+def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
+    """What a diff of a configuration does, one path and new value per
+    entry, such as /network-instance[name=t1-web]/admin-state: disable, at
+    most limit of them. A removed node says removed, a list entry is named
+    by its keys."""
+    out: list[str] = []
+
+    def walk(node: gdata.Node, path: str, skip: set[str]):
+        if len(out) >= limit:
+            return
+        if isinstance(node, gdata.Leaf):
+            out.append("{path}: {ytype.str_value(node.val)}")
+        elif isinstance(node, gdata.LeafList):
+            out.append("{path}: {', '.join([ytype.str_value(e.val) for e in node.entries])}")
+        elif isinstance(node, gdata.Delete) or isinstance(node, gdata.Absent):
+            out.append("{path}: removed")
+        elif isinstance(node, gdata.List):
+            key_names = set([k.name for k in node.keys])
+            for entry in node.elements.values():
+                keys = ",".join(["{k.name}={ytype.str_value(entry.get_leaf(k).val)}" for k in node.keys])
+                walk(entry, "{path}[{keys}]", key_names)
+        else:
+            if isinstance(node, gdata.Create) or isinstance(node, gdata.Replace):
+                out.append("{path}: added")
+                return
+            for id, child in node.children.items():
+                if id.name not in skip:
+                    walk(child, "{path}/{id.name}", set())
+
+    walk(diff, "", set())
+    return out
+
+
+def utc_timestamp(seconds: int) -> str:
+    """seconds since the epoch as 2026-12-11T12:00:00Z"""
+    tm = time.gmtime(seconds)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (tm.0, tm.1, tm.2, tm.3, tm.4, tm.5)
+
+
+com def FabricBaseConfigTransform(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> FabricBaseConfigDynstate:
         return FabricBaseConfigDynstate()
     # StratoWeave restores the dynstate it kept, after a restart from the database
     dynstate = restored if restored is not None else new_dynstate()
-    return FabricBaseConfigTransformActor(path, update_dynstate, dev, provider, dynstate)
+    return FabricBaseConfigTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
-actor FabricBaseConfigTransformActor(path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
+actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
     """Follows the VLAN interfaces an EOS switch makes of its own, for the
-    transform to keep them in the configuration."""
+    transform to keep them in the configuration, and checks every
+    config-check-interval seconds that the configuration of the switch is
+    the one dorsi sent.
+
+    The check reads the configuration from the switch and compares it with
+    the copy StratoWeave keeps of what the switch runs. When they differ and
+    the copy did not change during the read (dorsi did not configure the
+    switch meanwhile), someone else changed the switch: the change is
+    counted, logged and published in the state of the entry, and a resync of
+    the device makes StratoWeave read the configuration and send what dorsi
+    wants, which restores it. Checks that find no change cost one read."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
+    _oper = base.FabricBaseConfig.new_state(path)
+    var _running = True
+    var _interval = 0
+    # Each new interval starts a new chain of checks; an older one stops
+    var _generation = 0
+    var _drift_count = 0
+    var _error_logged = False
 
     def on_eos(root: ?eos436_oper_root, err: ?Exception):
         # A failed poll leaves the interfaces as they were last seen
@@ -2090,18 +2148,62 @@ actor FabricBaseConfigTransformActor(path, update_dynstate: action(?FabricBaseCo
                 _dynstate.eos_dynamic_vlan_interface = found
                 update_dynstate(_dynstate)
 
+    def _schedule(generation: int):
+        if _running and generation == _generation and _interval > 0:
+            after float(_interval): _check(generation)
+
+    def _check(generation: int):
+        if not _running or generation != _generation:
+            return
+        before = dev.get_running_conf()
+        # Nothing to compare with before StratoWeave has read or configured
+        # the switch, nor while it is not connected
+        if before is not None and len(dev.get_unconnected_adapters()) == 0:
+            dev.fetch_config(lambda conf, err: _on_fetched(generation, before, conf, err))
+        else:
+            _schedule(generation)
+
+    def _on_fetched(generation: int, before: gdata.Node, conf: ?gdata.Node, err: ?Exception):
+        if not _running or generation != _generation:
+            return
+        if err is not None:
+            if not _error_logged:
+                print("FabricBaseConfigTransform {path}: reading the configuration failed: {err}", err=True)
+                _error_logged = True
+        elif conf is not None:
+            _error_logged = False
+            now = dev.get_running_conf()
+            # dorsi configured the switch during the read: compare next time
+            if now is not None and now.txid == before.txid:
+                diff = gdata.diff(before, conf)
+                if diff is not None:
+                    changes = config_changes(diff)
+                    _drift_count += 1
+                    print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
+                    _oper.state.config_drift.count = u64(_drift_count)
+                    _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
+                    _oper.state.config_drift.last_change = changes
+                    update_oper(_oper)
+                    dev.resync()
+        _schedule(generation)
+
     def on_conf(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
         if _EOS_MODULE in dev.get_modules().0:
             eos_dst = eos436_oper.dst(on_eos)
             want.add(eos_dst.deliver({eos436_oper.subs.interfaces.interface.name.subscribe(period=_POLL_PERIOD)}))
         _subs.declare(want)
+        interval = int(conf.config_check_interval)
+        if interval != _interval:
+            _interval = interval
+            _generation += 1
+            _schedule(_generation)
 
     def shutdown():
-        pass
+        _running = False
 
 
-actor _OverlayPoll(path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: action(?srl25_oper_root)->None, on_eos: action(?eos436_oper_root, ?Exception)->None):
+actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: action(?srl25_oper_root)->None, on_eos: action(?eos436_oper_root, ?Exception)->None):
     """Polls subscriptions from an SR Linux or Arista EOS device and hands
     each delivery to on_srl or on_eos, and None once the device stops
     answering, like FabricInterfaceTransform. An EOS error goes to on_eos,
@@ -2208,7 +2310,7 @@ def _eos_network_status(root: ?eos436_oper_root) -> (?str, ?str):
     return (None, None)
 
 
-actor _JunosMacVrfPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
+actor _JunosMacVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a MAC-VRF on a vJunos-switch with a Junos RPC, as
     _JunosPortPoll does for a port: its EVPN instance tells both states. After
     _STALE_AFTER_NS without a reply the state is reported unknown."""
@@ -2336,7 +2438,7 @@ def nxos_network_status(reply: xml.Node) -> (?str, ?str):
     return (oper_status, evpn_status)
 
 
-actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
+actor _NxosVniPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a network or a VRF and of its VNI on an NX-OS with
     one <get> per poll, as _NxosPortPoll does for a port. After _STALE_AFTER_NS without a reply the state is
     reported unknown."""
@@ -2385,12 +2487,12 @@ actor _NxosVniPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->Non
         _poll()
 
 
-com def MacVrfTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr):
+com def MacVrfTransform(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     return MacVrfTransformActor(path, update_oper, dev, provider)
 
 
-actor MacVrfTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor MacVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__mac_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _oper = base.MacVrf.new_state(path)
     var _running = True
     var _junos_poll: ?_JunosMacVrfPoll = None
@@ -2461,7 +2563,7 @@ def vjunos_vrf_status(reply: xml.Node, name: str, vni: u64) -> (?str, ?str):
     return (None, None)
 
 
-actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
+actor _VjunosVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a VRF on a vJunos-switch, as _NxosVniPoll does on an
     NX-OS"""
     var _name: ?str = None
@@ -2510,12 +2612,12 @@ actor _VjunosVrfPoll(path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->N
         _poll()
 
 
-com def IpVrfTransform(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
+com def IpVrfTransform(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     return IpVrfTransformActor(path, update_oper, dev, provider)
 
 
-actor IpVrfTransformActor(path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
+actor IpVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__ip_vrf_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider):
     _oper = base.IpVrf.new_state(path)
     var _running = True
     var _nxos_poll: ?_NxosVniPoll = None
@@ -2623,7 +2725,7 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
         _poll()
 
 
-com def ServerLagTransform(path, update_dynstate: action(?ServerLagDynstate)->None, restored: ?ServerLagDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
+com def ServerLagTransform(path: ttt.Path, update_dynstate: action(?ServerLagDynstate)->None, restored: ?ServerLagDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> ServerLagDynstate:
         return ServerLagDynstate()
@@ -2632,7 +2734,7 @@ com def ServerLagTransform(path, update_dynstate: action(?ServerLagDynstate)->No
     return ServerLagTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
-actor ServerLagTransformActor(path, update_dynstate: action(?ServerLagDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
+actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLagDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__server_lag_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: ServerLagDynstate):
     _oper = base.ServerLag.new_state(path)
     _dynstate = dynstate
     var _running = True

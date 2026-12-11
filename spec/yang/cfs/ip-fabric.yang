@@ -26,6 +26,19 @@ module ip-fabric {
         type string;
       }
 
+      leaf config-check-interval {
+        type uint32;
+        units seconds;
+        default 60;
+        description
+          "How often dorsi reads the configuration of each switch to find
+           changes made outside dorsi, such as by hand on the switch. dorsi
+           restores its configuration and reports the change in the state
+           of the switch. A switch that tells dorsi of each change of its
+           configuration (RFC 6470) is restored at once as well. 0 turns
+           the check off.";
+      }
+
       list switch {
         key name;
         unique id;
@@ -95,6 +108,37 @@ module ip-fabric {
           description
             "Five-stage spine or superspine plane. Every pod must have
              a spine in each plane; every plane must have a superspine.";
+        }
+        container state {
+          config false;
+          description
+            "State of the switch, lifted from its RFS fabric-base-config
+             entry.";
+          container config-drift {
+            description
+              "Changes to the configuration of the switch that dorsi did
+               not make, found since dorsi started. dorsi restores its
+               configuration when it finds one.";
+            leaf count {
+              type uint32;
+              description "How many times a change was found.";
+            }
+            leaf last-detected {
+              type string;
+              description
+                "When the last change was found, in UTC, such as
+                 2026-12-11T12:00:00Z.";
+            }
+            leaf-list last-change {
+              type string;
+              ordered-by user;
+              description
+                "What the last change did to the configuration dorsi had
+                 sent, one path and new value per entry, such as
+                 /network-instance[name=t1-web]/admin-state: disable. At
+                 most ten.";
+            }
+          }
         }
       }
 
