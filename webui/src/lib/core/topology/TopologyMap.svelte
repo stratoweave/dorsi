@@ -7,10 +7,13 @@
     TOPOLOGY_SWITCH_WIDTH
   } from '$lib/core/topology/model';
   import { OVERLAY_ALL, buildOverlayView, overlayOptions, parseSelection } from '$lib/core/topology/overlay-view';
+  import { COLOR_BY_OPTIONS, fabricLinkTone, serverLinkTone, vendorOf, vendorsIn } from '$lib/core/topology/underlay-view';
+  import SegmentedControl from '$lib/core/ui/SegmentedControl.svelte';
   import { appHref } from '$lib/core/util/nav';
 
   import type { DeviceSummary } from '$lib/core/orchestron/client';
   import type { OverlayTone } from '$lib/core/topology/overlay-view';
+  import type { ColorBy, LineTone } from '$lib/core/topology/underlay-view';
   import type { TopologyGraph, TopologyPortLabel, TopologyView } from '$lib/core/topology/model';
 
   let {
@@ -26,6 +29,9 @@
   let selection = $derived(parseSelection(graph, selectionKey));
   let options = $derived(overlayOptions(graph));
   let overlayView = $derived(overlay ? buildOverlayView(graph, selection) : null);
+  let colorBy = $state<ColorBy>('status');
+  let byVendor = $derived(!overlay && colorBy === 'vendor');
+  let vendors = $derived(vendorsIn(graph.switches.map((node) => node.type)));
   let tenantCount = $derived(new Set([...graph.networks, ...graph.vrfs].map((entry) => entry.tenant)).size);
 
   let deviceByName = $derived(new Map(devices.map((device) => [device.name, device])));
@@ -47,6 +53,10 @@
 
   function subtitle(role: string, id: number | null): string {
     return id === null ? role : `${role} · id ${id}`;
+  }
+
+  function lineClass(tone: LineTone): string {
+    return tone === 'unknown' || tone === 'plain' ? '' : `topology__link--${tone}`;
   }
 
   function toneClass(tone: OverlayTone | undefined): string {
@@ -97,6 +107,11 @@
       <span class="pill pill--miscabled"><span class="dot"></span>{linksMiscabled} miscabled</span>
     {/if}
     <span class="pill"><span class="dot"></span>{serverCount} servers</span>
+    {/if}
+    {#if !overlay}
+      <div class="topology__colorby">
+        <SegmentedControl label="Color by" options={COLOR_BY_OPTIONS} value={colorBy} onchange={(next) => (colorBy = next)} />
+      </div>
     {/if}
     {#if overlay}
       <label class="topology__select">
@@ -154,10 +169,7 @@
                 y1={link.y1}
                 x2={link.x2}
                 y2={link.y2}
-                class="topology__link"
-                class:topology__link--up={link.status === 'up'}
-                class:topology__link--down={link.status === 'down'}
-                class:topology__link--miscabled={link.cablingStatus === 'mismatch'}
+                class={`topology__link ${overlay ? '' : lineClass(fabricLinkTone(link, colorBy))}`}
               ></line>
               <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} class="topology__link-hit"></line>
               {#if !overlay}
@@ -180,9 +192,7 @@
                     y1={link.y1}
                     x2={link.x2}
                     y2={link.y2}
-                    class="topology__link topology__link--server"
-                    class:topology__link--down={link.linkStatus === 'down'}
-                    class:topology__link--miscabled={link.cablingStatus === 'mismatch'}
+                    class={`topology__link topology__link--server ${lineClass(serverLinkTone(link, colorBy))}`}
                   ></line>
                   {@render portLabel(link.serverLabel)}
                   {@render portLabel(link.switchLabel)}
@@ -218,12 +228,17 @@
         <g class="topology__switches">
           {#each graph.switches as node (node.name)}
             {@const ov = overlayView?.switches.get(node.name)}
+            {@const vendor = vendorOf(node.type)}
             <a href={appHref(`/devices/${encodeURIComponent(node.name)}`)}>
-              {#if ov}<title>{ov.title}</title>{/if}
+              {#if ov}
+                <title>{ov.title}</title>
+              {:else}
+                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})`}</title>
+              {/if}
               <g
-                class={`topology__switch ${ov ? toneClass(ov.tone) : ''}`}
-                class:topology__switch--noconfig={!ov && noConfig(node.name)}
-                class:topology__switch--pending={!ov && pending(node.name)}
+                class={`topology__switch ${ov ? toneClass(ov.tone) : ''} ${byVendor ? `topology__vendor topology__vendor--${vendor.key}` : ''}`}
+                class:topology__switch--noconfig={!ov && !byVendor && noConfig(node.name)}
+                class:topology__switch--pending={!ov && !byVendor && pending(node.name)}
                 transform={`translate(${node.x}, ${node.y})`}
               >
                 <rect
@@ -236,7 +251,7 @@
                 ></rect>
                 <text class="topology__switch-name" text-anchor="middle">
                   <tspan x="0" y="-3">{node.name}</tspan>
-                  <tspan x="0" y="13">{ov ? ov.subtitle : subtitle(node.role, node.id)}</tspan>
+                  <tspan x="0" y="13">{ov ? ov.subtitle : byVendor ? vendor.label : subtitle(node.role, node.id)}</tspan>
                 </text>
               </g>
             </a>
@@ -269,12 +284,35 @@
       {@render boxKey('topology__key-ov topology__key-ov--unknown', 'No state yet')}
       {@render boxKey('topology__key-ov topology__key-ov--none', 'Not part of the selection')}
       <li class="topology__legend-note">Server lines show the LAG and its ethernet segment where the server has one.</li>
+    {:else if colorBy === 'vendor'}
+      {#each vendors as vendor (vendor.key)}
+        <li class={`topology__vendor topology__vendor--${vendor.key}`}>
+          <svg class="topology__key" viewBox="0 0 28 14" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="12" rx="3" class="topology__switch-core"></rect>
+          </svg>
+          {vendor.label}
+        </li>
+      {/each}
     {:else}
-      {@render lineKey('topology__link topology__link--up', 'Up: interfaces and eBGP')}
-      {@render lineKey('topology__link topology__link--down', 'Down')}
-      {@render lineKey('topology__link topology__link--miscabled', 'Miscabled (LLDP)')}
-      {@render lineKey('topology__link', 'No live state')}
-      {@render lineKey('topology__link topology__link--server', 'Server link')}
+      {#if colorBy === 'status'}
+        {@render lineKey('topology__link topology__link--up', 'Up: interfaces and eBGP')}
+        {@render lineKey('topology__link topology__link--down', 'Down')}
+        {@render lineKey('topology__link topology__link--miscabled', 'Miscabled (LLDP)')}
+        {@render lineKey('topology__link', 'No live state')}
+        {@render lineKey('topology__link topology__link--server', 'Server link')}
+      {:else if colorBy === 'cabling'}
+        {@render lineKey('topology__link topology__link--up', 'Cabled as described')}
+        {@render lineKey('topology__link topology__link--miscabled', 'Miscabled')}
+        {@render lineKey('topology__link topology__link--down', 'No LLDP neighbor')}
+        {@render lineKey('topology__link', 'Not reported')}
+      {:else}
+        {@render lineKey('topology__link topology__link--up', colorBy === 'bgp' ? 'eBGP session up' : 'Interfaces up')}
+        {@render lineKey('topology__link topology__link--down', colorBy === 'bgp' ? 'eBGP session down' : 'Interfaces down')}
+        {@render lineKey('topology__link', 'No live state')}
+        {#if colorBy === 'bgp'}
+          {@render lineKey('topology__link topology__link--muted', 'Server link (no eBGP)')}
+        {/if}
+      {/if}
       {@render boxKey('topology__switch-core topology__key-pending', 'Pending approval')}
       {@render boxKey('topology__switch-core topology__key-noconfig', 'No running config')}
     {/if}
@@ -367,8 +405,25 @@
     stroke-dasharray: 2 4;
   }
 
+  .topology__link--muted {
+    stroke: rgb(var(--sw-line-rgb) / 0.18);
+    stroke-width: 1.2;
+    stroke-dasharray: none;
+  }
+
   .topology__link--server {
     stroke: rgb(var(--sw-line-rgb) / 0.30);
+    stroke-dasharray: 5 4;
+  }
+
+  .topology__link--server.topology__link--up {
+    stroke: rgb(var(--sw-success-rgb) / 0.85);
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+
+  .topology__link--server.topology__link--muted {
+    stroke: rgb(var(--sw-line-rgb) / 0.12);
     stroke-dasharray: 5 4;
   }
 
@@ -475,6 +530,33 @@
 
   .pill--miscabled {
     color: var(--sw-warning);
+  }
+
+  .topology__colorby {
+    margin-left: auto;
+  }
+
+  /* Vendor colours: kept apart from the status colours (green, red, amber) */
+  .topology__vendor--nokia { --vendor: #60a5fa; }
+  .topology__vendor--cisco-nxos { --vendor: #2dd4bf; }
+  .topology__vendor--cisco-iosxr { --vendor: #fdba74; }
+  .topology__vendor--juniper { --vendor: #a78bfa; }
+  .topology__vendor--arista { --vendor: #f472b6; }
+  .topology__vendor--other { --vendor: #94a3b8; }
+
+  .topology__vendor .topology__switch-core {
+    stroke: var(--vendor);
+    stroke-width: 2;
+    fill: color-mix(in srgb, var(--vendor) 14%, rgb(var(--sw-navy-rgb) / 0.92));
+  }
+
+  .topology__switch.topology__vendor:hover .topology__switch-core {
+    stroke: var(--vendor);
+    fill: color-mix(in srgb, var(--vendor) 24%, rgb(var(--sw-navy-rgb) / 0.92));
+  }
+
+  .topology__switch.topology__vendor .topology__switch-name tspan:last-child {
+    fill: var(--vendor);
   }
 
   .topology__select {
