@@ -74,6 +74,20 @@ module ip-fabric {
              Cisco NX-OS dorsi does not manage routes: it leaves the default
              route of the management VRF as the switch has it.";
         }
+        leaf maintenance {
+          type boolean;
+          default false;
+          description
+            "Whether the switch is in maintenance, such as before a planned
+             restart. dorsi drains it: the switch prepends its AS number
+             three times to the routes it advertises, so that traffic avoids
+             it while the fabric has another path, and a leaf shuts down its
+             ports to the dual-homed servers attached to the overlay, which
+             go on over their other leaf. A server whose other leaf is in
+             maintenance too keeps its ports. Problems of the switch are
+             expected while it is in maintenance, the Web UI shows them
+             apart.";
+        }
         leaf role {
           type enumeration {
             enum leaf;
