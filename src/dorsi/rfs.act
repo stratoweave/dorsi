@@ -1091,21 +1091,21 @@ actor _JunosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
         _error_logged = False
         on_state(_oper_status, _bgp_status, _neighbor.0, _neighbor.1)
 
-    def on_port(reply: ?xml.Node, err: ?Exception, port: str):
+    def port_received(reply: ?xml.Node, err: ?Exception, port: str):
         if err is not None:
             _failed(err)
         elif reply is not None:
             _oper_status = vjunos_oper_status(reply)
             _publish()
 
-    def on_lldp(reply: ?xml.Node, err: ?Exception):
+    def lldp_received(reply: ?xml.Node, err: ?Exception):
         if err is not None:
             _failed(err)
         elif reply is not None:
             _neighbor = junos_lldp_neighbor(reply)
             _publish()
 
-    def on_bgp(reply: ?xml.Node, err: ?Exception):
+    def bgp_received(reply: ?xml.Node, err: ?Exception):
         if err is not None:
             _failed(err)
         elif reply is not None:
@@ -1118,11 +1118,11 @@ actor _JunosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
         port = _port
         if port is not None:
             port_rpc = xml.Node("get-interface-information", children=[xml.Node("interface-name", text=port), xml.Node("terse")])
-            dev.rpc_xml(lambda r, e: on_port(r, e, port), port_rpc)
-            dev.rpc_xml(on_lldp, _junos_rpc("get-lldp-interface-neighbors", "interface-device", port))
+            dev.rpc_xml(lambda r, e: port_received(r, e, port), port_rpc)
+            dev.rpc_xml(lldp_received, _junos_rpc("get-lldp-interface-neighbors", "interface-device", port))
             peer_address = _peer_address
             if peer_address is not None:
-                dev.rpc_xml(on_bgp, _junos_rpc("get-bgp-neighbor-information", "neighbor-address", peer_address))
+                dev.rpc_xml(bgp_received, _junos_rpc("get-bgp-neighbor-information", "neighbor-address", peer_address))
         after _POLL_PERIOD: _poll()
 
     proc def __startup__():
@@ -1227,7 +1227,7 @@ actor _NxosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str,
     def stop():
         _running = False
 
-    def on_reply(reply: ?xml.Node, err: ?Exception, port: str, peer_address: ?str):
+    def reply_received(reply: ?xml.Node, err: ?Exception, port: str, peer_address: ?str):
         if not _running:
             return
         if err is not None:
@@ -1248,7 +1248,7 @@ actor _NxosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str,
         port = _port
         if port is not None:
             peer_address = _peer_address
-            dev.rpc_xml(lambda r, e: on_reply(r, e, port, peer_address), nxos_state_request(port, peer_address))
+            dev.rpc_xml(lambda r, e: reply_received(r, e, port, peer_address), nxos_state_request(port, peer_address))
         after _POLL_PERIOD: _poll()
 
     proc def __startup__():
@@ -1302,7 +1302,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         _oper.state.lldp_neighbor.interface = neighbor_interface
         update_oper(_oper)
 
-    def on_srl_state(root: ?srl25_oper_root, err: ?Exception, peer_address: str):
+    def srl_state_received(root: ?srl25_oper_root, err: ?Exception, peer_address: str):
         oper_status: ?str = None
         bgp_status: ?str = None
         neighbor_device: ?str = None
@@ -1332,7 +1332,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         _stale = False
         publish(_eos_oper_status_seen, _eos_bgp_status_seen, _eos_neighbor_seen.0, _eos_neighbor_seen.1)
 
-    def on_eos_port_state(root: ?eos436_oper_root, err: ?Exception):
+    def eos_port_state_received(root: ?eos436_oper_root, err: ?Exception):
         oper_status: ?str = None
         neighbor: (?str, ?str) = (None, None)
         if err is not None:
@@ -1344,7 +1344,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         _eos_neighbor_seen = neighbor
         _eos_publish()
 
-    def on_eos_bgp_state(root: ?eos436_oper_root, err: ?Exception, peer_address: str):
+    def eos_bgp_state_received(root: ?eos436_oper_root, err: ?Exception, peer_address: str):
         bgp_status: ?str = None
         if err is not None and _eos_no_neighbor(err):
             # No session yet, the state stays unknown
@@ -1373,7 +1373,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         _eos_bgp_status_seen = bgp_status
         _eos_publish()
 
-    def on_polled_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
+    def state_polled(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
         _last_delivery = time.monotonic_ns()
         _stale = False
         publish(oper_status, bgp_status, neighbor_device, neighbor_interface)
@@ -1383,22 +1383,22 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         modset = dev.get_modules().0
         if "srl_nokia-system" in modset:
             peer_address = conf.bgp.peer_address
-            srl_dst = srl25_oper.dst(lambda r, e: on_srl_state(r, e, peer_address))
+            srl_dst = srl25_oper.dst(lambda r, e: srl_state_received(r, e, peer_address))
             subs = _srl_port_subscriptions(conf.name)
             subs.add(srl25_oper.subs.network_instance.entry("default").protocols.bgp.neighbor.entry(peer_address).session_state.subscribe(period=_POLL_PERIOD))
             want.add(srl_dst.deliver(subs))
         elif _EOS_MODULE in modset:
             peer_address = conf.bgp.peer_address
-            port_dst = eos436_oper.dst(on_eos_port_state)
+            port_dst = eos436_oper.dst(eos_port_state_received)
             want.add(port_dst.deliver(_eos_port_subscriptions(conf.name)))
-            bgp_dst = eos436_oper.dst(lambda r, e: on_eos_bgp_state(r, e, peer_address))
+            bgp_dst = eos436_oper.dst(lambda r, e: eos_bgp_state_received(r, e, peer_address))
             want.add(bgp_dst.deliver(_eos_bgp_subscriptions(peer_address)))
         elif _VJUNOS_MODULE in modset:
             poll = _junos_poll
             if poll is not None:
                 poll.watch(conf.name, conf.bgp.peer_address)
             else:
-                new_poll = _JunosPortPoll(path, dev, on_polled_state)
+                new_poll = _JunosPortPoll(path, dev, state_polled)
                 new_poll.watch(conf.name, conf.bgp.peer_address)
                 _junos_poll = new_poll
         elif _NXOS_MODULE in modset:
@@ -1406,7 +1406,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
             if nxos_poll is not None:
                 nxos_poll.watch(conf.name, conf.bgp.peer_address)
             else:
-                new_nxos_poll = _NxosPortPoll(path, dev, on_polled_state)
+                new_nxos_poll = _NxosPortPoll(path, dev, state_polled)
                 new_nxos_poll.watch(conf.name, conf.bgp.peer_address)
                 _nxos_poll = new_nxos_poll
         _subs.declare(want)
@@ -1974,7 +1974,7 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
         _oper.state.lldp_neighbor.interface = neighbor_interface
         update_oper(_oper)
 
-    def on_srl_state(root: ?srl25_oper_root, err: ?Exception):
+    def srl_state_received(root: ?srl25_oper_root, err: ?Exception):
         oper_status: ?str = None
         neighbor_device: ?str = None
         neighbor_interface: ?str = None
@@ -1987,7 +1987,7 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
 
-    def on_eos_state(root: ?eos436_oper_root, err: ?Exception):
+    def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         oper_status: ?str = None
         neighbor_device: ?str = None
         neighbor_interface: ?str = None
@@ -2000,7 +2000,7 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
 
-    def on_polled_state(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
+    def state_polled(oper_status: ?str, bgp_status: ?str, neighbor_device: ?str, neighbor_interface: ?str):
         _last_delivery = time.monotonic_ns()
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
@@ -2009,17 +2009,17 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
         want: set[gdata.Delivery] = set()
         modset = dev.get_modules().0
         if "srl_nokia-system" in modset:
-            srl_dst = srl25_oper.dst(lambda r, e: on_srl_state(r, e))
+            srl_dst = srl25_oper.dst(lambda r, e: srl_state_received(r, e))
             want.add(srl_dst.deliver(_srl_port_subscriptions(conf.name)))
         elif _EOS_MODULE in modset:
-            eos_dst = eos436_oper.dst(lambda r, e: on_eos_state(r, e))
+            eos_dst = eos436_oper.dst(lambda r, e: eos_state_received(r, e))
             want.add(eos_dst.deliver(_eos_port_subscriptions(conf.name)))
         elif _VJUNOS_MODULE in modset:
             poll = _junos_poll
             if poll is not None:
                 poll.watch(conf.name, None)
             else:
-                new_poll = _JunosPortPoll(path, dev, on_polled_state)
+                new_poll = _JunosPortPoll(path, dev, state_polled)
                 new_poll.watch(conf.name, None)
                 _junos_poll = new_poll
         elif _NXOS_MODULE in modset:
@@ -2027,7 +2027,7 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
             if nxos_poll is not None:
                 nxos_poll.watch(conf.name, None)
             else:
-                new_nxos_poll = _NxosPortPoll(path, dev, on_polled_state)
+                new_nxos_poll = _NxosPortPoll(path, dev, state_polled)
                 new_nxos_poll.watch(conf.name, None)
                 _nxos_poll = new_nxos_poll
         _subs.declare(want)
@@ -2077,7 +2077,7 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
 
-    def on_eos(root: ?eos436_oper_root, err: ?Exception):
+    def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         # A failed poll leaves the interfaces as they were last seen
         if err is not None:
             print("FabricBaseConfigTransform {path}: subscription error: {err}", err=True)
@@ -2094,7 +2094,7 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     def on_conf(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
         if _EOS_MODULE in dev.get_modules().0:
-            eos_dst = eos436_oper.dst(on_eos)
+            eos_dst = eos436_oper.dst(eos_state_received)
             want.add(eos_dst.deliver({eos436_oper.subs.interfaces.interface.name.subscribe(period=_POLL_PERIOD)}))
         _subs.declare(want)
 
@@ -2126,14 +2126,14 @@ actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreePro
                 on_srl(None)
         after _POLL_PERIOD: _watchdog()
 
-    def _on_srl_delivery(root: ?srl25_oper_root, err: ?Exception):
+    def _srl_delivered(root: ?srl25_oper_root, err: ?Exception):
         if err is not None:
             print("{path}: subscription error: {err}", err=True)
         _last_delivery = time.monotonic_ns()
         _stale = False
         on_srl(root if err is None else None)
 
-    def _on_eos_delivery(root: ?eos436_oper_root, err: ?Exception):
+    def _eos_delivered(root: ?eos436_oper_root, err: ?Exception):
         _last_delivery = time.monotonic_ns()
         _stale = False
         on_eos(root if err is None else None, err)
@@ -2143,11 +2143,11 @@ actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreePro
         modset = dev.get_modules().0
         if "srl_nokia-system" in modset:
             _eos = False
-            want.add(srl25_oper.dst(_on_srl_delivery).deliver(srl_subs))
+            want.add(srl25_oper.dst(_srl_delivered).deliver(srl_subs))
         elif _EOS_MODULE in modset:
             _eos = True
             if len(eos_subs) > 0:
-                want.add(eos436_oper.dst(_on_eos_delivery).deliver(eos_subs))
+                want.add(eos436_oper.dst(_eos_delivered).deliver(eos_subs))
         _subs.declare(want)
 
     def shutdown():
@@ -2242,7 +2242,7 @@ actor _JunosMacVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?s
         _error_logged = False
         on_state(_oper_status, _evpn_status)
 
-    def on_instance(reply: ?xml.Node, err: ?Exception):
+    def instance_received(reply: ?xml.Node, err: ?Exception):
         if err is not None:
             _failed(err)
         elif reply is not None:
@@ -2259,7 +2259,7 @@ actor _JunosMacVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?s
         vni = _vni
         if name is not None and vni is not None:
             # extensive: the brief reply lists no interfaces
-            dev.rpc_xml(on_instance, xml.Node("get-evpn-instance-information", children=[xml.Node("instance-name", text=name), xml.Node("extensive")]))
+            dev.rpc_xml(instance_received, xml.Node("get-evpn-instance-information", children=[xml.Node("instance-name", text=name), xml.Node("extensive")]))
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
@@ -2355,7 +2355,7 @@ actor _NxosVniPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, 
     def stop():
         _running = False
 
-    def on_reply(reply: ?xml.Node, err: ?Exception):
+    def reply_received(reply: ?xml.Node, err: ?Exception):
         if not _running:
             return
         if err is not None:
@@ -2374,7 +2374,7 @@ actor _NxosVniPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, 
             return
         request = _request
         if request is not None:
-            dev.rpc_xml(on_reply, request)
+            dev.rpc_xml(reply_received, request)
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
@@ -2406,17 +2406,17 @@ actor MacVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratow
         _oper.state.evpn_status = evpn_status
         update_oper(_oper)
 
-    def on_srl(root: ?srl25_oper_root):
+    def srl_state_received(root: ?srl25_oper_root):
         oper_status, evpn_status = _srl_network_instance_status(root)
         publish(oper_status, evpn_status)
 
-    def on_eos(root: ?eos436_oper_root, err: ?Exception):
+    def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         if err is not None and not _eos_no_vlans(err):
             print("MacVrfTransform {path}: subscription error: {err}", err=True)
         oper_status, evpn_status = _eos_network_status(root)
         publish(oper_status, evpn_status)
 
-    _poll = _OverlayPoll(path, dev, provider, on_srl, on_eos)
+    _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
     def on_conf(conf: y_1.stratoweave_rfs__rfs__mac_vrf_entry):
         vlan = conf.vlan
@@ -2479,7 +2479,7 @@ actor _VjunosVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
     def stop():
         _running = False
 
-    def on_reply(reply: ?xml.Node, err: ?Exception):
+    def reply_received(reply: ?xml.Node, err: ?Exception):
         if not _running:
             return
         name = _name
@@ -2499,7 +2499,7 @@ actor _VjunosVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
         if not _running:
             return
         if _name is not None:
-            dev.rpc_xml(on_reply, xml.Node("get-evpn-l3-context-information", children=[xml.Node("extensive")]))
+            dev.rpc_xml(reply_received, xml.Node("get-evpn-l3-context-information", children=[xml.Node("extensive")]))
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             print("{path}: no state from the device for {_STALE_AFTER_NS // 1000000000} s, reporting it as unknown", err=True)
@@ -2529,15 +2529,15 @@ actor IpVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratowe
         _oper.state.evpn_status = evpn_status
         update_oper(_oper)
 
-    def on_srl(root: ?srl25_oper_root):
+    def srl_state_received(root: ?srl25_oper_root):
         oper_status, evpn_status = _srl_network_instance_status(root)
         publish(oper_status, evpn_status)
 
-    def on_eos(root: ?eos436_oper_root, err: ?Exception):
+    def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         # EOS has no OpenConfig state of a VRF that dorsi reads yet
         pass
 
-    _poll = _OverlayPoll(path, dev, provider, on_srl, on_eos)
+    _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
     def on_conf(conf: y_1.stratoweave_rfs__rfs__ip_vrf_entry):
         _poll.declare(_srl_network_instance_subscriptions(conf.name), set())
@@ -2602,7 +2602,7 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
     def stop():
         _running = False
 
-    def on_reply(reply: ?xml.Node, err: ?Exception):
+    def reply_received(reply: ?xml.Node, err: ?Exception):
         esi = _esi
         if _running and err is None and reply is not None and esi is not None:
             _last_reply = time.monotonic_ns()
@@ -2613,7 +2613,7 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
         if not _running:
             return
         if _esi is not None:
-            dev.rpc_xml(on_reply, xml.Node("get-evpn-instance-information", children=[xml.Node("extensive")]))
+            dev.rpc_xml(reply_received, xml.Node("get-evpn-instance-information", children=[xml.Node("extensive")]))
         last = _last_reply
         if last is not None and not _stale and time.monotonic_ns() - last > _STALE_AFTER_NS:
             _stale = True
@@ -2650,7 +2650,7 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
         _oper.state.es_status = es_status
         update_oper(_oper)
 
-    def on_srl(root: ?srl25_oper_root):
+    def srl_state_received(root: ?srl25_oper_root):
         oper_status: ?str = None
         es_status: ?str = None
         if root is not None:
@@ -2666,7 +2666,7 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
                                 es_status = _srl_status(es.oper_state)
         publish(oper_status, es_status)
 
-    def on_eos(root: ?eos436_oper_root, err: ?Exception):
+    def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         if err is not None:
             print("ServerLagTransform {path}: subscription error: {err}", err=True)
         oper_status = _eos_oper_status(root) if root is not None else None
@@ -2678,7 +2678,7 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
             update_dynstate(_dynstate)
         publish(oper_status, None)
 
-    _poll = _OverlayPoll(path, dev, provider, on_srl, on_eos)
+    _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
     def on_conf(conf: y_1.stratoweave_rfs__rfs__server_lag_entry):
         srl_subs = {srl25_oper.subs.interface.entry(conf.name).oper_state.subscribe(period=_POLL_PERIOD)}
@@ -2692,14 +2692,14 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
             if poll is not None:
                 poll.watch(conf.name, None)
             else:
-                new_poll = _JunosPortPoll(path, dev, on_vjunos)
+                new_poll = _JunosPortPoll(path, dev, vjunos_polled)
                 new_poll.watch(conf.name, None)
                 _vjunos_poll = new_poll
             es_poll = _vjunos_es_poll
             if es_poll is not None:
                 es_poll.watch(conf.esi)
             else:
-                new_es_poll = _VjunosEsPoll(dev, on_vjunos_es)
+                new_es_poll = _VjunosEsPoll(dev, vjunos_es_polled)
                 new_es_poll.watch(conf.esi)
                 _vjunos_es_poll = new_es_poll
         elif _NXOS_MODULE in dev.get_modules().0:
@@ -2711,11 +2711,11 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
                 new_nxos_poll.watch(nxos_lag_request(conf.name))
                 _nxos_poll = new_nxos_poll
 
-    def on_vjunos(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
+    def vjunos_polled(oper_status: ?str, bgp_status: ?str, device: ?str, interface: ?str):
         _vjunos_oper = oper_status
         publish(oper_status, _vjunos_es)
 
-    def on_vjunos_es(es_status: ?str):
+    def vjunos_es_polled(es_status: ?str):
         _vjunos_es = es_status
         publish(_vjunos_oper, es_status)
 
