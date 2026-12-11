@@ -8,10 +8,12 @@
   import { lowercaseFirst } from '$lib/core/registry/types';
   import { fetchDevices, isPendingQueueItem, type DeviceSummary } from '$lib/core/orchestron/client';
   import { queuesPoll } from '$lib/core/orchestron/poll-store';
+  import FabricImpact from '$lib/core/topology/FabricImpact.svelte';
   import FabricProblems from '$lib/core/topology/FabricProblems.svelte';
   import TopologyMap from '$lib/core/topology/TopologyMap.svelte';
   import TopologyTable from '$lib/core/topology/TopologyTable.svelte';
   import { buildTopologyGraphs } from '$lib/core/topology/model';
+  import { fabricImpact } from '$lib/core/topology/impact';
   import { fabricProblems } from '$lib/core/topology/problems';
   import { restconfGetJson } from '$lib/core/restconf/client';
   import DeviceConfigStatus from '$lib/core/ui/DeviceConfigStatus.svelte';
@@ -97,6 +99,7 @@
   );
   let miscabled = $derived(miscabledFabric + miscabledServer);
   let problems = $derived(fabricProblems(topologyGraphs ?? []));
+  let impacts = $derived((topologyGraphs ?? []).map((graph) => ({ fabric: graph.fabric, impact: fabricImpact(graph) })));
   let errorCount = $derived(problems.filter((problem) => problem.severity === 'danger').length);
   let liveState = $derived(allLinks.some((link) => link.linkStatus !== 'unknown' || link.bgpStatus !== 'unknown'));
 
@@ -251,6 +254,17 @@
   </section>
 
   {#if !loadingTopology && !topologyError && topologyGraphs && topologyGraphs.length > 0}
+    <section class="overview__section" aria-label="Fabric health">
+      <div class="section-head">
+        <h2>Fabric Health</h2>
+      </div>
+      <div class="overview__impacts">
+        {#each impacts as entry (entry.fabric)}
+          <FabricImpact impact={entry.impact} fabric={impacts.length > 1 ? entry.fabric : ''} />
+        {/each}
+      </div>
+    </section>
+
     <section class="overview__section" aria-label="Problems">
       <div class="section-head">
         <h2>Problems</h2>
@@ -479,5 +493,10 @@
     .device-table .card-body {
       overflow-x: auto;
     }
+  }
+
+  .overview__impacts {
+    display: grid;
+    gap: 12px;
   }
 </style>

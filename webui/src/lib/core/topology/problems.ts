@@ -1,3 +1,4 @@
+import { linkImpactLines, placementImpactLines, switchImpactLines } from '$lib/core/topology/impact';
 import { selectionKey } from '$lib/core/topology/overlay-view';
 
 import type { MapTarget } from '$lib/core/topology/focus';
@@ -12,6 +13,8 @@ export interface FabricProblem {
   title: string;
   /** What is wrong, with the switches and ports involved. */
   detail: string[];
+  /** What the failure takes away from the fabric, such as the uplinks a leaf keeps. */
+  impact?: string[];
   /** What to check first. */
   hint: string;
   /** The page of the link or switch, for appHref. */
@@ -60,9 +63,12 @@ function mismatchedEnds(link: TopologyLink): string[] {
 const BGP_GRACE_SECONDS = 120;
 
 /** The problems of one link, the cause first: a miscabled link also has its eBGP session down. */
-function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
+function linkProblems(graph: TopologyGraph, link: TopologyLink): FabricProblem[] {
+  const fabric = graph.fabric;
+  const impact = linkImpactLines(graph, link);
   const base = {
     fabric,
+    impact,
     href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`,
     target: { kind: 'link', id: link.id } as MapTarget,
     view: 'underlay' as const
@@ -133,8 +139,10 @@ function silentSwitches(graph: TopologyGraph): string[] {
     });
 }
 
-function silentSwitchProblem(fabric: string, name: string): FabricProblem {
+function silentSwitchProblem(graph: TopologyGraph, name: string): FabricProblem {
+  const fabric = graph.fabric;
   return {
+    impact: switchImpactLines(graph, name),
     id: `${fabric}|${name}|silent`,
     severity: 'danger',
     fabric,
@@ -218,6 +226,7 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
       ...base,
       target: { kind: 'switch', name: placement.switchName },
       overlayKey: selectionKey({ kind: placement.kind, tenant: placement.owner, name: placement.name }),
+      impact: placementImpactLines(graph, placement),
       id,
       severity: 'danger',
       title: `${what} ${placement.owner}/${placement.name} down on ${placement.switchName}`,
@@ -265,8 +274,8 @@ function graphProblems(graph: TopologyGraph): FabricProblem[] {
   // The links of a silent switch are only half known, what is seen of them follows from it
   const links = graph.links.filter((link) => !silent.has(link.lowerSwitch) && !silent.has(link.upperSwitch));
   return [
-    ...[...silent].map((name) => silentSwitchProblem(graph.fabric, name)),
-    ...links.flatMap((link) => linkProblems(graph.fabric, link)),
+    ...[...silent].map((name) => silentSwitchProblem(graph, name)),
+    ...links.flatMap((link) => linkProblems(graph, link)),
     ...graph.servers.flatMap((server) => serverProblems(graph.fabric, server, silent)),
     ...graph.overlay
       .filter((placement) => !silent.has(placement.switchName))
