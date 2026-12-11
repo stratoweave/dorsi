@@ -24,7 +24,7 @@ function sees(neighbor: LldpNeighbor): string {
 }
 
 /** As the CFS compares them: a switch may report a fully qualified name. */
-function isExpected(neighbor: LldpNeighbor, device: string, port: string): boolean {
+export function isExpected(neighbor: LldpNeighbor, device: string, port: string): boolean {
   return (neighbor.device === device || neighbor.device.startsWith(`${device}.`)) && neighbor.interface === port;
 }
 

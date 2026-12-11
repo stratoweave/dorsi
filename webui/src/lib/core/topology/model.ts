@@ -2,6 +2,9 @@ import { arrayAt, at, numberAt, stringAt } from '$lib/core/util/json';
 import { getFabricLinkRouteId } from '$lib/modules/ip-fabric-link/model';
 import { getFabricServerRouteId } from '$lib/modules/ip-fabric-server/model';
 
+/** What the Fabric Topology shows: the map of the switches, links and eBGP sessions, the map of the EVPN-VXLAN networks and VRFs on them, or the links as tables. */
+export type TopologyView = 'underlay' | 'overlay' | 'table';
+
 export type SwitchRole = 'super-spine' | 'spine' | 'leaf';
 export type LinkStatus = 'up' | 'down' | 'unknown';
 /** Whether the cable joins the ports the link describes, from LLDP; '' when not reported. */
@@ -99,10 +102,20 @@ export interface TopologyServerLink {
   neighbor: LldpNeighbor | null;
 }
 
+/** A network a server is in, with the VLAN it is tagged with on the server ports. */
+export interface ServerAttachment {
+  tenant: string;
+  network: string;
+  /** null when untagged. */
+  vlan: number | null;
+  ipv4: string;
+}
+
 export interface TopologyServer {
   name: string;
   routeId: string;
   profile: string;
+  attachments: ServerAttachment[];
   x: number;
   y: number;
   links: TopologyServerLink[];
@@ -125,6 +138,23 @@ export interface OverlayPlacement {
   evpnStatus: LinkStatus | '';
 }
 
+/** A network (MAC-VRF) of a tenant, as configured. */
+export interface OverlayNetwork {
+  tenant: string;
+  name: string;
+  vni: number | null;
+  /** The VRF that routes it, '' for a bridged-only network. */
+  vrf: string;
+  gateway: string;
+}
+
+/** A VRF (IP-VRF) of a tenant, as configured. */
+export interface OverlayVrf {
+  tenant: string;
+  name: string;
+  vni: number | null;
+}
+
 export interface TopologyTier {
   label: string;
   y: number;
@@ -139,6 +169,8 @@ export interface TopologyGraph {
   links: TopologyLink[];
   servers: TopologyServer[];
   overlay: OverlayPlacement[];
+  networks: OverlayNetwork[];
+  vrfs: OverlayVrf[];
   /** Problems that keep part of the fabric off the map, such as a link to a switch that does not exist. */
   warnings: string[];
 }
@@ -368,7 +400,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
     cablingStatus: CablingStatus;
     neighbor: LldpNeighbor | null;
   }
-  const rawServers: { name: string; profile: string; links: RawServerLink[] }[] = [];
+  const rawServers: { name: string; profile: string; attachments: ServerAttachment[]; links: RawServerLink[] }[] = [];
   if (hasServers) {
     for (const entry of serverEntries) {
       const name = stringAt(entry, 'name');
@@ -394,7 +426,13 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
           neighbor: toNeighbor(at(link, 'state', 'neighbor'))
         });
       }
-      rawServers.push({ name, profile: stringAt(entry, 'connectivity', 'profile') || 'dual-homed', links });
+      const attachments = arrayAt(entry, 'attachment').map((attachment) => ({
+        tenant: stringAt(attachment, 'tenant'),
+        network: stringAt(attachment, 'network'),
+        vlan: numberAt(attachment, 'vlan'),
+        ipv4: stringAt(attachment, 'ipv4-address')
+      }));
+      rawServers.push({ name, profile: stringAt(entry, 'connectivity', 'profile') || 'dual-homed', attachments, links });
     }
   }
 
@@ -415,6 +453,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       name: server.name,
       routeId: getFabricServerRouteId({ fabric, name: server.name }),
       profile: server.profile,
+      attachments: server.attachments,
       x,
       y: serverY,
       links: [] as TopologyServerLink[]
@@ -523,6 +562,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
     links,
     servers,
     overlay: buildOverlay(fabricApi),
+    ...buildTenants(fabricApi),
     warnings
   };
 }
@@ -561,6 +601,30 @@ export function buildOverlay(fabricApi: unknown): OverlayPlacement[] {
     }
   }
   return out;
+}
+
+/** The networks and VRFs of the tenants of a fabric, sorted by tenant and name. */
+export function buildTenants(fabricApi: unknown): { networks: OverlayNetwork[]; vrfs: OverlayVrf[] } {
+  const networks: OverlayNetwork[] = [];
+  const vrfs: OverlayVrf[] = [];
+  for (const tenant of arrayAt(fabricApi, 'tenant')) {
+    const owner = stringAt(tenant, 'name');
+    for (const entry of arrayAt(tenant, 'network')) {
+      networks.push({
+        tenant: owner,
+        name: stringAt(entry, 'name'),
+        vni: numberAt(entry, 'vni'),
+        vrf: stringAt(entry, 'vrf'),
+        gateway: stringAt(entry, 'gateway')
+      });
+    }
+    for (const entry of arrayAt(tenant, 'vrf')) {
+      vrfs.push({ tenant: owner, name: stringAt(entry, 'name'), vni: numberAt(entry, 'vni') });
+    }
+  }
+  const byOwner = (a: { tenant: string; name: string }, b: { tenant: string; name: string }) =>
+    compareNames(a.tenant, b.tenant) || compareNames(a.name, b.name);
+  return { networks: networks.sort(byOwner), vrfs: vrfs.sort(byOwner) };
 }
 
 /** One map for every fabric in the payload. */

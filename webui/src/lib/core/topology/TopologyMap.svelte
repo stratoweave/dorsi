@@ -6,16 +6,27 @@
     TOPOLOGY_SWITCH_HEIGHT,
     TOPOLOGY_SWITCH_WIDTH
   } from '$lib/core/topology/model';
+  import { OVERLAY_ALL, buildOverlayView, overlayOptions, parseSelection } from '$lib/core/topology/overlay-view';
   import { appHref } from '$lib/core/util/nav';
 
   import type { DeviceSummary } from '$lib/core/orchestron/client';
-  import type { TopologyGraph, TopologyPortLabel } from '$lib/core/topology/model';
+  import type { OverlayTone } from '$lib/core/topology/overlay-view';
+  import type { TopologyGraph, TopologyPortLabel, TopologyView } from '$lib/core/topology/model';
 
   let {
     graph,
     devices = [],
-    note = ''
-  }: { graph: TopologyGraph; devices?: DeviceSummary[]; note?: string } = $props();
+    note = '',
+    view = 'underlay'
+  }: { graph: TopologyGraph; devices?: DeviceSummary[]; note?: string; view?: TopologyView } = $props();
+
+  let overlay = $derived(view === 'overlay');
+  let selectionKey = $state(OVERLAY_ALL);
+  // A network or VRF that is gone falls back to all
+  let selection = $derived(parseSelection(graph, selectionKey));
+  let options = $derived(overlayOptions(graph));
+  let overlayView = $derived(overlay ? buildOverlayView(graph, selection) : null);
+  let tenantCount = $derived(new Set([...graph.networks, ...graph.vrfs].map((entry) => entry.tenant)).size);
 
   let deviceByName = $derived(new Map(devices.map((device) => [device.name, device])));
   let switchCount = $derived(graph.switches.length);
@@ -37,6 +48,10 @@
   function subtitle(role: string, id: number | null): string {
     return id === null ? role : `${role} · id ${id}`;
   }
+
+  function toneClass(tone: OverlayTone | undefined): string {
+    return `topology__ov topology__ov--${tone ?? 'none'}`;
+  }
 </script>
 
 {#snippet portLabel(label: TopologyPortLabel)}
@@ -56,6 +71,20 @@
 <div class="topology">
   <div class="topology__summary">
     <span class="pill"><span class="dot"></span>{graph.fabric}</span>
+    {#if overlayView}
+    <span class="pill"><span class="dot"></span>{tenantCount} tenant{tenantCount === 1 ? '' : 's'}</span>
+    <span class="pill"><span class="dot"></span>{graph.networks.length} network{graph.networks.length === 1 ? '' : 's'}</span>
+    <span class="pill"><span class="dot"></span>{graph.vrfs.length} VRF{graph.vrfs.length === 1 ? '' : 's'}</span>
+    {#if overlayView.counts.up > 0}
+      <span class="pill pill--up"><span class="dot"></span>{overlayView.counts.up} placement{overlayView.counts.up === 1 ? '' : 's'} up</span>
+    {/if}
+    {#if overlayView.counts.down > 0}
+      <span class="pill pill--down"><span class="dot"></span>{overlayView.counts.down} down</span>
+    {/if}
+    {#if overlayView.counts.unknown > 0}
+      <span class="pill"><span class="dot"></span>{overlayView.counts.unknown} without state</span>
+    {/if}
+    {:else}
     <span class="pill"><span class="dot"></span>{switchCount} switches</span>
     <span class="pill"><span class="dot"></span>{linkCount} fabric links</span>
     {#if linksUp > 0}
@@ -68,6 +97,29 @@
       <span class="pill pill--miscabled"><span class="dot"></span>{linksMiscabled} miscabled</span>
     {/if}
     <span class="pill"><span class="dot"></span>{serverCount} servers</span>
+    {/if}
+    {#if overlay}
+      <label class="topology__select">
+        <span>Show</span>
+        <select bind:value={selectionKey} disabled={graph.networks.length + graph.vrfs.length === 0}>
+          <option value={OVERLAY_ALL}>All networks and VRFs</option>
+          {#if options.networks.length > 0}
+            <optgroup label="Networks">
+              {#each options.networks as option (option.value)}
+                <option value={option.value}>{option.label}</option>
+              {/each}
+            </optgroup>
+          {/if}
+          {#if options.vrfs.length > 0}
+            <optgroup label="VRFs">
+              {#each options.vrfs as option (option.value)}
+                <option value={option.value}>{option.label}</option>
+              {/each}
+            </optgroup>
+          {/if}
+        </select>
+      </label>
+    {/if}
   </div>
 
   <div class="card topology__canvas-card">
@@ -78,7 +130,8 @@
         width={graph.width}
         height={graph.height}
         style={`width: ${graph.width}px; height: ${graph.height}px; min-width: 100%;`}
-        aria-label={`Topology of fabric ${graph.fabric}`}
+        class:topology__svg--overlay={overlay}
+        aria-label={overlay ? `EVPN-VXLAN overlay of fabric ${graph.fabric}` : `Topology of fabric ${graph.fabric}`}
         role="img"
       >
         <g class="topology__tiers">
@@ -107,34 +160,44 @@
                 class:topology__link--miscabled={link.cablingStatus === 'mismatch'}
               ></line>
               <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} class="topology__link-hit"></line>
-              {@render portLabel(link.lowerLabel)}
-              {@render portLabel(link.upperLabel)}
+              {#if !overlay}
+                {@render portLabel(link.lowerLabel)}
+                {@render portLabel(link.upperLabel)}
+              {/if}
             </a>
           {/each}
 
           {#each graph.servers as server (server.name)}
             {#each server.links as link (link.id)}
-              <g class="topology__server-link-group">
-                <line
-                  x1={link.x1}
-                  y1={link.y1}
-                  x2={link.x2}
-                  y2={link.y2}
-                  class="topology__link topology__link--server"
-                  class:topology__link--down={link.linkStatus === 'down'}
-                  class:topology__link--miscabled={link.cablingStatus === 'mismatch'}
-                ></line>
-                {@render portLabel(link.serverLabel)}
-                {@render portLabel(link.switchLabel)}
-              </g>
+              {#if overlayView}
+                <g class={toneClass(overlayView.serverLinks.get(link.id))}>
+                  <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} class="topology__ov-link"></line>
+                </g>
+              {:else}
+                <g class="topology__server-link-group">
+                  <line
+                    x1={link.x1}
+                    y1={link.y1}
+                    x2={link.x2}
+                    y2={link.y2}
+                    class="topology__link topology__link--server"
+                    class:topology__link--down={link.linkStatus === 'down'}
+                    class:topology__link--miscabled={link.cablingStatus === 'mismatch'}
+                  ></line>
+                  {@render portLabel(link.serverLabel)}
+                  {@render portLabel(link.switchLabel)}
+                </g>
+              {/if}
             {/each}
           {/each}
         </g>
 
         <g class="topology__servers">
           {#each graph.servers as server (server.name)}
+            {@const ov = overlayView?.servers.get(server.name)}
             <a href={appHref(`/services/ip-fabric-server/${encodeURIComponent(server.routeId)}`)}>
-              <g class="topology__server" transform={`translate(${server.x}, ${server.y})`}>
+              {#if ov}<title>{ov.title}</title>{/if}
+              <g class={`topology__server ${ov ? toneClass(ov.tone) : ''}`} transform={`translate(${server.x}, ${server.y})`}>
                 <rect
                   class="topology__server-core"
                   x={-TOPOLOGY_SERVER_WIDTH / 2}
@@ -145,7 +208,7 @@
                 ></rect>
                 <text class="topology__server-name" text-anchor="middle">
                   <tspan x="0" y="-2">{server.name}</tspan>
-                  <tspan x="0" y="11">{server.profile}</tspan>
+                  <tspan x="0" y="11">{ov ? ov.subtitle : server.profile}</tspan>
                 </text>
               </g>
             </a>
@@ -154,11 +217,13 @@
 
         <g class="topology__switches">
           {#each graph.switches as node (node.name)}
+            {@const ov = overlayView?.switches.get(node.name)}
             <a href={appHref(`/devices/${encodeURIComponent(node.name)}`)}>
+              {#if ov}<title>{ov.title}</title>{/if}
               <g
-                class="topology__switch"
-                class:topology__switch--noconfig={noConfig(node.name)}
-                class:topology__switch--pending={pending(node.name)}
+                class={`topology__switch ${ov ? toneClass(ov.tone) : ''}`}
+                class:topology__switch--noconfig={!ov && noConfig(node.name)}
+                class:topology__switch--pending={!ov && pending(node.name)}
                 transform={`translate(${node.x}, ${node.y})`}
               >
                 <rect
@@ -171,7 +236,7 @@
                 ></rect>
                 <text class="topology__switch-name" text-anchor="middle">
                   <tspan x="0" y="-3">{node.name}</tspan>
-                  <tspan x="0" y="13">{subtitle(node.role, node.id)}</tspan>
+                  <tspan x="0" y="13">{ov ? ov.subtitle : subtitle(node.role, node.id)}</tspan>
                 </text>
               </g>
             </a>
@@ -180,6 +245,40 @@
       </svg>
     </div>
   </div>
+
+  {#snippet lineKey(kind: string, label: string)}
+    <li>
+      <svg class="topology__key" viewBox="0 0 28 10" aria-hidden="true">
+        <line x1="1" y1="5" x2="27" y2="5" class={kind}></line>
+      </svg>
+      {label}
+    </li>
+  {/snippet}
+  {#snippet boxKey(kind: string, label: string)}
+    <li>
+      <svg class="topology__key" viewBox="0 0 28 14" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="12" rx="3" class={kind}></rect>
+      </svg>
+      {label}
+    </li>
+  {/snippet}
+  <ul class="topology__legend" aria-label="Legend">
+    {#if overlay}
+      {@render boxKey('topology__key-ov topology__key-ov--up', 'Up: interfaces and EVPN')}
+      {@render boxKey('topology__key-ov topology__key-ov--down', 'Down')}
+      {@render boxKey('topology__key-ov topology__key-ov--unknown', 'No state yet')}
+      {@render boxKey('topology__key-ov topology__key-ov--none', 'Not part of the selection')}
+      <li class="topology__legend-note">Server lines show the LAG and its ethernet segment where the server has one.</li>
+    {:else}
+      {@render lineKey('topology__link topology__link--up', 'Up: interfaces and eBGP')}
+      {@render lineKey('topology__link topology__link--down', 'Down')}
+      {@render lineKey('topology__link topology__link--miscabled', 'Miscabled (LLDP)')}
+      {@render lineKey('topology__link', 'No live state')}
+      {@render lineKey('topology__link topology__link--server', 'Server link')}
+      {@render boxKey('topology__switch-core topology__key-pending', 'Pending approval')}
+      {@render boxKey('topology__switch-core topology__key-noconfig', 'No running config')}
+    {/if}
+  </ul>
 
   {#each graph.warnings as warning (warning)}
     <p class="topology__note topology__note--warning">{warning}</p>
@@ -376,6 +475,168 @@
 
   .pill--miscabled {
     color: var(--sw-warning);
+  }
+
+  .topology__select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--sw-text-muted);
+  }
+
+  .topology__select select {
+    min-width: 220px;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--sw-text-primary);
+    background: var(--sw-bg-input);
+    border: 1px solid var(--sw-border-default);
+    border-radius: var(--sw-radius-sm);
+  }
+
+  .topology__select select:focus-visible {
+    outline: 2px solid var(--sw-accent);
+    outline-offset: 1px;
+  }
+
+  /* Overlay: the underlay steps back, what is selected stands out by status */
+  .topology__svg--overlay .topology__link {
+    stroke: rgb(var(--sw-line-rgb) / 0.12);
+    stroke-width: 1.2;
+    stroke-dasharray: none;
+  }
+
+  .topology__svg--overlay .topology__link-link:hover .topology__link {
+    stroke: rgb(var(--sw-line-rgb) / 0.35);
+    stroke-width: 1.6;
+  }
+
+  .topology__ov-link {
+    stroke-width: 2;
+    transition: stroke 0.15s ease, opacity 0.15s ease;
+  }
+
+  .topology__ov--up .topology__ov-link {
+    stroke: rgb(var(--sw-success-rgb) / 0.85);
+  }
+
+  .topology__ov--down .topology__ov-link {
+    stroke: rgb(var(--sw-danger-rgb) / 0.9);
+    stroke-dasharray: 6 4;
+  }
+
+  .topology__ov--unknown .topology__ov-link {
+    stroke: rgb(var(--sw-accent-rgb) / 0.55);
+    stroke-width: 1.6;
+  }
+
+  .topology__ov--none .topology__ov-link {
+    stroke: rgb(var(--sw-line-rgb) / 0.10);
+    stroke-width: 1.2;
+    stroke-dasharray: 5 4;
+  }
+
+  .topology__switch.topology__ov--up .topology__switch-core,
+  .topology__server.topology__ov--up .topology__server-core {
+    stroke: var(--sw-success);
+    stroke-width: 2;
+    fill: rgb(var(--sw-success-rgb) / 0.10);
+  }
+
+  .topology__switch.topology__ov--down .topology__switch-core,
+  .topology__server.topology__ov--down .topology__server-core {
+    stroke: var(--sw-danger);
+    stroke-width: 2;
+    fill: rgb(var(--sw-danger-rgb) / 0.12);
+  }
+
+  .topology__switch.topology__ov--unknown .topology__switch-core,
+  .topology__server.topology__ov--unknown .topology__server-core {
+    stroke: var(--sw-accent);
+    stroke-dasharray: 4 3;
+  }
+
+  .topology__switch.topology__ov--none,
+  .topology__server.topology__ov--none {
+    opacity: 0.4;
+  }
+
+  .topology__switch.topology__ov--none .topology__switch-core,
+  .topology__server.topology__ov--none .topology__server-core {
+    stroke: var(--sw-border-default);
+  }
+
+  .topology__switch.topology__ov--none:hover,
+  .topology__server.topology__ov--none:hover {
+    opacity: 0.75;
+  }
+
+  .topology__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--sw-text-secondary);
+  }
+
+  .topology__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .topology__legend .topology__legend-note {
+    color: var(--sw-text-muted);
+  }
+
+  .topology__key {
+    width: 28px;
+    height: 14px;
+    flex: none;
+    overflow: visible;
+  }
+
+  .topology__key .topology__switch-core {
+    stroke-width: 1.4;
+  }
+
+  .topology__key-pending {
+    stroke: var(--sw-warning);
+  }
+
+  .topology__key-noconfig {
+    stroke: rgb(var(--sw-danger-rgb) / 0.9);
+    stroke-dasharray: 5 3;
+  }
+
+  .topology__key-ov {
+    fill: rgb(var(--sw-navy-rgb) / 0.92);
+    stroke-width: 1.6;
+  }
+
+  .topology__key-ov--up {
+    stroke: var(--sw-success);
+    fill: rgb(var(--sw-success-rgb) / 0.10);
+  }
+
+  .topology__key-ov--down {
+    stroke: var(--sw-danger);
+    fill: rgb(var(--sw-danger-rgb) / 0.12);
+  }
+
+  .topology__key-ov--unknown {
+    stroke: var(--sw-accent);
+    stroke-dasharray: 4 3;
+  }
+
+  .topology__key-ov--none {
+    stroke: var(--sw-border-default);
+    opacity: 0.4;
   }
 
   .topology__note {

@@ -1,17 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  import { replaceState } from '$app/navigation';
+  import { page } from '$app/state';
+
   import { listServiceModules } from '$lib/core/registry/service-modules';
   import { lowercaseFirst } from '$lib/core/registry/types';
   import { fetchDevices, isPendingQueueItem, type DeviceSummary } from '$lib/core/orchestron/client';
   import { queuesPoll } from '$lib/core/orchestron/poll-store';
   import FabricProblems from '$lib/core/topology/FabricProblems.svelte';
   import TopologyMap from '$lib/core/topology/TopologyMap.svelte';
+  import TopologyTable from '$lib/core/topology/TopologyTable.svelte';
   import { buildTopologyGraphs } from '$lib/core/topology/model';
   import { fabricProblems } from '$lib/core/topology/problems';
   import { restconfGetJson } from '$lib/core/restconf/client';
   import DeviceConfigStatus from '$lib/core/ui/DeviceConfigStatus.svelte';
   import EmptyState from '$lib/core/ui/EmptyState.svelte';
+  import SegmentedControl from '$lib/core/ui/SegmentedControl.svelte';
   import Skeleton from '$lib/core/ui/Skeleton.svelte';
   import StatTile from '$lib/core/ui/StatTile.svelte';
   import StatusPill from '$lib/core/ui/StatusPill.svelte';
@@ -20,9 +25,33 @@
   import { appHref } from '$lib/core/util/nav';
   import { startPolling } from '$lib/core/util/poll';
 
-  import type { FabricPayload, TopologyGraph } from '$lib/core/topology/model';
+  import type { FabricPayload, TopologyGraph, TopologyView } from '$lib/core/topology/model';
 
   const modules = listServiceModules();
+
+  const TOPOLOGY_VIEWS: { value: TopologyView; label: string }[] = [
+    { value: 'underlay', label: 'Underlay' },
+    { value: 'overlay', label: 'Overlay' },
+    { value: 'table', label: 'Table' }
+  ];
+
+  function viewFromUrl(value: string | null): TopologyView {
+    return TOPOLOGY_VIEWS.find((view) => view.value === value)?.value ?? 'underlay';
+  }
+
+  // Kept in the URL (?view=overlay) so that a link opens the same view
+  let topologyView = $state<TopologyView>(viewFromUrl(page.url.searchParams.get('view')));
+
+  function changeTopologyView(next: TopologyView): void {
+    topologyView = next;
+    const url = new URL(page.url);
+    if (next === 'underlay') {
+      url.searchParams.delete('view');
+    } else {
+      url.searchParams.set('view', next);
+    }
+    replaceState(url, page.state);
+  }
 
   // Wholesale-replaced on every poll; raw state skips deep proxying.
   let devices = $state.raw<DeviceSummary[]>([]);
@@ -215,6 +244,12 @@
   <section class="overview__section" data-tour="topology">
     <div class="section-head">
       <h2>Fabric Topology</h2>
+      <SegmentedControl
+        ariaLabel="Topology view"
+        options={TOPOLOGY_VIEWS}
+        value={topologyView}
+        onchange={changeTopologyView}
+      />
     </div>
 
     {#if loadingTopology}
@@ -225,7 +260,11 @@
       <EmptyState icon="services" title="No fabric yet" description="Create a fabric through RESTCONF or a startup file, then add switches, links and servers." />
     {:else if topologyGraphs}
       {#each topologyGraphs as graph (graph.fabric)}
-        <TopologyMap {graph} {devices} note={topologyNote} />
+        {#if topologyView === 'table'}
+          <TopologyTable {graph} note={topologyNote} />
+        {:else}
+          <TopologyMap {graph} {devices} note={topologyNote} view={topologyView} />
+        {/if}
       {/each}
     {/if}
   </section>
