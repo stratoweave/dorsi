@@ -13,7 +13,8 @@ The work is split by responsibility, each in a module of its own:
   dorsi.platform     what each device type can do and how it names things
 
 The underlay never depends on the overlay; the overlay reads the VTEP and AS
-numbers of the underlay and adds EVPN to its sessions. This module validates
+numbers of the underlay and adds EVPN to its sessions in an RFS entry of its
+own, fabric-evpn, beside the base configuration of each switch. This module validates
 the fabric as a whole, runs the parts in order, and lifts the state of the
 RFS entries back into the fabric.
 """
@@ -50,8 +51,8 @@ def build_fabric(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> y_1_loose.root:
     EVPN on it, the server attachments and the networks and VRFs."""
     o = base.o_root()
     switches = underlay.switches_by_name(f)
-    base_configs = underlay.build_underlay(o, f)
-    overlay.enable_evpn(f, switches, base_configs)
+    underlay.build_underlay(o, f)
+    overlay.enable_evpn(o, f, switches)
     servers = attachment.build_attachments(o, f, switches)
     overlay.build_services(o, f, switches, servers)
     return o

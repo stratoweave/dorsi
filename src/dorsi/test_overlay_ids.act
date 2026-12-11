@@ -100,9 +100,7 @@ def _test_underlay_without_overlay():
         testing.assertEqual(len(r.mac_vrf), 0)
         testing.assertEqual(len(r.ip_vrf), 0)
         testing.assertEqual(len(r.server_lag), 0)
-        for b in r.fabric_base_config:
-            testing.assertEqual(b.evpn, False)
-            testing.assertEqual(len(b.overlay_peer), 0)
+        testing.assertEqual(len(r.fabric_evpn), 0)
 
 
 def _test_overlay_leaves_the_underlay_alone():
@@ -117,3 +115,19 @@ def _test_overlay_leaves_the_underlay_alone():
         return res
     testing.assertEqual(underlay_of(cfs.build_fabric(_fabric(fabrics.three_stage()))),
                         underlay_of(cfs.build_fabric(_fabric(fabrics.three_stage_overlay()))))
+
+
+def _test_evpn_in_an_entry_of_its_own():
+    # With the overlay, EVPN is the fabric-evpn entry of every switch, from the
+    # loopback of the switch, and the base configuration has none of it
+    for f in _overlay_fabrics():
+        o = cfs.build_fabric(f)
+        for sw in f.switch:
+            r = o.rfs.get(sw.name)!
+            testing.assertEqual(len(r.fabric_evpn), 1, "{sw.name}")
+            for e in r.fabric_evpn:
+                testing.assertEqual(e.ipv4_address, underlay.vtep_address(int(sw.id)))
+                testing.assertEqual(e.role, sw.role)
+            for b in r.fabric_base_config:
+                testing.assertEqual(b.evpn, None)
+                testing.assertEqual(len(b.overlay_peer), 0)

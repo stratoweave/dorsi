@@ -71,11 +71,12 @@ module dorsi-rfs {
                 type string;
             }
             leaf evpn {
+                status deprecated;
                 description
-                    "Carry EVPN routes in BGP for the overlay. A leaf also
-                     gets the VXLAN tunnel interface and a VTEP on its
-                     loopback; a spine or super-spine passes the routes on
-                     with their next hop, the VTEP that sent them.";
+                    "No longer set: EVPN is the fabric-evpn entry of the
+                     switch. Kept so that a database written by an earlier
+                     dorsi still loads; the base configuration renders EVPN
+                     for it until the CFS recomputes the switch.";
                 type boolean;
                 default false;
             }
@@ -86,6 +87,57 @@ module dorsi-rfs {
                      of every port, so its base configuration renders all
                      its physical ports, these as routed ports.";
                 type string;
+            }
+            list overlay-peer {
+                description
+                    "No longer set, see evpn. An eBGP session between
+                     loopbacks that carries EVPN only, multihop. On the sessions of the links Junos
+                     hides EVPN routes whose next hop, the VTEP, is not on
+                     the link, so a Juniper leaf sends them from its
+                     loopback, its VTEP, to the loopbacks of its spines
+                     instead.";
+                status deprecated;
+                key address;
+                leaf address {
+                    description "Loopback of the peer.";
+                    type string;
+                }
+                leaf asn {
+                    type inet:as-number;
+                    mandatory true;
+                }
+                leaf device {
+                    description "Name of the peer, for the description.";
+                    type string;
+                }
+            }
+        }
+        list fabric-evpn {
+            description
+                "What the EVPN-VXLAN overlay adds to the underlay of a switch,
+                 present while the fabric has tenants: the EVPN address
+                 family on the eBGP sessions of the fabric links, passed on
+                 by a spine or super-spine with its next hop, the VTEP that
+                 sent it; on a leaf the VTEP on the loopback and the MAC
+                 address of the anycast gateways. It extends the BGP
+                 instance, groups and export policy of fabric-base-config by
+                 their names and changes none of their settings. A switch
+                 has a single entry, named evpn, a list and not a container
+                 for the reason given in fabric-base-config.";
+            key name;
+            sw:rfs-transform dorsi.rfs.FabricEvpn;
+            leaf name {
+                type string;
+            }
+            leaf role {
+                type string;
+            }
+            leaf ipv4-address {
+                description
+                    "Loopback address of the switch, its VTEP on a leaf and
+                     the source of its overlay-peer sessions.";
+                type string;
+                mandatory true;
             }
             list overlay-peer {
                 description

@@ -229,11 +229,10 @@ def _validate_asns(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
 
 # --- Transform ------------------------------------------------------------------
 
-def build_underlay(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry) -> dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_base_config_entry]:
+def build_underlay(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry):
     """Adds the devices of a fabric to o, and the RFS entries of the underlay:
     the base configuration of every switch and the fabric interfaces with their
-    eBGP sessions. Returns the base configurations by switch, on which the
-    overlay enables EVPN."""
+    eBGP sessions."""
     switches = switches_by_name(f)
     base_configs: dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_base_config_entry] = {}
     for sw in f.switch:
@@ -272,8 +271,6 @@ def build_underlay(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry)
         bfd = lower.type in platform.BFD_TYPES and upper.type in platform.BFD_TYPES
         _fabric_interface(o, lower, link.lower_port, lower_addr, upper, link.upper_port, upper_addr, bfd)
         _fabric_interface(o, upper, link.upper_port, upper_addr, lower, link.lower_port, lower_addr, bfd)
-
-    return base_configs
 
 
 def _fabric_interface(o: y_1_loose.root, sw: y_0.ip_fabric__ip_fabric__fabric__switch_entry, port: str, address: str,

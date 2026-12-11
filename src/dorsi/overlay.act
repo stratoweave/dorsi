@@ -7,9 +7,10 @@ The overlay builds on the underlay (dorsi.underlay) and does not configure
 it: EVPN runs as another address family on the eBGP sessions of the fabric
 links, VXLAN is sourced from the loopback of each leaf (its VTEP), and the
 underlay carries the loopbacks with ECMP and an MTU that fits VXLAN. What the
-overlay adds to a switch beyond its networks is enable_evpn: the EVPN
-address family on every switch, the VTEP on every leaf, and the EVPN sessions
-between loopbacks that Junos leaves need.
+overlay adds to a switch beyond its networks is the RFS entry fabric-evpn
+(enable_evpn): the EVPN address family on every switch, the VTEP on every
+leaf, and the EVPN sessions between loopbacks that Junos leaves need. It never
+changes the base configuration of a switch, the RFS entry of the underlay.
 
 The identifiers of networks, VRFs and servers come from dorsi.overlay_ids,
 which derives them until StratoWeave has an allocator."""
@@ -323,23 +324,24 @@ def _validate_attachments(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: d
 
 # --- Transform ------------------------------------------------------------------
 
-def enable_evpn(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry], base_configs: dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_base_config_entry]):
-    """Enables EVPN on the base configuration of every switch of a fabric with
+def enable_evpn(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry]):
+    """Adds the RFS entry fabric-evpn of every switch of a fabric with
     tenants: the EVPN address family on the eBGP sessions of the underlay,
     passed on by the spines with the next hop, the VTEP, unchanged, and the
     VTEP on every leaf. A Juniper leaf sends its EVPN routes from its loopback
-    to the loopback of each of its spines instead (see overlay-peer)."""
-    evpn = len(f.tenant) > 0
-    for sw in f.switch:
-        base_configs[sw.name].evpn = evpn
-    if not evpn:
+    to the loopback of each of its spines instead (see overlay-peer). The
+    base configuration of the switch, the underlay, is left as it is."""
+    if len(f.tenant) == 0:
         return
+    evpn: dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_evpn_entry] = {}
+    for sw in f.switch:
+        evpn[sw.name] = o.rfs.create(sw.name).fabric_evpn.create("evpn", role=sw.role, ipv4_address=underlay.vtep_address(int(sw.id)))
     for link in f.fabric_link:
         lower = switches[link.lower_switch]
         upper = switches[link.upper_switch]
         if lower.role == "leaf" and lower.type in platform.JUNOS_TYPES:
-            base_configs[link.lower_switch].overlay_peer.create(underlay.fabric_loopback(int(upper.id)), u64(underlay.switch_asn(upper)), link.upper_switch)
-            base_configs[link.upper_switch].overlay_peer.create(underlay.fabric_loopback(int(lower.id)), u64(underlay.switch_asn(lower)), link.lower_switch)
+            evpn[link.lower_switch].overlay_peer.create(underlay.fabric_loopback(int(upper.id)), u64(underlay.switch_asn(upper)), link.upper_switch)
+            evpn[link.upper_switch].overlay_peer.create(underlay.fabric_loopback(int(lower.id)), u64(underlay.switch_asn(lower)), link.lower_switch)
 
 
 def _add_trunk_vlan(trunk: list[u64], vlan: u64):
