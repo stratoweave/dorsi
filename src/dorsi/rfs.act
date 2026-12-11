@@ -184,7 +184,7 @@ _JUNOS_ECMP_POLICY = "ecmp"
 # management-address and management-gateway of the switch, as for EOS.
 _VJUNOS_MODULE = "junos-conf-interfaces"
 _VJUNOS_LOOPBACK = "lo0"
-# As many as VJUNOS_LAGS of the CFS
+# As many as platform.VJUNOS_LAGS of the CFS
 _VJUNOS_LAGS = 128
 _VJUNOS_MGMT_INTERFACE = "fxp0"
 _VJUNOS_MGMT_INSTANCE = "mgmt_junos"
@@ -269,6 +269,217 @@ def eos_dynamic_vlan_interfaces(names: list[str]) -> list[str]:
     return sorted([name for name in names if is_eos_dynamic_vlan(name)])
 
 
+# --- EVPN on the underlay --------------------------------------------------------
+# The RFS entry fabric-evpn: what the overlay adds to the underlay of a switch
+# while the fabric has tenants. The EVPN address family on the eBGP sessions of the
+# fabric links (MP-eBGP between the tiers, RFC 8365 section 5.1.2.1), which a
+# spine or super-spine passes on with its next hop, the VTEP of the leaf that
+# sent it, unchanged; on a leaf the VTEP on the loopback and the MAC address
+# of the anycast gateways; and the EVPN sessions between loopbacks of a Junos
+# leaf (overlay-peer). It extends the BGP instance, groups and export policy
+# of fabric-base-config by their names and changes none of their settings: the
+# transform makes only the parents it adds to, without their values, which
+# StratoWeave merges with the base configuration of the device.
+# The networks and VRFs themselves are the RFS entries mac-vrf and ip-vrf.
+
+def _srl_evpn(dev: srl25.root, bgp, i: y_1.stratoweave_rfs__rfs__fabric_evpn_entry):
+    """EVPN on the underlay of an SR Linux switch."""
+    rp = dev.routing_policy
+    # EVPN on the same eBGP sessions as the underlay. A spine
+    # keeps the routes it imports into no network-instance and
+    # passes them on; EVPN keeps the next hop, the VTEP of the
+    # leaf that sent them. Updates and withdrawals go out at
+    # once: held back by the advertisement interval, a link of a
+    # multihomed server that goes down cuts its traffic for
+    # seconds.
+    af_evpn = bgp.afi_safi.create(srl25.srl_nokia_common_evpn, admin_state="enable")
+    af_evpn.evpn.rapid_update = True
+    if i.role != "leaf":
+        af_evpn.evpn.inter_as_vpn = True
+    # The statements are ordered: naming statement 10 of the underlay, without
+    # its values, keeps it before 20 when StratoWeave merges this output with
+    # the base configuration. With 20 first the device would have to reorder
+    # them, which StratoWeave cannot send.
+    exp_policy = rp.policy.create(_FABRIC_EXPORT_POLICY)
+    exp_policy.statement.create("10")
+    exp_evpn = exp_policy.statement.create("20")
+    exp_evpn.match.family = [srl25.srl_nokia_common_evpn]
+    exp_evpn.action_.policy_result = "accept"
+
+    if len(i.overlay_peer) > 0:
+        # EVPN only, between the loopbacks, with the policies of the
+        # fabric
+        overlay = bgp.group.create(_OVERLAY_GROUP)
+        overlay.export_policy = [_FABRIC_EXPORT_POLICY]
+        overlay.import_policy = [_FABRIC_IMPORT_POLICY]
+        overlay.multihop.admin_state = "enable"
+        overlay.multihop.maximum_hops = u64(_OVERLAY_MAX_HOPS)
+        overlay.transport.local_address = i.ipv4_address
+        overlay.afi_safi.create(srl25.srl_nokia_common_evpn, admin_state="enable")
+        overlay.afi_safi.create(srl25.srl_nokia_common_ipv4_unicast, admin_state="disable")
+        for peer in i.overlay_peer:
+            bgp.neighbor.create(peer.address, peer_group=_OVERLAY_GROUP, peer_as=peer.asn, admin_state="enable", description=_overlay_description(peer.device))
+
+
+def _nxos_evpn(dev: nxos1064.root, dom, template, i: y_1.stratoweave_rfs__rfs__fabric_evpn_entry):
+    """EVPN on the underlay of a Cisco NX-OS switch."""
+    # EVPN on the same eBGP sessions as the underlay, with the
+    # route targets, extended communities. A spine keeps the
+    # routes it imports into no network and passes them on with
+    # their next hop, the VTEP of the leaf that sent them.
+    evpn_af = dom.af_items.DomAf_list.create(_NXOS_L2VPN_EVPN)
+    template_evpn = template.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
+    template_evpn.sendComExt = "enabled"
+    if i.role != "leaf":
+        evpn_af.retainRttAll = "enabled"
+        nh = _nxos_route_map(dev, _NXOS_EVPN_NEXT_HOP_POLICY)
+        nh.nhpa_items.v4Unchange = "enabled"
+        template_evpn.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+
+        if len(i.overlay_peer) > 0:
+            # EVPN only, between the loopbacks, with the leaves
+            # that need it (Junos)
+            overlay = dom.peercont_items.PeerCont_list.create(_OVERLAY_GROUP, srcIf=_NXOS_LOOPBACK, ttl=u64(_OVERLAY_MAX_HOPS))
+            overlay_af = overlay.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
+            overlay_af.sendComExt = "enabled"
+            overlay_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
+            for peer in i.overlay_peer:
+                overlay_peer = dom.peer_items.Peer_list.create(peer.address)
+                overlay_peer.asn = str(peer.asn)
+                overlay_peer.name = _overlay_description(peer.device)
+                overlay_peer.peerImp = _OVERLAY_GROUP
+    else:
+        # The VTEP on the loopback, flooding by ingress
+        # replication with EVPN routes of type 3
+        vtep = dev.System.eps_items.epId_items.Ep_list.create(u64(_NXOS_VTEP))
+        vtep.adminSt = "enabled"
+        vtep.hostReach = "bgp"
+        vtep.sourceInterface = _NXOS_LOOPBACK
+        # The MAC address of the anycast gateways, as NX-OS
+        # writes it
+        dev.System.hmm_items.fwdinst_items.amac = _ANYCAST_GW_MAC.upper()
+
+
+def _eos_evpn(dev: eos436.root, bgp, group, i: y_1.stratoweave_rfs__rfs__fabric_evpn_entry):
+    """EVPN on the underlay of an Arista EOS switch."""
+    # EVPN on the same eBGP sessions as the underlay; a spine or
+    # super-spine keeps the next hop, the VTEP of the leaf
+    af_evpn = bgp.global.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
+    af_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
+    af_evpn.config.enabled = True
+    if i.role != "leaf":
+        af_evpn.next_hop.config.preserve_next_hop = True
+    group_evpn = group.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
+    group_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
+    group_evpn.config.enabled = True
+    # EOS sends no communities by default, and an EVPN route is
+    # imported by its route target, an extended community
+    group.config.send_community_type = ["EXTENDED"]
+    if i.role == "leaf":
+        # The VTEP on the loopback, and the MAC address of the
+        # anycast gateways
+        vxlan = _eos_interface(dev, _EOS_VXLAN_INTERFACE, eos436.iana_if_type_other, None)
+        vxlan.arista_vxlan.config.src_ip_intf = _EOS_LOOPBACK
+        vxlan.arista_vxlan.config.udp_port = u64(_VXLAN_UDP_PORT)
+        dev.system.mac_address.config.routing_mac = _ANYCAST_GW_MAC
+    # The export policy applies to every address family on EOS:
+    # let the EVPN routes out too
+    # Statement 10 of the underlay named first, so that it stays before 20 (see
+    # _srl_evpn)
+    exp_statements = dev.routing_policy.policy_definitions.policy_definition.create(_FABRIC_EXPORT_POLICY).statements
+    exp_statements.statement.create("10")
+    exp_evpn = exp_statements.statement.create("20")
+    exp_evpn.config.name = "20"
+    exp_evpn.conditions.bgp_conditions.config.afi_safi_in = [eos436.openconfig_bgp_types_L2VPN_EVPN]
+    exp_evpn.actions.config.policy_result = "ACCEPT_ROUTE"
+
+    if len(i.overlay_peer) > 0:
+        # EVPN only, between the loopbacks, with the policies of the
+        # fabric
+        overlay = bgp.peer_groups.peer_group.create(_OVERLAY_GROUP)
+        overlay.config.peer_group_name = _OVERLAY_GROUP
+        overlay.config.send_community_type = ["EXTENDED"]
+        overlay.apply_policy.config.export_policy = [_FABRIC_EXPORT_POLICY]
+        overlay.apply_policy.config.import_policy = [_FABRIC_IMPORT_POLICY]
+        overlay.transport.config.local_address = _EOS_LOOPBACK
+        overlay.ebgp_multihop.config.enabled = True
+        overlay.ebgp_multihop.config.multihop_ttl = u64(_OVERLAY_MAX_HOPS)
+        overlay_evpn = overlay.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
+        overlay_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
+        overlay_evpn.config.enabled = True
+        for peer in i.overlay_peer:
+            neighbor = bgp.neighbors.neighbor.create(peer.address)
+            neighbor.config.neighbor_address = peer.address
+            neighbor.config.peer_group = _OVERLAY_GROUP
+            neighbor.config.peer_as = peer.asn
+            neighbor.config.enabled = True
+            neighbor.config.description = _overlay_description(peer.device)
+
+
+def _vjunos_evpn(dev: vjunos244.root, group, exp, i: y_1.stratoweave_rfs__rfs__fabric_evpn_entry):
+    """EVPN on the underlay of a Juniper vJunos-switch."""
+    conf = dev.configuration
+    exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
+    exp_evpn.from.family = "evpn"
+    if i.role != "leaf":
+        # A spine passes the EVPN routes of the
+        # sessions of the links on with their next hop, the VTEP
+        # of the leaf, and the loopback routes with its own
+        group.family.inet.create_unicast()
+        group.family.evpn.create_signaling()
+        group.create_multihop(ttl=1, no_nexthop_change=True)
+        group.accept_remote_nexthop = True
+        exp.then.next_hop.self_ = True
+
+    if len(i.overlay_peer) > 0:
+        # EVPN only, between the loopbacks. On the sessions of the
+        # links a leaf would hide the routes, as their next hop is
+        # not on the link.
+        overlay = conf.protocols.bgp.group.create(_OVERLAY_GROUP, type="external", accept_remote_nexthop=True, local_address=i.ipv4_address)
+        overlay.create_multihop(no_nexthop_change=True)
+        overlay.family.evpn.create_signaling()
+        overlay.export = [_FABRIC_EXPORT_POLICY]
+        overlay.import = [_FABRIC_IMPORT_POLICY]
+        overlay.create_multipath(multiple_as=True)
+        for peer in i.overlay_peer:
+            overlay.neighbor.create(peer.address, description=_overlay_description(peer.device), peer_as=str(peer.asn))
+
+
+class FabricEvpn(base.FabricEvpn):
+    def transform(self, i, di):
+        print("RFS /rfs{{{di.name}}}/fabric-evpn transform running {i.role}", err=True)
+
+        if "srl_nokia-system" in di.modules:
+            dev = srl25.root()
+            bgp = dev.network_instance.create("default").protocols.create_bgp()
+            _srl_evpn(dev, bgp, i)
+            return dev
+
+        if _NXOS_MODULE in di.modules:
+            dev = nxos1064.root()
+            dom = _nxos_bgp_domain(dev, _NXOS_DEFAULT_VRF)
+            template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP)
+            _nxos_evpn(dev, dom, template, i)
+            return dev
+
+        if _EOS_MODULE in di.modules:
+            dev = eos436.root()
+            bgp = _eos_bgp(_eos_default_ni(dev))
+            group = bgp.peer_groups.peer_group.create(_FABRIC_GROUP)
+            group.config.peer_group_name = _FABRIC_GROUP
+            _eos_evpn(dev, bgp, group, i)
+            return dev
+
+        if _VJUNOS_MODULE in di.modules:
+            dev = vjunos244.root()
+            group = dev.configuration.protocols.bgp.group.create(_FABRIC_GROUP, type="external")
+            exp = dev.configuration.policy_options.policy_statement.create(_FABRIC_EXPORT_POLICY).term.create(_FABRIC_LOOPBACK_PREFIX_SET)
+            _vjunos_evpn(dev, group, exp, i)
+            return dev
+
+        raise UnsupportedDevice()
+
+
 class FabricBaseConfig(base.FabricBaseConfig):
     def transform(self, i, di, dynstate: ?FabricBaseConfigDynstate):
         print("RFS /rfs{{{di.name}}}/fabric-base-config transform running {i.role}", err=True)
@@ -315,36 +526,6 @@ class FabricBaseConfig(base.FabricBaseConfig):
             exp.match.prefix.prefix_set = _FABRIC_LOOPBACK_PREFIX_SET
             exp.action_.policy_result = "accept"
             rp.policy.create(_FABRIC_IMPORT_POLICY).statement.create("10").action_.policy_result = "accept"
-
-            if i.evpn:
-                # EVPN on the same eBGP sessions as the underlay. A spine
-                # keeps the routes it imports into no network-instance and
-                # passes them on; EVPN keeps the next hop, the VTEP of the
-                # leaf that sent them. Updates and withdrawals go out at
-                # once: held back by the advertisement interval, a link of a
-                # multihomed server that goes down cuts its traffic for
-                # seconds.
-                af_evpn = bgp.afi_safi.create(srl25.srl_nokia_common_evpn, admin_state="enable")
-                af_evpn.evpn.rapid_update = True
-                if i.role != "leaf":
-                    af_evpn.evpn.inter_as_vpn = True
-                exp_evpn = rp.policy.create(_FABRIC_EXPORT_POLICY).statement.create("20")
-                exp_evpn.match.family = [srl25.srl_nokia_common_evpn]
-                exp_evpn.action_.policy_result = "accept"
-
-            if len(i.overlay_peer) > 0:
-                # EVPN only, between the loopbacks, with the policies of the
-                # fabric
-                overlay = bgp.group.create(_OVERLAY_GROUP)
-                overlay.export_policy = [_FABRIC_EXPORT_POLICY]
-                overlay.import_policy = [_FABRIC_IMPORT_POLICY]
-                overlay.multihop.admin_state = "enable"
-                overlay.multihop.maximum_hops = u64(_OVERLAY_MAX_HOPS)
-                overlay.transport.local_address = i.ipv4_address
-                overlay.afi_safi.create(srl25.srl_nokia_common_evpn, admin_state="enable")
-                overlay.afi_safi.create(srl25.srl_nokia_common_ipv4_unicast, admin_state="disable")
-                for peer in i.overlay_peer:
-                    bgp.neighbor.create(peer.address, peer_group=_OVERLAY_GROUP, peer_as=peer.asn, admin_state="enable", description=_overlay_description(peer.device))
 
             return dev
 
@@ -408,7 +589,7 @@ class FabricBaseConfig(base.FabricBaseConfig):
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_EXPORT_POLICY
-            # No BFD on the links of NX-OS (see _BFD_TYPES of the CFS), so short
+            # No BFD on the links of NX-OS (see platform.BFD_TYPES of the CFS), so short
             # timers instead. The ends of a session use the shorter hold time
             # of the two, so the other end needs no change.
             template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP, kaIntvl=u64(_NXOS_BGP_KEEPALIVE), holdIntvl=u64(_NXOS_BGP_HOLD_TIME))
@@ -424,42 +605,6 @@ class FabricBaseConfig(base.FabricBaseConfig):
             for vrf_name in [_NXOS_DEFAULT_VRF, _NXOS_MGMT_VRF, _NXOS_BGP_INTERNAL_DOMAIN]:
                 _nxos_vrf(dev, vrf_name)
 
-            if i.evpn:
-                # EVPN on the same eBGP sessions as the underlay, with the
-                # route targets, extended communities. A spine keeps the
-                # routes it imports into no network and passes them on with
-                # their next hop, the VTEP of the leaf that sent them.
-                evpn_af = dom.af_items.DomAf_list.create(_NXOS_L2VPN_EVPN)
-                template_evpn = template.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
-                template_evpn.sendComExt = "enabled"
-                if i.role != "leaf":
-                    evpn_af.retainRttAll = "enabled"
-                    nh = _nxos_route_map(dev, _NXOS_EVPN_NEXT_HOP_POLICY)
-                    nh.nhpa_items.v4Unchange = "enabled"
-                    template_evpn.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
-
-                    if len(i.overlay_peer) > 0:
-                        # EVPN only, between the loopbacks, with the leaves
-                        # that need it (Junos)
-                        overlay = dom.peercont_items.PeerCont_list.create(_OVERLAY_GROUP, srcIf=_NXOS_LOOPBACK, ttl=u64(_OVERLAY_MAX_HOPS))
-                        overlay_af = overlay.af_items.PeerAf_list.create(_NXOS_L2VPN_EVPN)
-                        overlay_af.sendComExt = "enabled"
-                        overlay_af.rtctrl_items.RtCtrlP_list.create("out").rtMap = _NXOS_EVPN_NEXT_HOP_POLICY
-                        for peer in i.overlay_peer:
-                            overlay_peer = dom.peer_items.Peer_list.create(peer.address)
-                            overlay_peer.asn = str(peer.asn)
-                            overlay_peer.name = _overlay_description(peer.device)
-                            overlay_peer.peerImp = _OVERLAY_GROUP
-                else:
-                    # The VTEP on the loopback, flooding by ingress
-                    # replication with EVPN routes of type 3
-                    vtep = dev.System.eps_items.epId_items.Ep_list.create(u64(_NXOS_VTEP))
-                    vtep.adminSt = "enabled"
-                    vtep.hostReach = "bgp"
-                    vtep.sourceInterface = _NXOS_LOOPBACK
-                    # The MAC address of the anycast gateways, as NX-OS
-                    # writes it
-                    dev.System.hmm_items.fwdinst_items.amac = _ANYCAST_GW_MAC.upper()
             return dev
 
         if _EOS_MODULE in di.modules:
@@ -530,28 +675,6 @@ class FabricBaseConfig(base.FabricBaseConfig):
             tc.config.dst_protocol = eos436.openconfig_policy_types_BGP
             tc.config.address_family = eos436.openconfig_types_IPV4
 
-            if i.evpn:
-                # EVPN on the same eBGP sessions as the underlay; a spine or
-                # super-spine keeps the next hop, the VTEP of the leaf
-                af_evpn = bgp.global.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
-                af_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
-                af_evpn.config.enabled = True
-                if i.role != "leaf":
-                    af_evpn.next_hop.config.preserve_next_hop = True
-                group_evpn = group.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
-                group_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
-                group_evpn.config.enabled = True
-                # EOS sends no communities by default, and an EVPN route is
-                # imported by its route target, an extended community
-                group.config.send_community_type = ["EXTENDED"]
-                if i.role == "leaf":
-                    # The VTEP on the loopback, and the MAC address of the
-                    # anycast gateways
-                    vxlan = _eos_interface(dev, _EOS_VXLAN_INTERFACE, eos436.iana_if_type_other, None)
-                    vxlan.arista_vxlan.config.src_ip_intf = _EOS_LOOPBACK
-                    vxlan.arista_vxlan.config.udp_port = u64(_VXLAN_UDP_PORT)
-                    dev.system.mac_address.config.routing_mac = _ANYCAST_GW_MAC
-
             # Advertise the loopbacks and accept everything the fabric sends us
             ps = dev.routing_policy.defined_sets.prefix_sets.prefix_set.create(_FABRIC_LOOPBACK_PREFIX_SET)
             ps.config.name = _FABRIC_LOOPBACK_PREFIX_SET
@@ -562,35 +685,6 @@ class FabricBaseConfig(base.FabricBaseConfig):
             exp = _eos_policy(dev, _FABRIC_EXPORT_POLICY)
             exp.conditions.match_prefix_set.config.prefix_set = _FABRIC_LOOPBACK_PREFIX_SET
             _eos_policy(dev, _FABRIC_IMPORT_POLICY)
-            if i.evpn:
-                # The export policy applies to every address family on EOS:
-                # let the EVPN routes out too
-                exp_evpn = dev.routing_policy.policy_definitions.policy_definition.create(_FABRIC_EXPORT_POLICY).statements.statement.create("20")
-                exp_evpn.config.name = "20"
-                exp_evpn.conditions.bgp_conditions.config.afi_safi_in = [eos436.openconfig_bgp_types_L2VPN_EVPN]
-                exp_evpn.actions.config.policy_result = "ACCEPT_ROUTE"
-
-            if len(i.overlay_peer) > 0:
-                # EVPN only, between the loopbacks, with the policies of the
-                # fabric
-                overlay = bgp.peer_groups.peer_group.create(_OVERLAY_GROUP)
-                overlay.config.peer_group_name = _OVERLAY_GROUP
-                overlay.config.send_community_type = ["EXTENDED"]
-                overlay.apply_policy.config.export_policy = [_FABRIC_EXPORT_POLICY]
-                overlay.apply_policy.config.import_policy = [_FABRIC_IMPORT_POLICY]
-                overlay.transport.config.local_address = _EOS_LOOPBACK
-                overlay.ebgp_multihop.config.enabled = True
-                overlay.ebgp_multihop.config.multihop_ttl = u64(_OVERLAY_MAX_HOPS)
-                overlay_evpn = overlay.afi_safis.afi_safi.create(eos436.openconfig_bgp_types_L2VPN_EVPN)
-                overlay_evpn.config.afi_safi_name = eos436.openconfig_bgp_types_L2VPN_EVPN
-                overlay_evpn.config.enabled = True
-                for peer in i.overlay_peer:
-                    neighbor = bgp.neighbors.neighbor.create(peer.address)
-                    neighbor.config.neighbor_address = peer.address
-                    neighbor.config.peer_group = _OVERLAY_GROUP
-                    neighbor.config.peer_as = peer.asn
-                    neighbor.config.enabled = True
-                    neighbor.config.description = _overlay_description(peer.device)
 
             # The VLAN interfaces EOS has made for the layer 3 VNIs of its
             # VRFs (Vlan4097 and up). EOS refuses to create or remove them,
@@ -653,32 +747,6 @@ class FabricBaseConfig(base.FabricBaseConfig):
             if i.role == "leaf":
                 # Junos makes the ae interfaces of the server LAGs by number
                 conf.chassis.aggregated_devices.ethernet.device_count = u64(_VJUNOS_LAGS)
-
-            if i.evpn:
-                exp_evpn = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, "evpn")
-                exp_evpn.from.family = "evpn"
-                if i.role != "leaf":
-                    # A spine passes the EVPN routes of the
-                    # sessions of the links on with their next hop, the VTEP
-                    # of the leaf, and the loopback routes with its own
-                    group.family.inet.create_unicast()
-                    group.family.evpn.create_signaling()
-                    group.create_multihop(ttl=1, no_nexthop_change=True)
-                    group.accept_remote_nexthop = True
-                    exp.then.next_hop.self_ = True
-
-            if len(i.overlay_peer) > 0:
-                # EVPN only, between the loopbacks. On the sessions of the
-                # links a leaf would hide the routes, as their next hop is
-                # not on the link.
-                overlay = conf.protocols.bgp.group.create(_OVERLAY_GROUP, type="external", accept_remote_nexthop=True, local_address=i.ipv4_address)
-                overlay.create_multihop(no_nexthop_change=True)
-                overlay.family.evpn.create_signaling()
-                overlay.export = [_FABRIC_EXPORT_POLICY]
-                overlay.import = [_FABRIC_IMPORT_POLICY]
-                overlay.create_multipath(multiple_as=True)
-                for peer in i.overlay_peer:
-                    overlay.neighbor.create(peer.address, description=_overlay_description(peer.device), peer_as=str(peer.asn))
 
             return dev
 

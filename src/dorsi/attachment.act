@@ -1,0 +1,74 @@
+"""How servers attach to the leaves: their ports, and for a server attached to
+the overlay its LAG with LACP, an all-active EVPN ethernet segment when it is
+dual-homed (RFC 8365 section 8).
+
+A server port is configured whether or not the server is attached to a
+network, it is part of the physical fabric. The LAG, the ethernet segment
+and the VLANs a port carries belong to the overlay."""
+import dorsi.layers.y_0 as y_0
+import dorsi.layers.y_1_loose as y_1_loose
+import dorsi.overlay_ids as ids
+import dorsi.platform as platform
+
+
+def server_leaf_ports(server: y_0.ip_fabric__ip_fabric__fabric__server_entry) -> dict[str, list[str]]:
+    """The ports of a server by leaf, in the order of its links."""
+    res: dict[str, list[str]] = {}
+    for link in server.connectivity.link:
+        if link.switch not in res:
+            res[link.switch] = []
+        res[link.switch].append(link.switch_port)
+    return res
+
+
+def server_uses_lag(server: y_0.ip_fabric__ip_fabric__fabric__server_entry, ports: list[str]) -> bool:
+    """Whether a server attached to the overlay connects to a leaf over a LAG:
+    always when dual-homed, for the ethernet segment, and when single-homed
+    over more than one port."""
+    return len(server.attachment) > 0 and (server.connectivity.profile == "dual-homed" or len(ports) > 1)
+
+
+def server_es_name(server: str) -> str:
+    return "es-{server}"
+
+
+def build_attachments(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry]) -> (
+        interfaces: dict[str, dict[str, str]],
+        nxos_ports: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_port_entry]],
+        nxos_lags: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_lag_entry]]):
+    """Adds the server ports and LAGs of a fabric to o. Returns the port or
+    LAG of every server on each of its leaves, by server and leaf, which the
+    networks of the server are bridged on, and the server ports and LAGs of
+    the Cisco NX-OS leaves by leaf and name, which carry the VLANs of their
+    networks (see trunk-vlan)."""
+    interfaces: dict[str, dict[str, str]] = {}
+    nxos_ports: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_port_entry]] = {}
+    nxos_lags: dict[str, dict[str, y_1_loose.stratoweave_rfs__rfs__server_lag_entry]] = {}
+    for server in f.server:
+        print("CFS fabric server", server.name, server.connectivity.profile)
+        interfaces[server.name] = {}
+        for leaf, ports in server_leaf_ports(server).items():
+            leaf_type = switches[leaf].type
+            interface = ports[0]
+            uses_lag = server_uses_lag(server, ports)
+            if uses_lag:
+                interface = platform.server_lag_name(ports, leaf_type)
+                server_lag = o.rfs.create(leaf).server_lag.create(interface, server.name, ids.server_lacp_system_id(f.name, server.name), u64(ids.server_lacp_admin_key(f.name, server.name)))
+                if server.connectivity.profile == "dual-homed":
+                    server_lag.esi = ids.server_esi(f.name, server.name)
+                if leaf_type == platform.NXOS:
+                    server_lag.member = ports
+                    if leaf not in nxos_lags:
+                        nxos_lags[leaf] = {}
+                    nxos_lags[leaf][interface] = server_lag
+            for link in server.connectivity.link:
+                if link.switch == leaf:
+                    port = o.rfs.create(leaf).server_port.create(link.switch_port, server=server.name, server_port=link.server_port, profile=server.connectivity.profile)
+                    if uses_lag:
+                        port.lag = interface
+                    if leaf_type == platform.NXOS:
+                        if leaf not in nxos_ports:
+                            nxos_ports[leaf] = {}
+                        nxos_ports[leaf][link.switch_port] = port
+            interfaces[server.name][leaf] = interface
+    return (interfaces=interfaces, nxos_ports=nxos_ports, nxos_lags=nxos_lags)

@@ -1,0 +1,144 @@
+"""Identifiers of the EVPN-VXLAN overlay: TEMPORARY, derived, not allocated.
+
+StratoWeave has no resource allocator yet. Until it has one, every identifier
+of the overlay is derived from names with a stable hash (32-bit FNV-1a):
+
+* deterministic: the same fabric gives the same identifiers on every run and
+  after a restart, without any stored state;
+* stable: adding or removing a network, VRF or server leaves the identifiers
+  of the others as they are, so a change never renumbers a running service;
+* not collision free: two names can hash to the same value. Every identifier
+  that must be unique is checked by the validation of the fabric
+  (dorsi.overlay.validate_overlay), which rejects the whole fabric on a clash.
+  A network or VRF can then be given its own vni, from which its other
+  identifiers follow.
+
+This is not an allocator: nothing is reserved, a clash is found only when it
+happens, and the space of the internal VLANs (800 values) makes a clash on a
+leaf likely once it has a few dozen networks (about 1 in 3 for 25 networks on
+one leaf). A stable, collision-free assignment needs stored state: replace
+the functions of this module, and only them, once StratoWeave allocates.
+
+The other modules get their identifiers only through this module. The
+underlay keeps its own scheme (loopback, VTEP, AS numbers and link addresses
+derived from the switch id, see dorsi.underlay).
+
+  identifier       derived as                              unique in    checked
+  L2 VNI           10000 + h(fabric/tenant/network)        fabric       yes
+                   % 990000, or the vni of the network
+  L3 VNI           1000000 + h(fabric/tenant/vrf)          fabric       yes
+                   % 900000, apart from the L2 VNIs, or
+                   the vni of the VRF
+  EVI              VNI % 65535 + 1, also the index of      fabric       yes
+                   the vxlan-interface on SR Linux
+  route target     target:<h(fabric) % 65535 + 1>:<VNI>,   fabric       by VNI
+                   shared by the leaves of a network or
+                   VRF (eBGP: an AS:VNI derived by each
+                   leaf would differ between leaves)
+  route dist.      <VTEP of the leaf>:<EVI> (type 1)       leaf+service by EVI
+  internal VLAN    200 + h(vlan/<VNI>) % 800, on switches   leaf         yes
+                   that bridge in VLANs (EOS, vJunos) and
+                   for the L3 VNI on NX-OS; below the
+                   VLANs EOS keeps for routed ports
+  IRB index        EVI % 9999 + 1, irb0.<index> on SR      leaf         yes
+                   Linux
+  ESI              type 0, 00:<8 hash bytes of             fabric       yes
+                   fabric/server>:01
+  LACP system ID   02:<5 hash bytes of lacp/fabric/server>  server       no
+                   (locally administered), shared by the
+                   leaves of a dual-homed server
+  LACP admin key   h(fabric/server) % 65535 + 1            server       no
+
+The LAG of a server on a leaf is named after its lowest port there (see
+dorsi.platform.server_lag_name), checked to be unique on each leaf.
+"""
+import dorsi.layers.y_0 as y_0
+
+
+def _fnv1a(s: str) -> int:
+    """32-bit FNV-1a hash of the UTF-8 bytes of s."""
+    h = 0x811c9dc5
+    for b in s.encode():
+        h = ((h ^ int(b)) * 0x01000193) & 0xffffffff
+    return h
+
+
+def _hash_bytes(s: str, count: int) -> list[str]:
+    """count bytes, at most 8, derived from s, as two hex digits each: the
+    hashes of s and of s with a suffix, one after the other."""
+    digits = "0123456789abcdef"
+    words = [_fnv1a(s), _fnv1a(s + "#")]
+    res: list[str] = []
+    for i in range(count):
+        b = (words[i // 4] >> (24 - 8 * (i % 4))) & 0xff
+        res.append(digits[b >> 4] + digits[b & 0xf])
+    return res
+
+
+def overlay_vni(fabric: str, tenant: str, network: str) -> int:
+    """The derived layer 2 VNI of a network."""
+    return 10000 + _fnv1a("{fabric}/{tenant}/{network}") % 990000
+
+
+def overlay_l3_vni(fabric: str, tenant: str, vrf: str) -> int:
+    """The derived layer 3 VNI of a VRF."""
+    return 1000000 + _fnv1a("{fabric}/{tenant}/{vrf}") % 900000
+
+
+def overlay_evi(vni: int) -> int:
+    return vni % 65535 + 1
+
+
+def irb_index(evi: int) -> int:
+    return evi % 9999 + 1
+
+
+def overlay_vlan(vni: int) -> int:
+    """The internal VLAN of a VNI on a switch that bridges in VLANs."""
+    return 200 + _fnv1a("vlan/{vni}") % 800
+
+
+def overlay_route_target(fabric: str, vni: int) -> str:
+    return "target:{_fnv1a(fabric) % 65535 + 1}:{vni}"
+
+
+def overlay_route_distinguisher(vtep: str, evi: int) -> str:
+    """The route distinguisher of a network or VRF on a leaf, from the VTEP
+    address of the leaf (dorsi.underlay.vtep_address)."""
+    return "{vtep}:{evi}"
+
+
+def server_esi(fabric: str, server: str) -> str:
+    return ":".join(["00"] + _hash_bytes("{fabric}/{server}", 8) + ["01"])
+
+
+def server_lacp_system_id(fabric: str, server: str) -> str:
+    return ":".join(["02"] + _hash_bytes("lacp/{fabric}/{server}", 5))
+
+
+def server_lacp_admin_key(fabric: str, server: str) -> int:
+    return _fnv1a("{fabric}/{server}") % 65535 + 1
+
+
+# --- The identifiers of a network and a VRF ---------------------------------------
+
+def network_vni(fabric: str, tenant: str, network: y_0.ip_fabric__ip_fabric__fabric__tenant__network_entry) -> int:
+    """The VNI of a network: its own when set, derived otherwise."""
+    vni = network.vni
+    if vni is not None:
+        return int(vni)
+    return overlay_vni(fabric, tenant, network.name)
+
+
+def vrf_vni(fabric: str, tenant: str, vrf: y_0.ip_fabric__ip_fabric__fabric__tenant__vrf_entry) -> int:
+    """The layer 3 VNI of a VRF: its own when set, derived otherwise."""
+    vni = vrf.vni
+    if vni is not None:
+        return int(vni)
+    return overlay_l3_vni(fabric, tenant, vrf.name)
+
+
+def service_ids(fabric: str, vni: int) -> (vni: int, evi: int, route_target: str, vlan: int, irb: int):
+    """The identifiers that follow from the VNI of a network or VRF."""
+    evi = overlay_evi(vni)
+    return (vni=vni, evi=evi, route_target=overlay_route_target(fabric, vni), vlan=overlay_vlan(vni), irb=irb_index(evi))

@@ -1,6 +1,6 @@
 import testing
 
-import dorsi.cfs as cfs
+import dorsi.overlay_ids as ids
 import dorsi.rfs as rfs
 
 # Arista EOS: the ethernet segment of a dual-homed server, from the ESI the
@@ -14,7 +14,7 @@ def _test_es_import_route_target():
     testing.assertEqual(rfs.es_import_route_target("00:ec:b6:15:bf:3e:a4:04:94:01"), "ec:b6:15:bf:3e:a4")
 
 def _test_esi_of_the_cfs_fits():
-    esi = cfs.server_esi("dc1", "server2")
+    esi = ids.server_esi("dc1", "server2")
     testing.assertEqual(len(rfs.eos_esi(esi)), 20)
     testing.assertEqual(len(rfs.es_import_route_target(esi).split(":")), 6)
 

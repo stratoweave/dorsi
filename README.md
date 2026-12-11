@@ -1,83 +1,84 @@
+<div align="center">
+
 # DORSI
 
-**DORSI** is a reference implementation of a network automation system built
-on [StratoWeave](https://github.com/stratoweave/stratoweave). It turns a short
-description of a network into the configuration of every device and applies it.
+**A data center fabric from one short description.**<br>
+DORSI turns switches, links, servers and tenants into the configuration of every switch, and applies it.
 
-Today it covers one domain: an **IP fabric for data centers** (3-stage and
-5-stage Clos, on Nokia SR Linux, Arista EOS, Cisco NX-OS and Juniper
-vJunos-switch, which one fabric can mix).
+![Acton](https://img.shields.io/badge/Acton-0.32-087a8a)
+[![StratoWeave](https://img.shields.io/badge/StratoWeave-5c468b0-4b78b3)](https://github.com/stratoweave/stratoweave)
+![Vendors](https://img.shields.io/badge/vendors-SR%20Linux%20%C2%B7%20EOS%20%C2%B7%20NX--OS%20%C2%B7%20vJunos-2f9a82)
+![Status](https://img.shields.io/badge/status-preliminary-c47a0a)
 
-> **Status: preliminary.** The IP fabric support is new. See
-> [IP fabric: what is verified](#ip-fabric-what-is-verified) before relying on
-> it.
+[Getting started](#getting-started) · [How it works](#how-it-works) · [Underlay](#ip-fabric-the-underlay) · [Overlay](#evpn-vxlan-the-overlay) · [Live state](#live-state) · [Vendors](#vendors) · [What is verified](#what-is-verified)
 
-## Introduction
+</div>
 
-While DORSI and StratoWeave are closely related, they are two distinct
-projects with very different goals:
-* **StratoWeave** is a ***platform*** for the development of robust network
-orchestration systems based on model-driven declarative transforms. It does the
-heavy lifting so you can focus on building automation that makes sense.
-* **DORSI** is a **reference implementation** of a StratoWeave system. You
-can use it to learn about network automation (development) or use it as a solid
-foundation for your own network automation system design.
+<p align="center">
+  <img src="docs/images/readme-fabric.svg" width="880" alt="Lab fabric-3stage: two spines, three leaves and three servers. The underlay connects every leaf to every spine with eBGP; the overlay is a VXLAN tunnel between the VTEPs of the leaves.">
+</p>
 
-```mermaid
-flowchart TB
-  subgraph SW["StratoWeave: platform"]
-    direction TB
-    NB["Northbound: RESTCONF and Web UI"]
-    subgraph D["DORSI: service automation"]
-      direction TB
-      CFS["CFS: ip-fabric"] --> RFS["RFS: fabric-base-config, fabric-interface, server-port"]
-      RFS --> DEV["Device: Nokia SR Linux"]
-    end
-    SB["Southbound: NETCONF"]
-    NB --> CFS
-    DEV --> SB
-  end
-  SB --> NET[("Switches")]
-```
+> [!NOTE]
+> **Status: preliminary.** The IP fabric support is new. See [what is verified](#what-is-verified) before relying on it.
 
-DORSI was formerly known as SORESPO.
+DORSI is a **reference implementation** of a network automation system built on [StratoWeave](https://github.com/stratoweave/stratoweave). StratoWeave is the *platform* for orchestration systems built from model-driven, declarative transforms; DORSI is a *system* built on it. Use it to learn network automation development, or as a foundation for your own design. Today it covers one domain: an **IP fabric for data centers**, 3-stage and 5-stage Clos, on Nokia SR Linux, Arista EOS, Cisco NX-OS and Juniper vJunos-switch, which one fabric can mix. DORSI was formerly known as SORESPO.
+
+## At a glance
+
+| You describe | DORSI derives and configures | DORSI watches |
+| --- | --- | --- |
+| **Switches** with an id and a role, the **links** between the tiers, the **servers** and their ports | Loopbacks, /31 link addresses, AS numbers, eBGP on every link, ECMP, BFD, LLDP | Link, eBGP and LLDP state of every fabric link and server port |
+| **Tenants** with networks and VRFs, and which **server** is in which network, with its VLAN tag | VNIs, route targets and distinguishers, VLANs, LAGs and ethernet segments, only on the leaves that need them | Every network, VRF, LAG and ethernet segment on every leaf |
+
+An invalid fabric is rejected as a whole, with every problem listed, before any switch changes.
 
 ## Getting started
 
-Head over to our [tutorials](https://www.stratoweave.org/tutorials) to get started with
-running DORSI and/or making your first changes to the code in minutes!
-
-The default `stable` branch works with the *stable* Acton release, while
-development happens on `main`. See [development](docs/development.md) for how
-the two branches relate and how to contribute.
-
-To build and test from a checkout:
+Head over to the [tutorials](https://www.stratoweave.org/tutorials) to run DORSI or make your first change to the code in minutes. To build and test from a checkout:
 
 ```sh
 acton build
 acton test
 ```
 
-Use an Acton release that matches the StratoWeave version pinned in
-`Build.act`. CI builds `main` with the Acton *tip* release; the stable
-release may not compile it yet. The layers and device types
-(`dorsi.layers.*`, `dorsi.devices.*`, `dorsi.sysspec`) are derived modules:
-`acton build` makes them from the YANG files below `spec/yang/` with
-`derive_modules` in `src/dorsi_spec.act`, and writes their source below
-`out/derived/src/`. They are not committed.
+> [!IMPORTANT]
+> Use an Acton release that matches the StratoWeave version pinned in `Build.act`. CI builds `main` with the Acton *tip* release; the *stable* release may not compile it yet. The default `stable` branch works with the stable Acton release, while development happens on `main` (see [development](docs/development.md)).
 
-## Services
+**With mocked devices**, without any containers: add `<mock>true</mock>` to every switch of a fabric file (for example `test/fabric-3stage/ip-fabric.xml`) and start
 
-### IP fabric
+```sh
+out/bin/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin --http.port 8089 test/fabric-3stage/ip-fabric.xml
+```
 
-The IP fabric service builds the **underlay** of a data center network as
-described in [RFC 7938](https://www.rfc-editor.org/info/rfc7938/): routed
-point-to-point links with eBGP on every link and ECMP across all equal paths.
-The configuration follows the
-[SR Linux fabric tutorial](https://learn.srlinux.dev/tutorials/l2evpn/fabric/).
+The Web UI is on that port and RESTCONF under `/restconf`. Every HTTP request and NETCONF session needs a login: the two `auth` options make the user `admin` with the password `admin` (`curl -u admin:admin`). Users are kept in `/users`, see the StratoWeave guide, *Users and logins*. Add `--db <path>` to keep the configuration in an LMDB database across restarts.
 
-The Customer Facing Service (CFS) model is `ip-fabric` (see
-`spec/yang/cfs/ip-fabric.yang`). A `fabric` has:
+**On real switches**, in containerlab: see [test/README.md](test/README.md), and pick a free `WEBUI_PORT` when more than one lab runs. A 15-minute walk through the services is in [docs/demo.md](docs/demo.md).
+
+The Web UI is embedded in the `dorsi` binary. Its start page draws the topology of the fabric with the live link and BGP state; under *Services* it has editors for fabric switches, links and servers of an existing fabric. A new fabric needs at least two switches and one link at once, so it is created through RESTCONF or a startup file. `make gen-webui` rebuilds the embedded assets and needs [bun](https://bun.sh).
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/readme-layers.svg" width="880" alt="The CFS has three parts, underlay, attachment and overlay. Each makes its own RFS entries, which every vendor renders and StratoWeave merges into one configuration per switch, sent over NETCONF.">
+</p>
+
+DORSI configures through layers. The **Customer Facing Service** (CFS, layer 0) is the model you write, `ip-fabric`. A *transform* turns it into **Resource Facing Service** entries (RFS, layer 1), one set per switch. RFS transforms render those as the configuration of each **device** (layer 2), which StratoWeave merges per switch and sends over NETCONF. RESTCONF and the Web UI are the northbound interface. StratoWeave places no limit on the number of layers.
+
+The CFS transform `Fabric` validates the fabric, then runs three parts in order:
+
+| Part | Module | Makes | Holds |
+| --- | --- | --- | --- |
+| Underlay | `src/dorsi/underlay.act` | `fabric-base-config`, `fabric-interface` | Switches, loopbacks (the VTEPs), AS numbers, /31 links, eBGP, ECMP |
+| Attachment | `src/dorsi/attachment.act` | `server-port`, `server-lag` | Server ports, LAGs and ethernet segments |
+| Overlay | `src/dorsi/overlay.act` | `fabric-evpn`, `mac-vrf`, `ip-vrf` | Placement and validation of tenants, networks and VRFs, and EVPN on the switches |
+
+All three use `platform.act`, what each device type can do and how it names things, and the overlay takes its identifiers from `overlay_ids.act`. **The underlay never depends on the overlay.** The overlay reads the VTEP and AS numbers of the underlay and adds EVPN to its eBGP sessions in an RFS entry of its own, `fabric-evpn`, next to the base configuration of each switch.
+
+State flows the other way: the RFS transform actors poll the devices, and `FabricTransform` lifts their state into the read-only `state` of the fabric (see [live state](#live-state)).
+
+## IP fabric: the underlay
+
+The IP fabric is the **underlay** of a data center network as [RFC 7938](https://www.rfc-editor.org/info/rfc7938/) describes it: routed point-to-point links, eBGP on every link and ECMP across all equal paths. The configuration follows the [SR Linux fabric tutorial](https://learn.srlinux.dev/tutorials/l2evpn/fabric/). The CFS model is `ip-fabric` (`spec/yang/cfs/ip-fabric.yang`); a `fabric` has:
 
 | List | Describes |
 | --- | --- |
@@ -85,293 +86,180 @@ The Customer Facing Service (CFS) model is `ip-fabric` (see
 | `fabric-link` | A routed link between two tiers: leaf to spine in the same pod, or spine to super-spine in the same plane |
 | `server` | A server and how it connects: `single-homed` (one leaf) or `dual-homed` (two leaves), with its links to leaf ports |
 
-You describe the switches, links and servers. DORSI derives everything else
-from the switch `id`:
+You describe the switches, links and servers. DORSI derives everything else from the switch `id`:
 
-| What | Derived as |
+| What | Derived as | Limit |
+| --- | --- | --- |
+| Loopback, also the VTEP of a leaf | `10.0.<id / 256>.<id % 256>` | `id` up to 511 |
+| Link addresses | one /31 from `10.100.0.0/16` per (lower switch, lower port) | lower port number below 64 |
+| AS number | private 4-byte: one per leaf, one per spine pod and plane, one per super-spine plane | pod and plane names end in distinct numbers |
+
+**What every switch gets.** On SR Linux: a hostname, a loopback, a BGP instance with ECMP, a policy that advertises only the loopbacks, and for every link an interface with its /31 (IP MTU 9000) and an eBGP session, with BFD when both ends support it. Server-facing leaf ports are enabled and described. LLDP is on globally and on the management, fabric and server ports. Arista EOS gets the same through OpenConfig, with `ip routing` turned on and the connected routes redistributed into BGP, of which the policy lets only the loopbacks out. NX-OS and vJunos-switch get the equivalent in their native models.
+
+**Validation.** Before anything is applied, DORSI checks that:
+
+- tiers are adjacent and in the same pod or plane;
+- a port is used once and is named as the device type names its ports;
+- servers connect to leaves and match their profile;
+- a five-stage fabric has a super-spine and a spine in every plane;
+- switch ids and the derived AS numbers are unique.
+
+An invalid fabric is rejected as a whole with every problem listed.
+
+<details>
+<summary><b>Devices, credentials and management addresses</b></summary>
+
+Every switch is also registered as a device in DORSI, reached with the lab credentials of the [`test/`](test/README.md) environments at its `management-address`, or by its name when it has none.
+
+A device type that does not take its management address from DHCP (all but SR Linux, Arista EOS among them) keeps it in configuration DORSI manages. It therefore needs a `management-address`: DORSI configures it on the management interface and would otherwise remove it.
+
+On Arista EOS the management interface sits in a VRF of its own, `MGMT`, so that the default route of the management network never carries fabric traffic when the fabric loses a route. The switch has to start with Management0 in that VRF (moving it drops the NETCONF session). DORSI keeps it there, together with `management-gateway`, the default route of the VRF, which it would otherwise remove too.
+
+Set `mock` on a switch to run it against a simulated device instead of a real one.
+
+</details>
+
+## EVPN-VXLAN: the overlay
+
+A `fabric` can have `tenant`s, each with layer 2 `network`s and routed `vrf`s. A `server` lists the networks it is an `attachment` of, with the VLAN tag it sends each one with (absent for untagged) and, for reference, its address. **A network is placed only on the leaves of its servers, a VRF only on the leaves of its routed networks.**
+
+| Requirement | How DORSI meets it |
 | --- | --- |
-| Loopback | `10.0.<id / 256>.<id % 256>` |
-| Link addresses | one /31 from `10.100.0.0/16` per (lower switch, lower port) |
-| AS number | private 4-byte: one per leaf, one per spine pod and plane, one per super-spine plane |
+| **Underlay and overlay apart** | EVPN is another address family on the eBGP sessions of the fabric links (MP-eBGP between the tiers). Spines keep the next hop, the VTEP that sent the route (`inter-as-vpn`), and updates go out at once (`rapid-update`). The VTEP is the loopback of the leaf. The fabric links have an IP MTU of 9000, so a server can send full 1500-byte frames, to which VXLAN adds 50 bytes. |
+| **Bridging** ([RFC 8365](https://www.rfc-editor.org/rfc/rfc8365.html)) | A MAC-VRF per network on each of its leaves, bridged over VXLAN (`vxlan1`), with MAC/IP routes (type 2), inclusive multicast routes (type 3) and ingress replication. |
+| **Routing** ([RFC 9135](https://www.rfc-editor.org/rfc/rfc9135.html), [RFC 9136](https://www.rfc-editor.org/rfc/rfc9136.html)) | A network in a VRF has a `gateway`. Symmetric IRB: every leaf of the network answers on the gateway with the same anycast address and MAC, learns the hosts from ARP and advertises them. An IP-VRF with a layer 3 VNI exchanges subnets and host routes as IP prefix routes (type 5). |
+| **Server attachments** ([RFC 8365 §8](https://www.rfc-editor.org/rfc/rfc8365.html#section-8)) | The VLAN tag of each server is honored, apart from the VLAN the switch bridges in (on NX-OS the tag is that VLAN). A server connects over a LAG with LACP when dual-homed or with several ports on a leaf. A dual-homed server is an all-active ethernet segment with the same ESI and LACP system ID on both leaves. |
 
-The addressing limits are a switch `id` up to 511 and a lower port number below
-64. On SR Linux every switch gets a hostname, a loopback, a BGP instance with
-ECMP, a policy that advertises only the loopbacks, and for every link an
-interface with its /31 and an eBGP session. Server-facing leaf ports are enabled
-and described. LLDP is enabled globally and on the management, fabric and server
-ports. Arista EOS gets the same through OpenConfig, with `ip routing` turned on
-and the connected routes redistributed into BGP, of which the policy lets only
-the loopbacks out.
+### Identifiers
 
-Every switch is also registered as a device in DORSI, reached with the lab
-credentials of the [`test/`](test/README.md) environments at its
-`management-address`, or by its name when it has none. A device type that does
-not take its management address from DHCP (all but SR Linux, Arista EOS among
-them) keeps it in configuration DORSI manages, so it needs a
-`management-address`: DORSI configures it on the management interface and
-would otherwise remove it. On Arista EOS the management interface sits in a VRF
-of its own, `MGMT`, so that the default route of the management network never
-carries fabric traffic when the fabric loses a route. The switch has to start
-with Management0 in that VRF (moving it drops the NETCONF session); DORSI keeps
-it there, together with `management-gateway`, the default route of the VRF,
-which it would otherwise remove too. Set `mock` on a switch to run it against a
-simulated device instead of a real one.
+> [!WARNING]
+> StratoWeave has no resource allocator yet, so the identifiers of the overlay are **derived** from names with a stable hash, all of them in `src/dorsi/overlay_ids.act`. This is a placeholder, not an allocator: nothing is reserved, and a clash is only found when it happens. A clash rejects the fabric; a network can then be given its own `vni`. Scope, checks and limits: [docs/overlay-identifiers.md](docs/overlay-identifiers.md).
 
-The fabric is validated before it is applied: tiers must be adjacent and in the
-same pod or plane, a port may be used once, servers connect to leaves and match
-their profile, and a five-stage fabric needs a super-spine and a spine in every
-plane. An invalid fabric is rejected as a whole with every problem listed.
+| Identifier | From | Unique in |
+| --- | --- | --- |
+| L2 VNI | fabric, tenant and network | fabric |
+| L3 VNI | fabric, tenant and VRF, from a range apart from the L2 VNIs | fabric |
+| EVI and vxlan-interface | the VNI | fabric |
+| Route target | the VNI, shared by the leaves of a network or VRF | network or VRF |
+| Route distinguisher | `<VTEP>:<EVI>` | leaf and network or VRF |
+| ESI | the server | fabric |
+| LACP system ID and admin key | the server, shared by both leaves of a dual-homed server | server |
+| LAG | the lowest port of the server on the leaf | leaf |
 
-#### Live state
+<details>
+<summary><b>Arista EOS</b>: VLANs, experimental models, ethernet segments in two steps</summary>
 
-DORSI also reports the state of the fabric. Every five seconds it polls each
-fabric interface on the device: its oper-state and the state of the eBGP session
-on it. The CFS lifts the two ends of a link into read-only `state` of the
-`fabric-link`, with `link-status` and `bgp-status` each `up`, `down` or
-`unknown`. A status is `up` only when both ends are up, `down` if either end is
-down, and `unknown` when either end cannot be read. A device that stops
-answering does not fail the poll, so an end that has delivered no state for 20
-seconds is no longer reported and its links read as `unknown`.
+Arista EOS takes the overlay as a leaf or a spine, so that a network spans vendors. EOS bridges in VLANs: a network gets an internal VLAN of its own (derived from its VNI, 200 to 999, below the VLANs EOS keeps for routed ports). The VLAN tag of a server is translated to it on the port, or the network is the native VLAN of an untagged server.
 
-The same poll reads the LLDP neighbor of each fabric interface, which shows
-where the cable actually goes. The `fabric-link` state has the neighbor each end
-sees and a `cabling-status`: `ok` when an end sees the switch and port the link
-describes, `mismatch` when an end sees another one, and `no-neighbor` when the
-link is up but no end sees an LLDP neighbor. The Web UI lists these as
-*Problems* on its start page, together with links that are down, eBGP
-sessions that are down on a working link and switches that DORSI gets no state
-from. A session can take up to its connect-retry time (120 seconds by default on
-SR Linux) to establish after its link comes up, so the `fabric-link` state has
-`bgp-down-seconds`, how long the session has been down on a working link, and
-the Web UI only lists a session once it has been down for 120 seconds.
+VXLAN, the EVPN instances and the anycast gateway exist on EOS only in Arista's experimental YANG models, which DORSI uses besides OpenConfig. The export policy of the fabric applies to every address family on EOS, so it also lets the EVPN routes out, and EOS is told to send extended communities, which carry the route targets. The gateway is a virtual address (VARP) on the VLAN interface of the network.
 
-A server link has one end DORSI can read: its leaf port. Its oper-state and
-LLDP neighbor become the `state` of the server link. Many servers send no LLDP,
-so a server link is only checked when its leaf port sees a neighbor: the system
-name must be the server, and the port ID the server port unless it is a MAC
-address, which Linux `lldpd` sends by default. A server link that is down is an
-error when the server has no working link left, and a warning when a
-dual-homed server has only lost its redundancy.
+EOS takes an ethernet segment only on a LAG that already exists, not in the transaction that creates it. The RFS transform of a server LAG first configures the LAG alone, and adds the segment once its transform actor sees the LAG on the device.
 
-#### EVPN-VXLAN overlay (preliminary)
+For the layer 3 VNI of a VRF, EOS adds a VLAN interface of its own (`Vlan4097` and up) and refuses to have it created or removed. The transform actor of the base configuration follows these interfaces on the device, and its transform keeps them as EOS has them, so that DORSI never tries to remove them.
 
-A `fabric` can have `tenant`s, each with layer 2 `network`s, and a `server`
-lists the networks it is `attachment` of, with the VLAN tag it sends each one
-with (absent for untagged) and, for reference, its address. DORSI places a
-network only on the leaves of its servers, as a MAC-VRF bridged over VXLAN
-(`vxlan1`, the VTEP is the loopback). The fabric links have an IP MTU of 9000,
-so that a server can send full 1500 byte frames, to which VXLAN adds 50
-bytes. EVPN runs on the eBGP sessions of the
-underlay: the spines keep and pass on the EVPN routes with their next hop
-(`inter-as-vpn`), and updates go out at once (`rapid-update`). A server
-attached to the overlay connects over a LAG with LACP when it is dual-homed or
-has several ports on a leaf; a dual-homed server is an all-active EVPN
-ethernet segment, with the same ESI and LACP system ID on both leaves.
+</details>
 
-StratoWeave has no allocator yet, so the identifiers are derived from names
-with a stable hash (see *Overlay identifiers* in `src/dorsi/cfs.act`): the VNI
-from fabric, tenant and network, the EVI and vxlan-interface from the VNI, a
-route target shared by the leaves of a network, a route distinguisher per leaf
-(`<loopback>:<EVI>`), the ESI, LACP system ID and admin key from the server and
-the LAG from the lowest port of the server on the leaf. A clash rejects the
-fabric; a network can then be given its own `vni`.
+<details>
+<summary><b>Cisco NX-OS and Juniper vJunos-switch</b></summary>
 
-Arista EOS takes the layer 2 overlay too, as a leaf or a spine, so that a
-network spans both vendors. EOS bridges in VLANs: a network gets an internal
-VLAN of its own (derived from its VNI, 200 to 999, below the VLANs EOS keeps
-for routed ports), and the VLAN tag of a server is translated to it on the
-port, or the network is the native VLAN of an untagged server. VXLAN, the EVPN
-instances and the anycast gateway exist on EOS only in Arista's experimental
-YANG models, which dorsi uses besides OpenConfig. The export policy of the
-fabric applies to every address family on EOS, so it also lets the EVPN routes
-out, and EOS is told to send extended communities, which carry the route
-targets. EOS takes an ethernet segment only on a LAG that already exists, not
-in the transaction that creates it: the RFS transform of a server LAG first
-configures the LAG alone, and adds the segment once its transform actor sees
-the LAG on the device. For the layer 3 VNI of a VRF, EOS adds a VLAN
-interface of its own (`Vlan4097` and up) to its configuration, and refuses
-to have it created or removed: the transform actor of the base configuration
-follows these interfaces on the device, and its transform keeps them in the
-configuration as EOS has them, so that dorsi never tries to remove them.
+Both take the overlay bridged and routed, as leaves and as spines.
 
-A tenant can also have `vrf`s, and a network in a VRF has a `gateway`. The
-VRF routes between its networks with symmetric IRB: every leaf of a network
-answers on the gateway with the same anycast address and MAC (on `irb0`),
-learns the hosts from ARP and advertises them, and an IP-VRF with a layer 3
-VNI on the leaves of the VRF exchanges the subnets and host routes as EVPN IP
-prefix routes (type 5). The layer 3 VNI comes from a range of its own, apart
-from those of the networks. On Arista EOS the gateway is a virtual address
-(VARP) on the VLAN interface of the network; DORSI reads no state of a VRF on
-EOS yet.
+- **NX-OS** bridges a network in the VLAN of its servers' tag. It has no EVPN multihoming on Nexus 9300v, so a server LAG there is on one leaf only.
+- **vJunos-switch** sends its EVPN routes from a leaf over sessions between the loopbacks (`overlay-peer`) and bridges in EX-style `vlans`.
 
-Cisco NX-OS and Juniper vJunos-switch take the overlay too, bridged and
-routed, as leaves and as spines. NX-OS bridges a network in the VLAN of its
-servers' tag and has no EVPN multihoming on Nexus 9300v, so a server LAG there
-is on one leaf only. A vJunos-switch leaf sends its EVPN routes over sessions
-between the loopbacks (`overlay-peer`) and bridges in EX style `vlans`. See
-[`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) and
-[`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md).
+See [`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) and [`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md).
 
-Known limits of the overlay on SR Linux 25.3, seen in the labs:
+</details>
 
-* When a port of an ESI-LAG goes down and only that leaf had learned the MAC
-  address of the server, its other leaf knew it only from the EVPN route of
-  the first and drops it too. Bridged traffic is flooded to the server in the
-  meantime, but routed traffic to it is lost until the MAC address is learned
-  again, about 1.2 s. No setting of SR Linux 25.3 keeps the MAC address on
-  the other leaf of the segment.
-* When a port of an ESI-LAG comes back up, the first frame of the server on it
-  is sometimes lost. Holding the port down for 2 s after it comes up (DORSI
-  sets this on the ports of server LAGs) made it 2 losses in 30 instead of 8.
+> [!CAUTION]
+> **Known limits on SR Linux 25.3**, seen in the labs:
+>
+> - When a port of an ESI-LAG goes down and only that leaf had learned the MAC address of the server, its other leaf knew it only from the EVPN route of the first and drops it too. Bridged traffic is flooded to the server meanwhile, but routed traffic to it is lost until the MAC address is learned again, about 1.2 s. No setting of SR Linux 25.3 keeps the MAC address on the other leaf of the segment.
+> - When a port of an ESI-LAG comes back up, the first frame of the server on it is sometimes lost. Holding the port down for 2 s after it comes up (DORSI sets this on the ports of server LAGs) made it 2 losses in 30 instead of 8.
 
-DORSI reads the state of the overlay too: on each leaf, the network instance
-and EVPN instance of every network and VRF, and the LAG and ethernet segment
-of every server attached over one. It is lifted into read-only `state` of the
-`network` and `vrf` (a `placement` per leaf) and of the `server` (a `lag` per
-leaf). The Web UI lists as *Problems* a network or VRF that is down on a leaf,
-a server LAG that is down while its ports are up, which means LACP has not
-come up with the server, and an ethernet segment that is down on a LAG that is
-up.
+## Live state
 
-On Arista EOS a network is a VLAN, and EOS has no state of its own for an
-EVPN instance or for `Vxlan1`. DORSI reads the network as up while its VLAN is
-there, and its EVPN instance as up while `Vxlan1` forwards in the VLAN: EOS
-takes `Vxlan1` out of the VLAN when it goes down. A server LAG on EOS has its
-LAG state only: EOS has no OpenConfig state for an ethernet segment.
+Every five seconds DORSI polls each switch and lifts what it reads into read-only `state` of the fabric. The Web UI lists the trouble as *Problems* on its start page.
 
-#### IP fabric: what is verified
+| Object | State | Listed as a problem when |
+| --- | --- | --- |
+| `fabric-link` | `link-status`, `bgp-status`, `bgp-down-seconds`, `cabling-status`, the LLDP neighbor of each end | a link is down; an eBGP session has been down for 120 s on a working link; the cable goes elsewhere |
+| `server` link | `link-status`, `cabling-status`, the LLDP neighbor of the leaf port | the server has no working link left (error) or a dual-homed server lost its redundancy (warning) |
+| `network`, `vrf` | a `placement` per leaf: `oper-status`, `evpn-status` | it is down on a leaf |
+| `server` | a `lag` per leaf: `oper-status`, `es-status` | a LAG is down while its ports are up (LACP has not come up), or a segment is down on a LAG that is up |
+| switch | | DORSI gets no state from it |
 
-* The generated SR Linux configuration is covered by snapshot tests for a
-  3-stage and a 5-stage topology (`src/dorsi/test_fabric.act`), and the
-  validation by `src/dorsi/test_fabric_validation.act`.
-* The 3-stage topology has been run on SR Linux 25.3.2 in
-  [`test/fabric-3stage`](test/fabric-3stage/README.md): all eBGP sessions come
-  up, ECMP and loopback reachability work.
-* A 5-stage fabric of SR Linux and Arista EOS with five switches has been run
-  in [`test/fabric-5stage-mixed`](test/fabric-5stage-mixed/README.md): all eBGP
-  sessions come up and every loopback is reachable across all five stages.
-  [`test/fabric-5stage-mixed-srlss`](test/fabric-5stage-mixed-srlss/README.md)
-  runs it with an SR Linux super-spine and two parallel links, on which link
-  and switch failures have been tested: traffic moves to the other link
-  without loss, and DORSI reports the failures and the recovery.
-  The full 5-stage lab ([`test/fabric-5stage`](test/fabric-5stage/README.md))
-  has not been deployed: ten SR Linux nodes need much more memory than the
-  3-stage lab, which already needs about 9 GB.
-* The layer 2 overlay across SR Linux and Arista EOS has been run in
-  [`test/fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md)
-  (`ip-fabric-overlay.xml`): servers on SR Linux and EOS leaves, one with
-  another VLAN tag, reach each other through an SR Linux and an EOS spine.
-* The EVPN-VXLAN overlay has been run in
-  [`test/fabric-3stage`](test/fabric-3stage/README.md): server1 (on an
-  ESI-LAG of leaf1 and leaf2) and server3 (on leaf3) reach each other in
-  one network over VXLAN, server2 is routed to them from another network,
-  and disabling or enabling a port of an ESI-LAG loses no ping, bridged or
-  routed. [`test/fabric-5stage-srl`](test/fabric-5stage-srl/README.md) runs
-  the layer 2 overlay through a super-spine, with an ESI-LAG across the pods.
-* The overlay on Cisco NX-OS and Juniper vJunos-switch has been run in
-  [`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md)
-  and [`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md),
-  bridged, routed and with server LAGs, together with SR Linux.
-* All four vendors in one fabric, routed and bridged between every pair of
-  leaves, have been run in
-  [`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md).
-* Live changes are covered by `src/dorsi/test_changes.act`: a new id of a
-  switch, new ports, VNIs, VLAN tags, gateways and VRFs, adding and removing
-  the overlay, the routing and server LAGs, and changes that the validation
-  rejects. Removing and adding back servers, and a restart of dorsi from its
-  database, have been run on the lab of SR Linux, NX-OS and vJunos. Link and
-  switch failures have been run in the labs of each vendor.
+<details>
+<summary><b>How the state is combined</b></summary>
 
-### Service automation layering
+- **Two ends.** A status is `up` only when both ends are up, `down` if either end is down, and `unknown` when either end cannot be read. A device that stops answering does not fail the poll: an end that has delivered no state for 20 seconds is no longer reported, and its links read as `unknown`.
+- **Cabling.** The LLDP neighbor of each fabric interface shows where the cable actually goes. `cabling-status` is `ok` when an end sees the switch and port the link describes, `mismatch` when an end sees another one, and `no-neighbor` when the link is up but no end sees an LLDP neighbor.
+- **eBGP.** A session can take up to its connect-retry time (120 seconds by default on SR Linux) to establish after its link comes up. So `bgp-down-seconds` says how long the session has been down on a working link, and the Web UI only lists a session once it has been down for 120 seconds.
+- **Servers.** Many servers send no LLDP, so a server link is only checked when its leaf port sees a neighbor. The system name must be the server, and the port ID the server port unless it is a MAC address, which Linux `lldpd` sends by default.
+- **Overlay.** On each leaf DORSI reads the network instance and EVPN instance of every network and VRF, and the LAG and ethernet segment of every server attached over one.
+- **Arista EOS.** A network is a VLAN, and EOS has no state of its own for an EVPN instance or for `Vxlan1`. DORSI reads the network as up while its VLAN is there, and its EVPN instance as up while `Vxlan1` forwards in the VLAN: EOS takes `Vxlan1` out of the VLAN when it goes down. A server LAG on EOS has its LAG state only, as EOS has no OpenConfig state for an ethernet segment, and DORSI reads no state of a VRF on EOS yet.
 
-DORSI implements highly abstracted device and service configuration through
-layers of automation. It uses two service layers, the Customer Facing Service
-(CFS) and the Resource Facing Service (RFS), on top of the device layer.
-StratoWeave does not place any limitations on the number of layers that can be
-implemented, as few or many as necessary can be used.
+</details>
 
-```
-                        +-------------------------------+
-+-----------------------| RESTCONF Northbound Interface |-----------------------+
-|                       +-------------------------------+                       |
-|               +-----------------------------------------------+               |
-|               |    Customer Facing Service (CFS) - Layer 0    |               |
-|               +-----------------------------------------------+               |
-|               +-----------------------------------------------+               |
-|               |    Resource Facing Service (RFS) - Layer 1    |               |
-|               +-----------------------------------------------+               |
-|               +-----------------------------------------------+               |
-|               |                Device - Layer 2               |               |
-|               +-----------------------------------------------+               |
-|                       +-------------------------------+                       |
-+-----------------------|  NETCONF Southbound Interface |-----------------------+
-                        +-------------------------------+
-```
+## Vendors
 
-A *transform* turns the data of one layer into the data of the layer below. For
-the fabric, the CFS transform `Fabric` (`src/dorsi/cfs.act`) validates the
-fabric, derives the devices and the RFS entries `fabric-base-config`,
-`fabric-interface` and `server-port`, and the RFS transforms
-(`src/dorsi/rfs.act`) render them as device configuration. State flows the other
-way: `FabricInterfaceTransform` polls the device and `FabricTransform` lifts the
-result into the `fabric-link` state.
+The service stack is vendor-neutral, and one fabric can mix vendors.
 
-### Vendors
+| | Nokia SR Linux | Arista EOS | Cisco NX-OS | Juniper vJunos-switch |
+| --- | :---: | :---: | :---: | :---: |
+| Version | 25.3.2 | cEOS-lab 4.36.3.2M | Nexus 9300v 10.6(4)M | 24.4R2.23 |
+| Device type | `NokiaSRLinux_25_3_2` | `AristaEOS_4_36_3_2M` | `CiscoNXOS_10_6_4M` | `JuniperVJunosSwitch_24_4R2_23` |
+| Configured through | native model | OpenConfig + Arista experimental ([details](spec/yang/AristaEOS_4_36_3_2M/README.md)) | native model | native Junos model |
+| Underlay: eBGP, ECMP | ✅ | ✅ | ✅ | ✅ |
+| BFD on fabric links | ✅ | ✅ | ➖ sends no BFD, short BGP timers | ✅ |
+| Bridged overlay | ✅ | ✅ | ✅ | ✅ |
+| Routed overlay | ✅ | ✅ | ✅ | ✅ |
+| Dual-homed servers (all-active ESI) | ✅ | ✅ | ➖ LAG on one leaf | ✅ |
+| Several VLAN tags for one network on a leaf | ✅ | ✅ | ➖ one tag per network on a leaf | ✅ |
+| Lab | [`fabric-3stage`](test/fabric-3stage/README.md) | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md) | [`fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) | [`fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md) |
 
-The service stack is designed to be vendor-neutral. One fabric can mix:
+[`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md) has all four in one fabric. NX-OS and vJunos-switch are VMs: their labs need an x86_64 host with KVM. DORSI reaches them through its own copy of the StratoWeave NETCONF adapter (`src/dorsi/netconf_adapter.act`), with fixups for their NETCONF (`src/dorsi/netconf_fixups.act`). A device model for Cisco IOS XR is generated as well, but no service uses it yet. Juniper cRPD was supported up to the underlay and a layer 2 overlay, and was removed once vJunos-switch replaced it.
 
-| Vendor | Device type | Configured through | Lab |
-| --- | --- | --- | --- |
-| [Nokia SR Linux](https://www.nokia.com/ip-networks/service-router-linux-NOS/) 25.3.2 | `NokiaSRLinux_25_3_2` | native model | [`test/fabric-3stage`](test/fabric-3stage/README.md) |
-| Arista cEOS-lab 4.36.3.2M | `AristaEOS_4_36_3_2M` | OpenConfig and Arista's experimental models, see [`spec/yang/AristaEOS_4_36_3_2M`](spec/yang/AristaEOS_4_36_3_2M/README.md) | [`test/fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md) |
-| Cisco Nexus 9300v, NX-OS 10.6(4)M | `CiscoNXOS_10_6_4M` | native model (`Cisco-NX-OS-device`) | [`test/fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) |
-| Juniper vJunos-switch 24.4R2.23 | `JuniperVJunosSwitch_24_4R2_23` | native Junos model | [`test/fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md) |
+<details>
+<summary><b>Adding a vendor</b></summary>
 
-[`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md) has all
-four in one fabric. NX-OS and vJunos-switch are VMs: their labs need an x86_64
-host with KVM. dorsi reaches them through its own copy of the StratoWeave
-NETCONF adapter (`src/dorsi/netconf_adapter.act`) with fixups for their NETCONF
-(`src/dorsi/netconf_fixups.act`).
+1. Put its models in `spec/yang/` with a filter in `src/dorsi_spec.act`.
+2. Add its capabilities and port and LAG names to `src/dorsi/platform.act`, and to `DHCP_MANAGEMENT_TYPES` there if it takes its management address from DHCP.
+3. Add a branch to each RFS transform in `src/dorsi/rfs.act`, `FabricEvpn` included. The base configuration also puts the `management-address` on its management interface.
 
-A device model for Cisco IOS XR is generated as well (`spec/yang/`), but no
-service uses it yet. Juniper cRPD was supported up to the underlay and a layer
-2 overlay, and removed once vJunos-switch replaced it.
+</details>
 
-A new vendor needs its models in `spec/yang/` with a filter in
-`src/dorsi_spec.act`, a branch in each RFS transform (`src/dorsi/rfs.act`) that
-also puts the `management-address` on its management interface, and, if it
-takes that address from DHCP, an entry in `DHCP_MANAGEMENT_TYPES`
-(`src/dorsi/cfs.act`).
+## What is verified
 
-## Running it
+| Area | Where | Result |
+| --- | --- | --- |
+| Generated configuration | `src/dorsi/test_fabric.act` | Snapshots of the configuration of every device in 18 fabrics, 3-stage and 5-stage, every vendor |
+| Validation | `src/dorsi/test_fabric_validation.act` | The checks, each with a fabric that breaks it |
+| Identifiers, underlay and overlay apart | `src/dorsi/test_overlay_ids.act` | Deterministic; unique in their scope; no EVPN without tenants; the overlay changes nothing of the underlay |
+| Live changes | `src/dorsi/test_changes.act` | A new switch id, new ports, VNIs, VLAN tags, gateways and VRFs; adding and removing the overlay, routing and server LAGs; changes the validation rejects |
+| Underlay, 3-stage | [`fabric-3stage`](test/fabric-3stage/README.md) | SR Linux 25.3.2: all eBGP sessions up, ECMP and loopback reachability |
+| Underlay, 5-stage | [`fabric-5stage-mixed`](test/fabric-5stage-mixed/README.md), [`fabric-5stage-mixed-srlss`](test/fabric-5stage-mixed-srlss/README.md) | SR Linux and EOS, five switches: every loopback reachable across five stages. Link and switch failures: traffic moves to the other link without loss, and DORSI reports failure and recovery |
+| Overlay, bridged and routed | [`fabric-3stage`](test/fabric-3stage/README.md) | Bridged over VXLAN and routed between networks; disabling or enabling a port of an ESI-LAG loses no ping |
+| Overlay through a super-spine | [`fabric-5stage-srl`](test/fabric-5stage-srl/README.md) | Layer 2 overlay with an ESI-LAG across the pods |
+| Mixed vendors | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md), [`-n9kv`](test/fabric-3stage-mixed-n9kv/README.md), [`-vjunos`](test/fabric-3stage-mixed-vjunos/README.md), [`-all`](test/fabric-3stage-mixed-all/README.md) | Bridged, routed and with server LAGs; all four vendors routed and bridged between every pair of leaves |
+| Operations | labs of SR Linux, NX-OS and vJunos | Removing and adding back servers; a restart from the database; link and switch failures on each vendor |
 
-* **Tests:** `acton test`.
-* **With mocked devices**, without any containers: add `<mock>true</mock>` to
-  every switch of a fabric file (for example `test/fabric-3stage/ip-fabric.xml`)
-  and start `out/bin/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin --http.port 8089 <file>`. The Web UI is on that port
-  and RESTCONF under `/restconf`. Every HTTP request and NETCONF session needs
-  a login: the two `auth` options make the user `admin` with the password
-  `admin` (`curl -u admin:admin`). Users are kept in `/users`, see the
-  StratoWeave guide, Users and logins.
-* **Labs:** see [test/README.md](test/README.md). Pick a free `WEBUI_PORT` when
-  more than one lab runs.
-
-The Web UI is embedded in the `dorsi` binary. Its start page draws the topology
-of the fabric with the live link and BGP state. Under *Services* it has editors
-for fabric switches, links and servers (of an existing fabric). A new fabric
-needs at least two switches and one link at once, so it is created through
-RESTCONF or a startup file. `make gen-webui` rebuilds the embedded assets and
-needs [bun](https://bun.sh).
+> [!NOTE]
+> The full 5-stage lab ([`test/fabric-5stage`](test/fabric-5stage/README.md)) has not been deployed: ten SR Linux nodes need much more memory than the 3-stage lab, which already needs about 9 GB.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `spec/yang/cfs/`, `spec/yang/rfs/` | The CFS model (`ip-fabric`) and the RFS model |
+| `src/dorsi/cfs.act` | The CFS transform `Fabric`, validation and the state lift |
+| `src/dorsi/underlay.act`, `attachment.act`, `overlay.act` | The three parts of the CFS transform |
+| `src/dorsi/overlay_ids.act` | The identifiers of the overlay, derived until StratoWeave has an allocator |
+| `src/dorsi/platform.act` | The device types: capabilities and names |
+| `src/dorsi/rfs.act` | The RFS transforms, per vendor, and the polling of state |
 | `src/dorsi_spec.act` | Makes the layers and device types in the build: which parts of the device models are used |
-| `src/dorsi/cfs.act`, `src/dorsi/rfs.act` | The transforms |
-| `out/derived/src/dorsi/` | The derived modules `dorsi.layers.*`, `dorsi.devices.*` and `dorsi.sysspec`, written by `acton build` |
+| `out/derived/src/dorsi/` | The derived modules `dorsi.layers.*`, `dorsi.devices.*` and `dorsi.sysspec`, written by `acton build` from `spec/yang/` and not committed |
 | `snapshots/` | Expected output of the tests |
 | `test/` | Lab definitions and their data |
 | `webui/` | The Web UI (SvelteKit) |
-| `docs/` | Development documentation |
+| `docs/` | [Development](docs/development.md), the [demo](docs/demo.md), the [overlay identifiers](docs/overlay-identifiers.md) |

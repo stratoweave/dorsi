@@ -1,0 +1,114 @@
+"""The device types of a fabric: what each can do and how it names things.
+
+The CFS has to know some of it, as the RFS entries it makes are keyed by
+device names (a server LAG) or carry them (the IRB interfaces of an IP-VRF).
+Everything vendor specific that the CFS needs is here, so that the underlay
+and the overlay only ask about capabilities."""
+
+SRL = "NokiaSRLinux_25_3_2"
+EOS = "AristaEOS_4_36_3_2M"
+NXOS = "CiscoNXOS_10_6_4M"
+VJUNOS = "JuniperVJunosSwitch_24_4R2_23"
+
+# Junos has EVPN sessions of its own between the loopbacks
+JUNOS_TYPES = {VJUNOS}
+# The ae interfaces a vJunos-switch makes, ae0 and up
+VJUNOS_LAGS = 128
+# Device types that run BFD on the eBGP sessions of the fabric links. Not Cisco
+# NX-OS: Nexus 9300v takes the configuration and sends no BFD packet.
+BFD_TYPES = {SRL, EOS, VJUNOS}
+# Device types that take the EVPN-VXLAN overlay
+OVERLAY_TYPES = {SRL, EOS, NXOS, VJUNOS}
+# Device types that bridge a network in an internal VLAN of the switch
+VLAN_BRIDGING_TYPES = {EOS, VJUNOS}
+# Device types whose anycast gateway is on the VLAN interface of the network,
+# not on an IRB subinterface of its own
+VLAN_GATEWAY_TYPES = {EOS, NXOS, VJUNOS}
+
+# Device types that take their management address from DHCP. The address is
+# not in configuration dorsi manages, so they need no management-address.
+# Every other type, a new one too, needs it: its address sits in configuration
+# dorsi owns, which would otherwise drop it and cut dorsi off from the device.
+DHCP_MANAGEMENT_TYPES = {SRL}
+
+
+def trailing_int(s: str, default: int) -> int:
+    """The number at the end of a name, such as 3 for 'pod-3' or
+    'ethernet-1/3'."""
+    n = len(s)
+    j = n
+    while j > 0 and s[j-1] in "0123456789":
+        j -= 1
+    if j == n:
+        return default
+    return int(s[j:])
+
+
+def _is_numbers(text: str, separator: str, counts: list[int]) -> bool:
+    """Whether a text is numbers with a separator between them, as many as one
+    of counts."""
+    parts = text.split(separator)
+    if len(parts) not in counts:
+        return False
+    for part in parts:
+        if len(part) == 0 or any([ch not in "0123456789" for ch in part]):
+            return False
+    return True
+
+
+def port_name_example(switch_type: str, port: str) -> ?str:
+    """What a port of a switch of this type looks like, when port does not: a
+    device takes or ignores a port it does not have without an error. None
+    when port fits, or the names of the type are not known."""
+    if switch_type == SRL:
+        return None if port.startswith("ethernet-") and _is_numbers(port[9:], "/", [2, 3]) else "ethernet-1/1"
+    if switch_type == EOS:
+        return None if port.startswith("Ethernet") and _is_numbers(port[8:], "/", [1, 2, 3]) else "Ethernet1"
+    if switch_type == VJUNOS:
+        return None if port[0:3] in {"ge-", "xe-", "et-"} and _is_numbers(port[3:], "/", [3]) else "ge-0/0/0"
+    if switch_type == NXOS:
+        # The base configuration renders these ports, see nxos_physical_ports
+        if port.startswith("eth1/") and _is_numbers(port[5:], "/", [1]) and 1 <= int(port[5:]) and int(port[5:]) <= 64:
+            return None
+        return "eth1/1 to eth1/64"
+    return None
+
+
+def server_lag_name(ports: list[str], switch_type: str) -> str:
+    """The LAG of a server on a leaf, named after the lowest of its ports."""
+    n = min([trailing_int(p, 0) for p in ports])
+    if switch_type == EOS:
+        return "Port-Channel{n}"
+    if switch_type == VJUNOS:
+        return "ae{n}"
+    if switch_type == NXOS:
+        return "po{n}"
+    return "lag{n}"
+
+
+def gateway_interface(switch_type: str, irb_index: int, vlan: int) -> str:
+    """The routed interface of a network on a leaf, in its VRF: the IRB
+    subinterface of SR Linux, the VLAN interface of the others."""
+    if switch_type == EOS:
+        return "Vlan{vlan}"
+    if switch_type == NXOS:
+        return "vlan{vlan}"
+    if switch_type == VJUNOS:
+        return "irb.{vlan}"
+    return "irb0.{irb_index}"
+
+
+# The characters SR Linux takes in a network-instance name, which has no
+# spaces here, as the name also makes the subinterface and interface names
+_SRL_NAME_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&()|+=`~.,_:;?-"
+
+
+def is_srl_name(s: str, max_length: int) -> bool:
+    """Whether s is a name SR Linux takes for a network instance or an
+    ethernet segment."""
+    if len(s) == 0 or len(s) > max_length:
+        return False
+    for c in s:
+        if c not in _SRL_NAME_CHARS:
+            return False
+    return True
