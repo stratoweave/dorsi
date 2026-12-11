@@ -2067,22 +2067,22 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
-    """What a diff of a configuration does, one path and new value per
-    entry, such as /network-instance[name=t1-web]/admin-state: disable, at
-    most limit of them. A removed node says removed, a list entry is named
-    by its keys."""
-    out: list[str] = []
+def changed_entries(diff: gdata.Node, limit: int=10) -> list[(str, str)]:
+    """What a diff of a configuration does, as (path, new value) per entry,
+    such as (/network-instance[name=t1-web]/admin-state, disable), at most
+    limit of them. A removed node has the value removed, an added one
+    added; a list entry is named by its keys."""
+    out: list[(str, str)] = []
 
     def walk(node: gdata.Node, path: str, skip: set[str]):
         if len(out) >= limit:
             return
         if isinstance(node, gdata.Leaf):
-            out.append("{path}: {ytype.str_value(node.val)}")
+            out.append((path, ytype.str_value(node.val)))
         elif isinstance(node, gdata.LeafList):
-            out.append("{path}: {', '.join([ytype.str_value(e.val) for e in node.entries])}")
+            out.append((path, ", ".join([ytype.str_value(e.val) for e in node.entries])))
         elif isinstance(node, gdata.Delete) or isinstance(node, gdata.Absent):
-            out.append("{path}: removed")
+            out.append((path, "removed"))
         elif isinstance(node, gdata.List):
             key_names = set([k.name for k in node.keys])
             for entry in node.elements.values():
@@ -2090,7 +2090,7 @@ def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
                 walk(entry, "{path}[{keys}]", key_names)
         else:
             if isinstance(node, gdata.Create) or isinstance(node, gdata.Replace):
-                out.append("{path}: added")
+                out.append((path, "added"))
                 return
             for id, child in node.children.items():
                 if id.name not in skip:
@@ -2098,6 +2098,25 @@ def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
 
     walk(diff, "", set())
     return out
+
+
+def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
+    """What a diff of a configuration does, one path and new value per
+    entry, such as /network-instance[name=t1-web]/admin-state: disable, at
+    most limit of them, see changed_entries."""
+    return ["{path}: {value}" for path, value in changed_entries(diff, limit)]
+
+
+def _path_within(path: str, other: str) -> bool:
+    """Whether path is other or a node below it"""
+    return path == other or path.startswith(other + "/") or path.startswith(other + "[")
+
+
+def still_changed(changed: list[str], pending: list[str]) -> list[str]:
+    """The paths of changed that the diff still to send touches: pending are
+    the paths of the diff from the configuration of the switch to what
+    dorsi wants, so a change at any of them is not undone yet."""
+    return [c for c in changed if any([_path_within(c, p) or _path_within(p, c) for p in pending])]
 
 
 def utc_timestamp(seconds: int) -> str:
@@ -2144,6 +2163,8 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     # Each new interval starts a new chain of checks; an older one stops
     var _generation = 0
     var _drift_count = 0
+    # The paths of the last change found
+    var _drift_paths: list[str] = []
     var _error_logged = False
 
     def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
@@ -2189,16 +2210,47 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
             if now is not None and now.txid == before.txid:
                 diff = gdata.diff(before, conf)
                 if diff is not None:
-                    changes = config_changes(diff)
-                    _drift_count += 1
-                    print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
-                    _oper.state.config_drift.count = u64(_drift_count)
-                    _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
-                    _oper.state.config_drift.last_change = changes
-                    update_oper(_oper)
+                    entries = changed_entries(diff)
+                    paths = [e.0 for e in entries]
+                    changes = ["{p}: {v}" for p, v in entries]
+                    if _drift_paths != [] and _pending(conf, paths) == []:
+                        # Someone undid an earlier change by hand: the switch
+                        # has what dorsi wants there again
+                        print("FabricBaseConfigTransform {path}: configuration changed back to dorsi's outside dorsi: {'; '.join(changes)}", err=True)
+                        _set_status("restored")
+                    else:
+                        _drift_count += 1
+                        _drift_paths = paths
+                        print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
+                        _oper.state.config_drift.count = u64(_drift_count)
+                        _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
+                        _oper.state.config_drift.last_change = changes
+                        _oper.state.config_drift.status = "restoring"
+                        update_oper(_oper)
+                        _restore(generation, before, 0)
                     dev.resync()
-                    _restore(generation, before, 0)
+                elif _drift_paths != []:
+                    left = _pending(conf, _drift_paths)
+                    if left is not None:
+                        _set_status("restored" if left == [] else "not-restored")
         _schedule(generation)
+
+    def _pending(conf: gdata.Node, paths: list[str]) -> ?list[str]:
+        """Which of paths the switch with configuration conf does not have as
+        dorsi wants them, None when StratoWeave does not know what dorsi
+        wants"""
+        target: ?gdata.Node = dev.get_target_conf()
+        if target is not None:
+            pending = gdata.diff(conf, target)
+            if pending is not None:
+                return still_changed(paths, [e.0 for e in changed_entries(pending, 10000)])
+            return []
+        return None
+
+    def _set_status(status: str):
+        if _oper.state.config_drift.status != status:
+            _oper.state.config_drift.status = status
+            update_oper(_oper)
 
     def _restore(generation: int, before: gdata.Node, waited: int):
         """Send before as the configuration of the switch, when StratoWeave

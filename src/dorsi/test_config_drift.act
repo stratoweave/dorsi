@@ -57,3 +57,25 @@ def _test_config_changes_limit():
 def _test_utc_timestamp():
     testing.assertEqual(rfs.utc_timestamp(0), "1970-01-01T00:00:00Z")
     testing.assertEqual(rfs.utc_timestamp(1796990400), "2026-12-11T12:00:00Z")
+
+def _test_still_changed_same_leaf():
+    testing.assertEqual(rfs.still_changed(["/ni[name=a]/admin-state"], ["/ni[name=a]/admin-state"]), ["/ni[name=a]/admin-state"])
+
+def _test_still_changed_other_leaf():
+    # NX-OS and EOS always differ somewhere from what dorsi sends
+    testing.assertEqual(rfs.still_changed(["/ni[name=a]/admin-state"], ["/ni[name=b]/admin-state", "/System/bgp-items"]), [])
+
+def _test_still_changed_entry_and_below():
+    # A removed entry is pending as added again, a changed leaf of an added entry is below it
+    testing.assertEqual(rfs.still_changed(["/ni[name=a]"], ["/ni[name=a]/admin-state"]), ["/ni[name=a]"])
+    testing.assertEqual(rfs.still_changed(["/ni[name=a]/admin-state"], ["/ni[name=a]"]), ["/ni[name=a]/admin-state"])
+    testing.assertEqual(rfs.still_changed(["/ni[name=ab]"], ["/ni[name=a]"]), [])
+
+def _test_changed_entries_pairs():
+    sent = _config([_instance("t1-web", "enable")])
+    found = _config([_instance("t1-web", "disable")])
+    d = gdata.diff(sent, found)
+    if d is not None:
+        testing.assertEqual(rfs.changed_entries(d), [("/network-instance[name=t1-web]/admin-state", "disable")])
+    else:
+        testing.assertEqual("a diff", "no diff")

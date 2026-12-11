@@ -138,6 +138,27 @@ module ip-fabric {
                  /network-instance[name=t1-web]/admin-state: disable. At
                  most ten.";
             }
+            leaf status {
+              type enumeration {
+                enum restoring {
+                  description
+                    "dorsi found the change and is sending its
+                     configuration back.";
+                }
+                enum restored {
+                  description
+                    "The switch has dorsi's configuration again where the
+                     last change was.";
+                }
+                enum not-restored {
+                  description
+                    "The switch still has the last change, for example
+                     because StratoWeave did not send the configuration
+                     back.";
+                }
+              }
+              description "Whether the last change was undone.";
+            }
           }
         }
       }

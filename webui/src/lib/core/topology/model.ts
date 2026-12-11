@@ -37,6 +37,19 @@ const SWITCH_TIERS: { role: SwitchRole; label: string }[] = [
   { role: 'leaf', label: 'Leaf' }
 ];
 
+/** Whether DORSI undid the last change made to a switch outside it. */
+export type ConfigDriftStatus = 'restoring' | 'restored' | 'not-restored' | '';
+
+/** Changes to the configuration of a switch that DORSI did not make, found since DORSI started. */
+export interface ConfigDrift {
+  count: number;
+  /** When the last change was found, such as 2026-12-11T12:00:00Z. */
+  lastDetected: string;
+  /** What the last change did, one path and new value per entry. */
+  lastChange: string[];
+  status: ConfigDriftStatus;
+}
+
 export interface TopologySwitch {
   name: string;
   id: number | null;
@@ -46,6 +59,7 @@ export interface TopologySwitch {
   plane: string;
   x: number;
   y: number;
+  configDrift: ConfigDrift | null;
 }
 
 export interface TopologyPortLabel {
@@ -297,6 +311,18 @@ function sortSwitches(role: SwitchRole, list: TopologySwitch[]): TopologySwitch[
   });
 }
 
+function toConfigDrift(raw: unknown): ConfigDrift | null {
+  const count = numberAt(raw, 'count');
+  if (count === null || count === 0) return null;
+  const status = stringAt(raw, 'status');
+  return {
+    count,
+    lastDetected: stringAt(raw, 'last-detected'),
+    lastChange: arrayAt(raw, 'last-change').map((change) => String(change)),
+    status: status === 'restoring' || status === 'restored' || status === 'not-restored' ? status : ''
+  };
+}
+
 /** The map of one fabric: its switches in tiers, the links between them and the servers below the leaves. */
 export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
   const fabric = stringAt(fabricApi, 'name');
@@ -320,7 +346,8 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       pod: stringAt(entry, 'pod') || 'pod-1',
       plane: stringAt(entry, 'plane') || 'plane-1',
       x: 0,
-      y: 0
+      y: 0,
+      configDrift: toConfigDrift(at(entry, 'state', 'config-drift'))
     };
     switches.set(name, node);
     byRole.set(role, [...(byRole.get(role) ?? []), node]);
