@@ -1,0 +1,119 @@
+"""The identifiers the CFS gives the overlay: deterministic, unique where
+they must be, and the underlay left alone by it. Checked on the RFS entries
+that cfs.build_fabric makes for the fabrics of the labs."""
+import testing
+
+import dorsi.cfs as cfs
+import dorsi.layers.y_0 as cfs_layer
+import dorsi.layers.y_1_loose as rfs_layer
+import dorsi.test_fabric as fabrics
+import dorsi.underlay as underlay
+
+
+def _fabric(root: cfs_layer.root) -> cfs_layer.ip_fabric__ip_fabric__fabric_entry:
+    f = root.ip_fabric.fabric.get("dc1")!
+    testing.assertEqual(cfs.validate_fabric(f), [])
+    return f
+
+
+def _overlay_fabrics() -> list[cfs_layer.ip_fabric__ip_fabric__fabric_entry]:
+    return [
+        _fabric(fabrics.three_stage_overlay()),
+        _fabric(fabrics.three_stage_mixed_overlay()),
+        _fabric(fabrics.five_stage_overlay()),
+        _fabric(fabrics.five_stage_srl()),
+        _fabric(fabrics.three_stage_mixed_n9kv_routed()),
+        _fabric(fabrics.three_stage_mixed_vjunos_lag()),
+        _fabric(fabrics.three_stage_mixed_vjunos_routed()),
+        _fabric(fabrics.three_stage_mixed_all()),
+    ]
+
+
+def _services(o: rfs_layer.root) -> list[(str, str, str, str, str, str)]:
+    """(leaf, kind, name, VNI, route distinguisher, route target) of every
+    MAC-VRF and IP-VRF, in the order of the RFS entries."""
+    res: list[(str, str, str, str, str, str)] = []
+    for r in o.rfs:
+        for m in r.mac_vrf:
+            res.append((r.name, "mac-vrf", m.name, str(m.vni), str(m.route_distinguisher), str(m.route_target)))
+        for v in r.ip_vrf:
+            res.append((r.name, "ip-vrf", v.name, str(v.vni), str(v.route_distinguisher), str(v.route_target)))
+    return res
+
+
+def _test_identifiers_are_deterministic():
+    for f in _overlay_fabrics():
+        testing.assertEqual(_services(cfs.build_fabric(f)), _services(cfs.build_fabric(f)))
+
+
+def _test_route_distinguishers_unique_per_leaf_and_from_its_vtep():
+    for f in _overlay_fabrics():
+        vteps: dict[str, str] = {}
+        for sw in f.switch:
+            vteps[sw.name] = underlay.vtep_address(int(sw.id))
+        seen: set[str] = set()
+        for leaf, kind, name, vni, rd, rt in _services(cfs.build_fabric(f)):
+            testing.assertTrue(rd.startswith(vteps[leaf] + ":"), "{leaf} {name}: {rd} is not from VTEP {vteps[leaf]}")
+            key = "{leaf} {rd}"
+            testing.assertFalse(key in seen, "{f.name}: {rd} is used twice on {leaf}")
+            seen.add(key)
+
+
+def _test_vni_and_route_target_shared_by_the_leaves_of_a_service():
+    for f in _overlay_fabrics():
+        # The VNI and route target of each service, which must be the same on
+        # every leaf and differ from those of every other service
+        by_service: dict[str, str] = {}
+        vni_owner: dict[str, str] = {}
+        rt_owner: dict[str, str] = {}
+        for leaf, kind, name, vni, rd, rt in _services(cfs.build_fabric(f)):
+            service = "{kind} {name}"
+            ids = "{vni} {rt}"
+            if service in by_service:
+                testing.assertEqual(by_service[service], ids, "{service} differs on {leaf}")
+            else:
+                by_service[service] = ids
+                testing.assertFalse(vni in vni_owner, "{service}: VNI {vni} is also that of {vni_owner.get(vni)}")
+                testing.assertFalse(rt in rt_owner, "{service}: {rt} is also that of {rt_owner.get(rt)}")
+                vni_owner[vni] = service
+                rt_owner[rt] = service
+
+
+def _test_services_only_on_the_leaves_of_their_servers():
+    f = _fabric(fabrics.three_stage_overlay())
+    placed: dict[str, list[str]] = {}
+    for leaf, kind, name, vni, rd, rt in _services(cfs.build_fabric(f)):
+        if name not in placed:
+            placed[name] = []
+        placed[name].append(leaf)
+    # db is on server2 only, dual-homed to leaf2 and leaf3
+    testing.assertEqual(sorted(placed["t1-db"]), ["leaf2", "leaf3"])
+    testing.assertEqual(sorted(placed["t1-web"]), ["leaf1", "leaf2", "leaf3"])
+    testing.assertEqual(sorted(placed["t1-main"]), ["leaf1", "leaf2", "leaf3"])
+
+
+def _test_underlay_without_overlay():
+    # A fabric without tenants gets no EVPN, no VTEP and no service, and its
+    # servers no LAG: the underlay stands on its own
+    o = cfs.build_fabric(_fabric(fabrics.three_stage()))
+    for r in o.rfs:
+        testing.assertEqual(len(r.mac_vrf), 0)
+        testing.assertEqual(len(r.ip_vrf), 0)
+        testing.assertEqual(len(r.server_lag), 0)
+        for b in r.fabric_base_config:
+            testing.assertEqual(b.evpn, False)
+            testing.assertEqual(len(b.overlay_peer), 0)
+
+
+def _test_overlay_leaves_the_underlay_alone():
+    # Adding the overlay changes no address, AS number or fabric interface
+    def underlay_of(o: rfs_layer.root) -> list[str]:
+        res: list[str] = []
+        for r in o.rfs:
+            for b in r.fabric_base_config:
+                res.append("{r.name} {b.asn} {b.ipv4_address} {b.fabric_port}")
+            for fi in r.fabric_interface:
+                res.append("{r.name} {fi.name} {fi.ipv4_address} {fi.bgp.peer_address} {fi.bgp.peer_asn} {fi.bgp.bfd}")
+        return res
+    testing.assertEqual(underlay_of(cfs.build_fabric(_fabric(fabrics.three_stage()))),
+                        underlay_of(cfs.build_fabric(_fabric(fabrics.three_stage_overlay()))))

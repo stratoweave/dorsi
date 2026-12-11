@@ -27,6 +27,7 @@ import dorsi.attachment as attachment
 import dorsi.layers.base_0 as base
 import dorsi.layers.y_0 as y_0
 import dorsi.layers.y_0_oper as y_0_oper
+import dorsi.layers.y_1_loose as y_1_loose
 import dorsi.layers.y_1_oper as y_1_oper
 import dorsi.overlay as overlay
 import dorsi.platform as platform
@@ -44,6 +45,18 @@ def validate_fabric(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
     return errors
 
 
+def build_fabric(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> y_1_loose.root:
+    """The devices and RFS entries of a valid fabric: the underlay first, then
+    EVPN on it, the server attachments and the networks and VRFs."""
+    o = base.o_root()
+    switches = underlay.switches_by_name(f)
+    base_configs = underlay.build_underlay(o, f)
+    overlay.enable_evpn(f, switches, base_configs)
+    servers = attachment.build_attachments(o, f, switches)
+    overlay.build_services(o, f, switches, servers)
+    return o
+
+
 class Fabric(base.Fabric):
     """Transform of a complete fabric.
 
@@ -57,13 +70,7 @@ class Fabric(base.Fabric):
         errors = validate_fabric(i)
         if len(errors) > 0:
             raise ValueError("fabric {i.name} is invalid:\n  " + "\n  ".join(errors))
-        o = base.o_root()
-        switches = underlay.switches_by_name(i)
-        base_configs = underlay.build_underlay(o, i)
-        overlay.enable_evpn(i, switches, base_configs)
-        servers = attachment.build_attachments(o, i, switches)
-        overlay.build_services(o, i, switches, servers)
-        return o
+        return build_fabric(i)
 
 
 # --- Fabric link state lift ---------------------------------------------------
