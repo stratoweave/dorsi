@@ -21,7 +21,10 @@ The lab pins its management addresses in `172.31.36.0/24`, outside the
 and sweave `.10`. cEOS keeps its management address in configuration that dorsi
 manages, so the cEOS switches carry theirs as `management-address` in
 `ip-fabric.xml`; without it dorsi would remove the address from Management0 and
-lose the switch. SR Linux takes its address from DHCP and needs none.
+lose the switch. SR Linux takes its address from DHCP and needs none, but the
+SR Linux switches carry theirs as well, so that dorsi connects to and lists
+every switch by its address. dorsi does not configure it on SR Linux, so it
+must match the address pinned in `fabric-3stage-mixed.clab.yml`.
 
 On cEOS, Management0 and the NETCONF server are in the VRF `MGMT`
 (`ceos-startup.partial.cfg`), apart from the fabric routes. Otherwise the

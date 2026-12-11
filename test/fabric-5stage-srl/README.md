@@ -8,7 +8,17 @@ EVPN routes cross two tiers of switches with no network of their own, which
 keep them and pass them on with their next hop.
 
 The fabric and its overlay are in `ip-fabric.xml`, the same data as
-`five_stage_srl` in `src/dorsi/test_fabric.act`.
+`five_stage_srl` in `src/dorsi/test_fabric.act` apart from the management
+addresses of the lab.
+
+## Management addresses
+
+The lab pins its management addresses in `172.31.40.0/24`: leaf1 and leaf2 are
+`.11` and `.12`, spine1 and spine2 `.21` and `.22`, superspine1 `.31`, the
+servers `.41` to `.43` and sweave `.10`. Each switch carries its address as
+`management-address` in `ip-fabric.xml`, so dorsi connects to it there and
+lists it by that address. SR Linux takes the address from DHCP and dorsi does
+not configure it, so `ip-fabric.xml` must match `fabric-5stage-srl.clab.yml`.
 
 ## Links
 

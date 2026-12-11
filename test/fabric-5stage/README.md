@@ -7,6 +7,16 @@ All switches run Nokia SR Linux. The fabric is described in `ip-fabric.json`
 (`ip-fabric.xml` is the same data in XML), which holds one `fabric` with its
 switches and the links between them.
 
+## Management addresses
+
+The lab pins its management addresses in `172.31.44.0/24`: leaf1 to leaf4 are
+`.11` to `.14`, spine1 to spine4 `.21` to `.24`, superspine1 and superspine2
+`.31` and `.32`, the servers `.41` to `.43` and sweave `.10`. Each switch
+carries its address as `management-address` in `ip-fabric.json` and
+`ip-fabric.xml`, so dorsi connects to it there and lists it by that address.
+SR Linux takes the address from DHCP and dorsi does not configure it, so the
+fabric files must match `fabric-5stage.clab.yml`.
+
 ## Links
 
 | Lower switch | Port | Upper switch | Port |

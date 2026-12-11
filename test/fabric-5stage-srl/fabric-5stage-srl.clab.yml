@@ -1,9 +1,12 @@
 name: dorsi-fabric-5stage-srl
 prefix: __lab-name
 
+# Fixed management addresses: ip-fabric.xml gives the SR Linux switches
+# theirs as management-address, which dorsi connects to and shows. SR Linux
+# still takes the address from DHCP, so the two must agree.
 mgmt:
   network: dorsi-fabric-5stage-srl
-  ipv4-subnet: auto
+  ipv4-subnet: 172.31.40.0/24
   ipv6-subnet: auto
 
 topology:
@@ -14,17 +17,23 @@ topology:
       startup-config: srl-startup.conf
   nodes:
     leaf1:
+      mgmt-ipv4: 172.31.40.11
       kind: nokia_srlinux
     leaf2:
+      mgmt-ipv4: 172.31.40.12
       kind: nokia_srlinux
     spine1:
+      mgmt-ipv4: 172.31.40.21
       kind: nokia_srlinux
     spine2:
+      mgmt-ipv4: 172.31.40.22
       kind: nokia_srlinux
     superspine1:
+      mgmt-ipv4: 172.31.40.31
       kind: nokia_srlinux
     # The overlay test setup of ip-fabric.xml (tenant t1)
     server1:
+      mgmt-ipv4: 172.31.40.41
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
@@ -40,6 +49,7 @@ topology:
         - ip address add 10.10.10.11/24 dev bond0.10
         - ip route add 10.10.0.0/16 via 10.10.10.1
     server2:
+      mgmt-ipv4: 172.31.40.42
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
@@ -49,6 +59,7 @@ topology:
         - ip address add 10.10.20.12/24 dev eth1.20
         - ip route add 10.10.0.0/16 via 10.10.20.1
     server3:
+      mgmt-ipv4: 172.31.40.43
       kind: linux
       image: ghcr.io/srl-labs/network-multitool
       image-pull-policy: if-not-present
@@ -56,6 +67,7 @@ topology:
         - ip address add 10.10.10.13/24 dev eth1
         - ip route add 10.10.0.0/16 via 10.10.10.1
     sweave:
+      mgmt-ipv4: 172.31.40.10
       kind: linux
       image: dorsi-sweave-base
       image-pull-policy: if-not-present
