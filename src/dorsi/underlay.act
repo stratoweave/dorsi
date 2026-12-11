@@ -1,0 +1,294 @@
+"""The underlay of an IP fabric, as described in RFC 7938: the switches, their
+loopbacks, the routed point-to-point fabric links with eBGP on each of them,
+ECMP, and the physical server links.
+
+This module owns everything the overlay rides on. The overlay (dorsi.overlay)
+reads the VTEP address of a leaf here (vtep_address) and enables EVPN on the
+sessions built here, but never derives underlay addresses or AS numbers itself.
+
+Addressing and AS numbers are derived from the switch id, so that the switch
+and fabric-link transforms agree without sharing state:
+  loopback        10.0.<id / 256>.<id % 256>/32, also the VTEP of a leaf
+  point-to-point  10.100.0.0/16, one /31 per lower (switch, port) pair
+  AS number       leaf: one per switch; spine: one per pod and plane;
+                  super-spine: one per plane (RFC 7938 section 5.2.1)
+"""
+import dorsi.layers.y_0 as y_0
+import dorsi.layers.y_1_loose as y_1_loose
+import dorsi.platform as platform
+
+
+def fabric_loopback(switch_id: int) -> str:
+    return "10.0.{switch_id // 256}.{switch_id % 256}"
+
+
+def vtep_address(switch_id: int) -> str:
+    """The VTEP address of a leaf: its loopback, which the underlay advertises
+    to every switch and which is stable as long as the switch id is. The
+    overlay sources VXLAN from it and puts it in the route distinguishers."""
+    return fabric_loopback(switch_id)
+
+
+def fabric_asn(role: str, switch_id: int, pod: str, plane: str) -> int:
+    if role == "leaf":
+        return 4200000000 + switch_id
+    if role == "spine":
+        return 4200100000 + platform.trailing_int(pod, 1) * 100 + platform.trailing_int(plane, 1)
+    return 4200200000 + platform.trailing_int(plane, 1)
+
+
+def switch_asn(sw: y_0.ip_fabric__ip_fabric__fabric__switch_entry) -> int:
+    return fabric_asn(sw.role, int(sw.id), sw.pod, sw.plane)
+
+
+def fabric_link_addresses(lower_id: int, lower_port: str) -> (str, str):
+    offset = (lower_id * 64 + platform.trailing_int(lower_port, 0)) * 2
+    third = offset // 256
+    fourth = offset % 256
+    return ("10.100.{third}.{fourth}", "10.100.{third}.{fourth + 1}")
+
+
+# --- IPv4 text ------------------------------------------------------------------
+
+def _decimal_at_most(s: str, max_digits: int, max_value: int) -> bool:
+    """Whether s is a decimal number of at most max_digits digits and
+    max_value."""
+    if len(s) == 0 or len(s) > max_digits:
+        return False
+    for c in s:
+        if c not in "0123456789":
+            return False
+    return int(s) <= max_value
+
+
+def is_ipv4_address(s: str) -> bool:
+    """Whether s is an IPv4 address such as 172.20.20.1."""
+    octets: list[str] = s.split(".")
+    if len(octets) != 4:
+        return False
+    for octet in octets:
+        if not _decimal_at_most(octet, 3, 255):
+            return False
+    return True
+
+
+def parse_ipv4_cidr(s: str) -> ?(address: str, prefix_length: int):
+    """The address and prefix length of an IPv4 address such as
+    172.20.20.11/24, None if it is not one."""
+    parts: list[str] = s.split("/")
+    if len(parts) != 2 or not _decimal_at_most(parts[1], 2, 32):
+        return None
+    if not is_ipv4_address(parts[0]):
+        return None
+    return (address=parts[0], prefix_length=int(parts[1]))
+
+
+def ipv4_subnet(address: str, prefix_length: int) -> int:
+    """The network part of an IPv4 address, validated by is_ipv4_address."""
+    n = 0
+    for octet in address.split("."):
+        n = n * 256 + int(octet)
+    return n >> (32 - prefix_length) if prefix_length > 0 else 0
+
+
+# --- Validation -----------------------------------------------------------------
+
+def validate_underlay(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
+    """The problems found in the switches, fabric links and server links of a
+    fabric. Checks the constraints of the ip-fabric model, which are not
+    enforced when the data is applied, and the limits of the addressing
+    scheme."""
+    errors: list[str] = []
+    switches: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry] = {}
+    ids: dict[int, str] = {}
+    for sw in f.switch:
+        switches[sw.name] = sw
+        sid = int(sw.id)
+        if sid in ids:
+            errors.append("switches {ids[sid]} and {sw.name} have the same id {sid}")
+        else:
+            ids[sid] = sw.name
+        if sid > 511:
+            errors.append("switch {sw.name}: id {sid} is above 511, which the addressing scheme supports")
+        mgmt = sw.management_address
+        if mgmt is not None:
+            if parse_ipv4_cidr(mgmt) is None:
+                errors.append("switch {sw.name}: management-address {mgmt} is not an IPv4 address with a prefix length, such as 172.20.20.11/24")
+        elif sw.type not in platform.DHCP_MANAGEMENT_TYPES:
+            errors.append("switch {sw.name}: a {sw.type} switch needs a management-address, or dorsi removes the address from its management interface")
+        gateway = sw.management_gateway
+        if gateway is not None:
+            if not is_ipv4_address(gateway):
+                errors.append("switch {sw.name}: management-gateway {gateway} is not an IPv4 address, such as 172.20.20.1")
+            elif mgmt is None:
+                errors.append("switch {sw.name}: a management-gateway needs a management-address")
+
+    # A port is used by at most one fabric link or server link
+    used: dict[str, str] = {}
+
+    def use(switch: str, port: str, what: str):
+        used_switch = switches.get(switch)
+        if used_switch is not None:
+            example = platform.port_name_example(used_switch.type, port)
+            if example is not None:
+                errors.append("{what}: {port} is not a port of {switch} ({used_switch.type}), which are named like {example}")
+        key = "{switch}/{port}"
+        if key in used:
+            errors.append("{switch} port {port} is used by both {used[key]} and {what}")
+        else:
+            used[key] = what
+
+    for link in f.fabric_link:
+        what = "the link {link.lower_switch} [{link.lower_port}] <-> {link.upper_switch} [{link.upper_port}]"
+        lower = switches.get(link.lower_switch)
+        upper = switches.get(link.upper_switch)
+        if lower is None:
+            errors.append("{what}: switch {link.lower_switch} does not exist")
+        if upper is None:
+            errors.append("{what}: switch {link.upper_switch} does not exist")
+        use(link.lower_switch, link.lower_port, what)
+        use(link.upper_switch, link.upper_port, what)
+        lower_port_number = platform.trailing_int(link.lower_port, -1)
+        if lower_port_number < 0 or lower_port_number > 63:
+            errors.append("{what}: the lower port must end in a number below 64, the addresses are derived from it")
+        if lower is not None and upper is not None:
+            if lower.role == "leaf" and upper.role == "spine":
+                if lower.pod != upper.pod:
+                    errors.append("{what}: leaf {lower.name} is in {lower.pod} and spine {upper.name} in {upper.pod}")
+            elif lower.role == "spine" and upper.role == "super-spine":
+                if lower.plane != upper.plane:
+                    errors.append("{what}: spine {lower.name} is in {lower.plane} and super-spine {upper.name} in {upper.plane}")
+            else:
+                errors.append("{what}: a link joins a leaf to a spine or a spine to a super-spine, not a {lower.role} to a {upper.role}")
+
+    # A five-stage fabric has a super-spine in every plane and a spine in every
+    # plane of every pod
+    planes: set[str] = set()
+    for sw in f.switch:
+        if sw.role == "super-spine":
+            planes.add(sw.plane)
+    if len(planes) > 0:
+        spine_planes: dict[str, set[str]] = {}
+        for sw in f.switch:
+            if sw.role == "spine":
+                if sw.pod not in spine_planes:
+                    spine_planes[sw.pod] = set()
+                spine_planes[sw.pod].add(sw.plane)
+                if sw.plane not in planes:
+                    errors.append("spine {sw.name}: there is no super-spine in {sw.plane}")
+        for pod, pod_planes in spine_planes.items():
+            for plane in planes:
+                if plane not in pod_planes:
+                    errors.append("{pod} has no spine in {plane}")
+
+    for server in f.server:
+        what = "server {server.name}"
+        profile = server.connectivity.profile
+        leaves: list[str] = []
+        server_ports: set[str] = set()
+        for link in server.connectivity.link:
+            use(link.switch, link.switch_port, "{what} [{link.server_port}]")
+            sw = switches.get(link.switch)
+            if sw is None:
+                errors.append("{what}: switch {link.switch} does not exist")
+            elif sw!.role != "leaf":
+                errors.append("{what}: {link.switch} is a {sw!.role}, a server links to a leaf")
+            if link.switch not in leaves:
+                leaves.append(link.switch)
+            if link.server_port in server_ports:
+                errors.append("{what}: port {link.server_port} is used by more than one link")
+            server_ports.add(link.server_port)
+        if profile == "single-homed" and len(leaves) != 1:
+            errors.append("{what}: a single-homed server links to one leaf, not {len(leaves)}")
+        if profile == "dual-homed" and len(leaves) != 2:
+            errors.append("{what}: a dual-homed server links to two leaves, not {len(leaves)}")
+
+    errors.extend(_validate_asns(f))
+    return errors
+
+
+def _validate_asns(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
+    """The AS number of a spine comes from the numbers at the end of its pod
+    and plane, that of a super-spine from its plane. Two pods or planes that
+    end in the same number, or in none, would share an AS number they must not
+    share: eBGP would drop the routes between them as a loop."""
+    errors: list[str] = []
+    groups: dict[int, str] = {}
+    for sw in f.switch:
+        if sw.role == "leaf":
+            continue
+        group = "plane {sw.plane}" if sw.role == "super-spine" else "pod {sw.pod} and plane {sw.plane}"
+        asn = switch_asn(sw)
+        other = groups.get(asn)
+        if other is None:
+            groups[asn] = group
+        elif other != group:
+            errors.append("{sw.role} {sw.name}: the AS number {asn} of {group} is also that of {other}, the AS number is derived from the number at the end of the pod and plane names, which must differ")
+    return errors
+
+
+# --- Transform ------------------------------------------------------------------
+
+def build_underlay(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry) -> dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_base_config_entry]:
+    """Adds the devices of a fabric to o, and the RFS entries of the underlay:
+    the base configuration of every switch and the fabric interfaces with their
+    eBGP sessions. Returns the base configurations by switch, on which the
+    overlay enables EVPN."""
+    switches = switches_by_name(f)
+    base_configs: dict[str, y_1_loose.stratoweave_rfs__rfs__fabric_base_config_entry] = {}
+    for sw in f.switch:
+        dev = o.device.create(sw.name, type=sw.type)
+        # Connect where the management interface is kept, so that a wrong
+        # address fails to connect instead of cutting dorsi off later
+        address = sw.name
+        mgmt_address = sw.management_address
+        if mgmt_address is not None:
+            mgmt = parse_ipv4_cidr(mgmt_address)
+            if mgmt is not None:
+                address = mgmt.address
+        dev.address.create("oob", address=address)
+        # The credentials of the lab switches (see test/)
+        dev.credentials.username = "clab"
+        dev.credentials.password = "clab@123"
+        dev.mock.enabled = sw.mock
+
+        base_config = o.rfs.create(sw.name).fabric_base_config.create("base", u64(switch_asn(sw)))
+        base_config.role = sw.role
+        base_config.ipv4_address = fabric_loopback(int(sw.id))
+        base_config.management_address = sw.management_address
+        base_config.management_gateway = sw.management_gateway
+        base_configs[sw.name] = base_config
+
+    for link in f.fabric_link:
+        print("CFS fabric-link %s [%s] <-> %s [%s]" % (link.lower_switch, link.lower_port, link.upper_switch, link.upper_port))
+        lower = switches[link.lower_switch]
+        upper = switches[link.upper_switch]
+        lower_addr, upper_addr = fabric_link_addresses(int(lower.id), link.lower_port)
+
+        base_configs[link.lower_switch].fabric_port.append(link.lower_port)
+        base_configs[link.upper_switch].fabric_port.append(link.upper_port)
+
+        # BFD needs both ends of the link
+        bfd = lower.type in platform.BFD_TYPES and upper.type in platform.BFD_TYPES
+        _fabric_interface(o, lower, link.lower_port, lower_addr, upper, link.upper_port, upper_addr, bfd)
+        _fabric_interface(o, upper, link.upper_port, upper_addr, lower, link.lower_port, lower_addr, bfd)
+
+    return base_configs
+
+
+def _fabric_interface(o: y_1_loose.root, sw: y_0.ip_fabric__ip_fabric__fabric__switch_entry, port: str, address: str,
+                      remote: y_0.ip_fabric__ip_fabric__fabric__switch_entry, remote_port: str, remote_address: str, bfd: bool):
+    """One end of a fabric link: the routed port and its eBGP session."""
+    fi = o.rfs.create(sw.name).fabric_interface.create(port, ipv4_address=address)
+    fi.remote.device = remote.name
+    fi.remote.interface = remote_port
+    fi.bgp.peer_address = remote_address
+    fi.bgp.peer_asn = u64(switch_asn(remote))
+    fi.bgp.bfd = bfd
+
+
+def switches_by_name(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry]:
+    res: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry] = {}
+    for sw in f.switch:
+        res[sw.name] = sw
+    return res

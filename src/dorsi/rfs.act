@@ -184,7 +184,7 @@ _JUNOS_ECMP_POLICY = "ecmp"
 # management-address and management-gateway of the switch, as for EOS.
 _VJUNOS_MODULE = "junos-conf-interfaces"
 _VJUNOS_LOOPBACK = "lo0"
-# As many as VJUNOS_LAGS of the CFS
+# As many as platform.VJUNOS_LAGS of the CFS
 _VJUNOS_LAGS = 128
 _VJUNOS_MGMT_INTERFACE = "fxp0"
 _VJUNOS_MGMT_INSTANCE = "mgmt_junos"
@@ -408,7 +408,7 @@ class FabricBaseConfig(base.FabricBaseConfig):
             leak = af.interleak_items.InterLeakP_list.create(("direct", "none"))
             leak.asn = "none"
             leak.rtMap = _FABRIC_EXPORT_POLICY
-            # No BFD on the links of NX-OS (see _BFD_TYPES of the CFS), so short
+            # No BFD on the links of NX-OS (see platform.BFD_TYPES of the CFS), so short
             # timers instead. The ends of a session use the shorter hold time
             # of the two, so the other end needs no change.
             template = dom.peercont_items.PeerCont_list.create(_FABRIC_GROUP, kaIntvl=u64(_NXOS_BGP_KEEPALIVE), holdIntvl=u64(_NXOS_BGP_HOLD_TIME))

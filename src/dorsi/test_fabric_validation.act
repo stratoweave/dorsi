@@ -1,6 +1,9 @@
 import testing
 
 import dorsi.cfs as cfs
+import dorsi.overlay as overlay
+import dorsi.overlay_ids as ids
+import dorsi.platform as platform
 import dorsi.layers.y_0 as cfs_layer
 import dorsi.test_fabric as fabrics
 
@@ -162,24 +165,24 @@ def _test_valid_five_stage_srl():
 
 def _test_overlay_identifiers_are_stable():
     # The placeholder allocation is a pure function of the names
-    testing.assertEqual(cfs.overlay_vni("dc1", "t1", "web"), cfs.overlay_vni("dc1", "t1", "web"))
-    testing.assertNotEqual(cfs.overlay_vni("dc1", "t1", "web"), cfs.overlay_vni("dc1", "t1", "db"))
-    testing.assertNotEqual(cfs.overlay_vni("dc1", "t1", "web"), cfs.overlay_vni("dc2", "t1", "web"))
-    testing.assertEqual(cfs.server_esi("dc1", "server1"), cfs.server_esi("dc1", "server1"))
-    testing.assertEqual(len(cfs.server_esi("dc1", "server1")), 29)
-    testing.assertTrue(cfs.server_esi("dc1", "server1").startswith("00:"))
-    testing.assertEqual(len(cfs.server_lacp_system_id("dc1", "server1")), 17)
-    testing.assertTrue(cfs.server_lacp_system_id("dc1", "server1").startswith("02:"))
-    testing.assertEqual(cfs.server_lag_name(["ethernet-1/7", "ethernet-1/3"], "NokiaSRLinux_25_3_2"), "lag3")
-    testing.assertEqual(cfs.server_lag_name(["Ethernet7", "Ethernet3"], "AristaEOS_4_36_3_2M"), "Port-Channel3")
+    testing.assertEqual(ids.overlay_vni("dc1", "t1", "web"), ids.overlay_vni("dc1", "t1", "web"))
+    testing.assertNotEqual(ids.overlay_vni("dc1", "t1", "web"), ids.overlay_vni("dc1", "t1", "db"))
+    testing.assertNotEqual(ids.overlay_vni("dc1", "t1", "web"), ids.overlay_vni("dc2", "t1", "web"))
+    testing.assertEqual(ids.server_esi("dc1", "server1"), ids.server_esi("dc1", "server1"))
+    testing.assertEqual(len(ids.server_esi("dc1", "server1")), 29)
+    testing.assertTrue(ids.server_esi("dc1", "server1").startswith("00:"))
+    testing.assertEqual(len(ids.server_lacp_system_id("dc1", "server1")), 17)
+    testing.assertTrue(ids.server_lacp_system_id("dc1", "server1").startswith("02:"))
+    testing.assertEqual(platform.server_lag_name(["ethernet-1/7", "ethernet-1/3"], "NokiaSRLinux_25_3_2"), "lag3")
+    testing.assertEqual(platform.server_lag_name(["Ethernet7", "Ethernet3"], "AristaEOS_4_36_3_2M"), "Port-Channel3")
 
 def _test_overlay_vni_clash():
     f = _fabric(fabrics.three_stage_overlay())
-    vni = cfs.overlay_vni("dc1", "t1", "web")
+    vni = ids.overlay_vni("dc1", "t1", "web")
     db = f.tenant.get("t1")!.network.get("db")!
     db.vni = u64(vni)
     _has_error(f, "VNI {vni} is also used by network t1/web")
-    _has_error(f, "EVI {cfs.overlay_evi(vni)}, derived from VNI {vni}, is also used by network t1/web")
+    _has_error(f, "EVI {ids.overlay_evi(vni)}, derived from VNI {vni}, is also used by network t1/web")
 
 def _test_overlay_vni_set_resolves_clash():
     f = _fabric(fabrics.three_stage_overlay())
@@ -216,7 +219,7 @@ def _test_overlay_server_tag_is_an_internal_vlan():
     f = _fabric(fabrics.three_stage_mixed_overlay())
     f.tenant.get("t1")!.network.create("db")
     f.server.get("server3")!.attachment.create(("t1", "db"), vlan=40)
-    vlan = cfs.overlay_vlan(cfs.overlay_vni("dc1", "t1", "db"))
+    vlan = ids.overlay_vlan(ids.overlay_vni("dc1", "t1", "db"))
     att = f.server.get("server3")!.attachment.get(("t1", "web"))!
     att.vlan = u64(vlan)
     _single_error(f, "server server3: its VLAN {vlan} on leaf3 is the internal VLAN of network t1/db")
@@ -225,7 +228,7 @@ def _test_overlay_server_tag_of_a_network_elsewhere():
     # The internal VLAN of a network on other leaves only is no VLAN of leaf3
     f = _fabric(fabrics.three_stage_mixed_overlay())
     f.tenant.get("t1")!.network.create("db")
-    vlan = cfs.overlay_vlan(cfs.overlay_vni("dc1", "t1", "db"))
+    vlan = ids.overlay_vlan(ids.overlay_vni("dc1", "t1", "db"))
     att = f.server.get("server3")!.attachment.get(("t1", "web"))!
     att.vlan = u64(vlan)
     testing.assertEqual(cfs.validate_fabric(f), [])
@@ -233,7 +236,7 @@ def _test_overlay_server_tag_of_a_network_elsewhere():
 def _vni_with_the_vlan_of(vni: int) -> int:
     """Another VNI with the internal VLAN of vni and another IRB."""
     n = 20
-    while n == vni or cfs.overlay_vlan(n) != cfs.overlay_vlan(vni) or cfs.irb_index(cfs.overlay_evi(n)) == cfs.irb_index(cfs.overlay_evi(vni)):
+    while n == vni or ids.overlay_vlan(n) != ids.overlay_vlan(vni) or ids.irb_index(ids.overlay_evi(n)) == ids.irb_index(ids.overlay_evi(vni)):
         n += 1
     return n
 
@@ -241,15 +244,15 @@ def _test_overlay_internal_vlan_clash_on_srl_only():
     # SR Linux bridges in no internal VLAN, so its clash is no problem
     f = _fabric(fabrics.three_stage_overlay())
     db = f.tenant.get("t1")!.network.get("db")!
-    db.vni = u64(_vni_with_the_vlan_of(cfs.overlay_vni("dc1", "t1", "web")))
+    db.vni = u64(_vni_with_the_vlan_of(ids.overlay_vni("dc1", "t1", "web")))
     testing.assertEqual(cfs.validate_fabric(f), [])
 
 def _test_overlay_internal_vlan_clash_on_eos():
     f = _fabric(fabrics.three_stage_mixed_overlay())
-    web_vni = cfs.overlay_vni("dc1", "t1", "web")
+    web_vni = ids.overlay_vni("dc1", "t1", "web")
     f.tenant.get("t1")!.network.create("db", vni=u64(_vni_with_the_vlan_of(web_vni)))
     f.server.get("server3")!.attachment.create(("t1", "db"), vlan=40)
-    _single_error(f, "network t1/db: its internal VLAN {cfs.overlay_vlan(web_vni)} on leaf3")
+    _single_error(f, "network t1/db: its internal VLAN {ids.overlay_vlan(web_vni)} on leaf3")
 
 def _test_overlay_routed_network_on_eos():
     f = _fabric(fabrics.three_stage_mixed_overlay())
@@ -321,8 +324,8 @@ def _test_overlay_server_outside_the_gateway_subnet():
     _single_error(f, "server server2: address 10.10.21.12/24 is not in the subnet of gateway 10.10.20.1/24 of network t1/db")
 
 def _test_overlay_vrf_vni_is_apart_from_network_vnis():
-    testing.assertTrue(cfs.overlay_l3_vni("dc1", "t1", "main") >= 1000000)
-    testing.assertTrue(cfs.overlay_vni("dc1", "t1", "main") < 1000000)
+    testing.assertTrue(ids.overlay_l3_vni("dc1", "t1", "main") >= 1000000)
+    testing.assertTrue(ids.overlay_vni("dc1", "t1", "main") < 1000000)
 
 # The lift subscribes to the state of the networks and VRFs where these say
 # they are placed; the transform places them on the same leaves (see the
@@ -330,9 +333,9 @@ def _test_overlay_vrf_vni_is_apart_from_network_vnis():
 def _test_overlay_placement():
     f = _fabric(fabrics.three_stage_overlay())
     tenant = f.tenant.get("t1")!
-    testing.assertEqual(cfs.network_leaves(f, "t1", "web"), ["leaf1", "leaf2", "leaf3"])
-    testing.assertEqual(cfs.network_leaves(f, "t1", "db"), ["leaf2", "leaf3"])
-    testing.assertEqual(cfs.vrf_leaves(f, tenant, "main"), ["leaf1", "leaf2", "leaf3"])
+    testing.assertEqual(overlay.network_leaves(f, "t1", "web"), ["leaf1", "leaf2", "leaf3"])
+    testing.assertEqual(overlay.network_leaves(f, "t1", "db"), ["leaf2", "leaf3"])
+    testing.assertEqual(overlay.vrf_leaves(f, tenant, "main"), ["leaf1", "leaf2", "leaf3"])
 
 def _test_valid_three_stage_mixed_n9kv_overlay():
     testing.assertEqual(cfs.validate_fabric(_fabric(fabrics.three_stage_mixed_n9kv_overlay())), [])
@@ -369,16 +372,16 @@ def _test_overlay_nxos_l3_vlan_of_a_network_rejected():
     # its VNI; a network on that VLAN collides with it
     f = _fabric(fabrics.three_stage_mixed_n9kv_routed())
     vrf = f.tenant.get("t1")!.vrf.get("main")!
-    l3_vlan = cfs.overlay_vlan(cfs.vrf_vni(f.name, "t1", vrf))
+    l3_vlan = ids.overlay_vlan(ids.vrf_vni(f.name, "t1", vrf))
     att = f.server.get("server3")!.attachment.get(("t1", "web"))!
     att.vlan = u64(l3_vlan)
     _has_error(f, "VRF t1/main: the VLAN {l3_vlan} of its layer 3 VNI on leaf3 (CiscoNXOS_10_6_4M) is also that of network t1/web")
 
 def _test_port_names():
     for switch_type, port in [("NokiaSRLinux_25_3_2", "ethernet-1/49"), ("NokiaSRLinux_25_3_2", "ethernet-1/3/1"), ("AristaEOS_4_36_3_2M", "Ethernet49/1"), ("AristaEOS_4_36_3_2M", "Ethernet1"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0/48"), ("JuniperVJunosSwitch_24_4R2_23", "xe-0/0/0"), ("CiscoNXOS_10_6_4M", "eth1/64"), ("CiscoIosXr_25_3_1", "anything")]:
-        testing.assertEqual(cfs.port_name_example(switch_type, port), None)
+        testing.assertEqual(platform.port_name_example(switch_type, port), None)
     for switch_type, port in [("NokiaSRLinux_25_3_2", "ge-0/0/9"), ("NokiaSRLinux_25_3_2", "ethernet-1/"), ("NokiaSRLinux_25_3_2", "ethernet-1"), ("AristaEOS_4_36_3_2M", "ethernet-1/1"), ("AristaEOS_4_36_3_2M", "Ethernet"), ("JuniperVJunosSwitch_24_4R2_23", "Ethernet7"), ("JuniperVJunosSwitch_24_4R2_23", "ge-0/0"), ("CiscoNXOS_10_6_4M", "Ethernet1/9"), ("CiscoNXOS_10_6_4M", "eth1/65"), ("CiscoNXOS_10_6_4M", "eth1/0"), ("CiscoNXOS_10_6_4M", "eth2/1")]:
-        testing.assertNotEqual(cfs.port_name_example(switch_type, port), None)
+        testing.assertNotEqual(platform.port_name_example(switch_type, port), None)
 
 def _test_port_of_another_type_rejected():
     f = _fabric(fabrics.three_stage_mixed_vjunos())
