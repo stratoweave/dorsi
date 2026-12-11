@@ -349,7 +349,7 @@
       {@render boxKey('topology__key-ov topology__key-ov--down', 'Down')}
       {@render boxKey('topology__key-ov topology__key-ov--unknown', 'No state yet')}
       {@render boxKey('topology__key-ov topology__key-ov--none', 'Not part of the selection')}
-      <li class="topology__legend-note">Server lines show the LAG and its ethernet segment where the server has one.</li>
+      <li class="topology__legend-note">A server line shows its port, or its LAG and ethernet segment; a server takes the worst of its lines and of its networks on its leaves.</li>
     {:else if colorBy === 'vendor'}
       {#each vendors as vendor (vendor.key)}
         <li class={`topology__vendor topology__vendor--${vendor.key}`}>

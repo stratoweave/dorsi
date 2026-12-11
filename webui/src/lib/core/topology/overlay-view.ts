@@ -158,15 +158,26 @@ export function buildOverlayView(graph: TopologyGraph, selection: OverlaySelecti
       serverLinks.set(link.id, tone);
       return tone;
     });
+    // The networks of the server on the leaves it is linked to (and the VRF, when one is selected):
+    // a network that is down on its leaf cuts the server off as surely as a port that is down
+    const leaves = new Set(server.links.map((link) => link.switchName));
+    const reached = graph.overlay.filter(
+      (p) =>
+        leaves.has(p.switchName) &&
+        ((p.kind === 'network' && attachments.some((a) => a.tenant === p.owner && a.network === p.name)) ||
+          (selection.kind === 'vrf' && p.kind === 'vrf' && p.owner === selection.tenant && p.name === selection.name))
+    );
     const subtitle = selection.kind === 'network'
       ? attachments.map((a) => (a.vlan === null ? 'untagged' : `VLAN ${a.vlan}`)).join(', ')
       : attachments.map((a) => a.network).join(', ');
     const lines = [
       server.name,
       ...attachments.map((a) => `${a.tenant}/${a.network}${a.vlan === null ? ' untagged' : ` VLAN ${a.vlan}`}${a.ipv4 ? ` ${a.ipv4}` : ''}`),
-      ...lags.map((lag) => `${lag.name} on ${lag.switchName}: ${toneWord(lag.operStatus)}${lag.evpnStatus ? `, ethernet segment ${toneWord(lag.evpnStatus)}` : ''}`)
+      ...lags.map((lag) => `${lag.name} on ${lag.switchName}: ${toneWord(lag.operStatus)}${lag.evpnStatus ? `, ethernet segment ${toneWord(lag.evpnStatus)}` : ''}`),
+      ...reached.map((p) => `${describePlacement(p)} on ${p.switchName}`)
     ];
-    servers.set(server.name, { tone: linkTones.length > 0 ? worst(linkTones) : 'unknown', subtitle, title: lines.join('\n') });
+    const tones = [...linkTones, ...reached.map(placementTone)];
+    servers.set(server.name, { tone: tones.length > 0 ? worst(tones) : 'unknown', subtitle, title: lines.join('\n') });
   }
 
   return { switches, servers, serverLinks, counts };
