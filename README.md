@@ -169,12 +169,15 @@ has several ports on a leaf; a dual-homed server is an all-active EVPN
 ethernet segment, with the same ESI and LACP system ID on both leaves.
 
 StratoWeave has no allocator yet, so the identifiers are derived from names
-with a stable hash (see *Overlay identifiers* in `src/dorsi/cfs.act`): the VNI
-from fabric, tenant and network, the EVI and vxlan-interface from the VNI, a
-route target shared by the leaves of a network, a route distinguisher per leaf
-(`<loopback>:<EVI>`), the ESI, LACP system ID and admin key from the server and
-the LAG from the lowest port of the server on the leaf. A clash rejects the
-fabric; a network can then be given its own `vni`.
+with a stable hash, all of them in `src/dorsi/overlay_ids.act` (see
+[overlay identifiers](docs/overlay-identifiers.md) for their scope and
+limits): the VNI from fabric, tenant and network, the EVI and vxlan-interface
+from the VNI, a route target shared by the leaves of a network, a route
+distinguisher per leaf (`<VTEP>:<EVI>`, the VTEP being the loopback of the
+leaf), the ESI, LACP system ID and admin key from the server and the LAG from
+the lowest port of the server on the leaf. A clash rejects the fabric; a
+network can then be given its own `vni`. This is a placeholder, not an
+allocator: nothing is reserved, and a clash is only found when it happens.
 
 Arista EOS takes the layer 2 overlay too, as a leaf or a spine, so that a
 network spans both vendors. EOS bridges in VLANs: a network gets an internal
@@ -243,7 +246,9 @@ LAG state only: EOS has no OpenConfig state for an ethernet segment.
 
 * The generated SR Linux configuration is covered by snapshot tests for a
   3-stage and a 5-stage topology (`src/dorsi/test_fabric.act`), and the
-  validation by `src/dorsi/test_fabric_validation.act`.
+  validation by `src/dorsi/test_fabric_validation.act`. The identifiers of the
+  overlay, by their scope, and the separation of underlay and overlay by
+  `src/dorsi/test_overlay_ids.act`.
 * The 3-stage topology has been run on SR Linux 25.3.2 in
   [`test/fabric-3stage`](test/fabric-3stage/README.md): all eBGP sessions come
   up, ECMP and loopback reachability work.
@@ -310,9 +315,17 @@ implemented, as few or many as necessary can be used.
 
 A *transform* turns the data of one layer into the data of the layer below. For
 the fabric, the CFS transform `Fabric` (`src/dorsi/cfs.act`) validates the
-fabric, derives the devices and the RFS entries `fabric-base-config`,
-`fabric-interface` and `server-port`, and the RFS transforms
-(`src/dorsi/rfs.act`) render them as device configuration. State flows the other
+fabric and derives the devices and the RFS entries, in parts that each have a
+module: the underlay (`underlay.act`: `fabric-base-config` and
+`fabric-interface`), the server attachments (`attachment.act`: `server-port`
+and `server-lag`) and the overlay (`overlay.act`: `mac-vrf`, `ip-vrf`, and EVPN
+on the base configuration), with the identifiers of the overlay from
+`overlay_ids.act` and what each device type can do from `platform.act`. The
+underlay does not depend on the overlay: the overlay takes the VTEP and AS
+numbers from it and adds EVPN to its eBGP sessions. The RFS transforms
+(`src/dorsi/rfs.act`) render the entries as device configuration; in the base
+configuration, what EVPN adds to the underlay of each vendor is a function of
+its own (`_srl_evpn` and the like). State flows the other
 way: `FabricInterfaceTransform` polls the device and `FabricTransform` lifts the
 result into the `fabric-link` state.
 
@@ -341,7 +354,8 @@ A new vendor needs its models in `spec/yang/` with a filter in
 `src/dorsi_spec.act`, a branch in each RFS transform (`src/dorsi/rfs.act`) that
 also puts the `management-address` on its management interface, and, if it
 takes that address from DHCP, an entry in `DHCP_MANAGEMENT_TYPES`
-(`src/dorsi/cfs.act`).
+(`src/dorsi/platform.act`), where the other capabilities of each device type
+(BFD, overlay, bridging in VLANs) and its port and LAG names are too.
 
 ## Running it
 
@@ -370,6 +384,9 @@ needs [bun](https://bun.sh).
 | `spec/yang/cfs/`, `spec/yang/rfs/` | The CFS model (`ip-fabric`) and the RFS model |
 | `src/dorsi_spec.act` | Makes the layers and device types in the build: which parts of the device models are used |
 | `src/dorsi/cfs.act`, `src/dorsi/rfs.act` | The transforms |
+| `src/dorsi/underlay.act`, `attachment.act`, `overlay.act` | The parts of the CFS transform: underlay, server attachments, overlay |
+| `src/dorsi/overlay_ids.act` | The identifiers of the overlay, derived until StratoWeave has an allocator |
+| `src/dorsi/platform.act` | The device types: capabilities and names |
 | `out/derived/src/dorsi/` | The derived modules `dorsi.layers.*`, `dorsi.devices.*` and `dorsi.sysspec`, written by `acton build` |
 | `snapshots/` | Expected output of the tests |
 | `test/` | Lab definitions and their data |
