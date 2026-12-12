@@ -1378,7 +1378,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, update_oper: action(?y_1_ope
         _stale = False
         publish(oper_status, bgp_status, neighbor_device, neighbor_interface)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__fabric_interface_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__fabric_interface_entry):
         want: set[gdata.Delivery] = set()
         modset = dev.get_modules().0
         if "srl_nokia-system" in modset:
@@ -2005,7 +2005,7 @@ actor ServerPortTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.str
         _stale = False
         publish(oper_status, neighbor_device, neighbor_interface)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__server_port_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__server_port_entry):
         want: set[gdata.Delivery] = set()
         modset = dev.get_modules().0
         if "srl_nokia-system" in modset:
@@ -2091,7 +2091,7 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
                 _dynstate.eos_dynamic_vlan_interface = found
                 update_dynstate(_dynstate)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
         if _EOS_MODULE in dev.get_modules().0:
             eos_dst = eos436_oper.dst(eos_state_received)
@@ -2418,7 +2418,7 @@ actor MacVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratow
 
     _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__mac_vrf_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__mac_vrf_entry):
         vlan = conf.vlan
         eos_subs = _eos_vlan_subscriptions(vlan) if vlan is not None else set()
         _poll.declare(_srl_network_instance_subscriptions(conf.name), eos_subs)
@@ -2539,7 +2539,7 @@ actor IpVrfTransformActor(path: ttt.Path, update_oper: action(?y_1_oper.stratowe
 
     _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__ip_vrf_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__ip_vrf_entry):
         _poll.declare(_srl_network_instance_subscriptions(conf.name), set())
         if _NXOS_MODULE in dev.get_modules().0:
             # On NX-OS the state of the VRF and of its layer 3 VNI on the
@@ -2680,7 +2680,7 @@ actor ServerLagTransformActor(path: ttt.Path, update_dynstate: action(?ServerLag
 
     _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
-    def on_conf(conf: y_1.stratoweave_rfs__rfs__server_lag_entry):
+    def configured(conf: y_1.stratoweave_rfs__rfs__server_lag_entry):
         srl_subs = {srl25_oper.subs.interface.entry(conf.name).oper_state.subscribe(period=_POLL_PERIOD)}
         if conf.esi is not None:
             es = srl25_oper.subs.system.network_instance.protocols.evpn.ethernet_segments.bgp_instance.entry(u64(_EVPN_BGP_INSTANCE)).ethernet_segment.entry("es-{conf.server}")
