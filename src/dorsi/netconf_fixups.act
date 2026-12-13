@@ -22,7 +22,7 @@ class NxosGetConfigFilter(Fixup):
     def activate(self, capabilities: list[str]) -> bool:
         return _is_nxos(capabilities)
 
-    mut def on_request(self, op: xml.Node) -> xml.Node:
+    mut def fix_request(self, op: xml.Node) -> xml.Node:
         if op.tag != "get-config":
             return op
         for c in op.children:
@@ -46,7 +46,7 @@ class NxosKeepStpEntries(Fixup):
     def activate(self, capabilities: list[str]) -> bool:
         return _is_nxos(capabilities)
 
-    mut def on_request(self, op: xml.Node) -> xml.Node:
+    mut def fix_request(self, op: xml.Node) -> xml.Node:
         if op.tag != "edit-config":
             return op
         return _without_stp_deletes(op, False)
@@ -91,7 +91,7 @@ class EosKeepDynamicVlanInterfaces(Fixup):
     def activate(self, capabilities: list[str]) -> bool:
         return _is_eos(capabilities)
 
-    mut def on_request(self, op: xml.Node) -> xml.Node:
+    mut def fix_request(self, op: xml.Node) -> xml.Node:
         if op.tag != "edit-config":
             return op
         return _without_dynamic_vlan_deletes(op)
@@ -142,7 +142,7 @@ class JunosNamespaceOnce(Fixup):
     def activate(self, capabilities: list[str]) -> bool:
         return _is_junos(capabilities)
 
-    mut def on_request(self, op: xml.Node) -> xml.Node:
+    mut def fix_request(self, op: xml.Node) -> xml.Node:
         prefix = op.prefix
         if prefix is None:
             return op
@@ -164,7 +164,7 @@ class JunosCommitWarnings(Fixup):
     def activate(self, capabilities: list[str]) -> bool:
         return _is_junos(capabilities)
 
-    mut def on_response(self, rpc_reply: xml.Node) -> xml.Node:
+    mut def fix_response(self, rpc_reply: xml.Node) -> xml.Node:
         ok = False
         warnings = 0
         for c in rpc_reply.children:
@@ -323,18 +323,18 @@ def _test_fixups_activate_by_device():
 
 def _test_nxos_get_config_filter():
     fx = NxosGetConfigFilter()
-    out = xml.encode(fx.on_request(xml.decode("<get-config><source><running/></source></get-config>")))
+    out = xml.encode(fx.fix_request(xml.decode("<get-config><source><running/></source></get-config>")))
     testing.assertEqual(out, '<get-config><source><running/></source><filter type="subtree"><System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"/></filter></get-config>')
     for text in ['<get-config><source><running/></source><filter type="subtree"/></get-config>', "<get/>", "<commit/>"]:
-        testing.assertEqual(xml.encode(fx.on_request(xml.decode(text))), text)
+        testing.assertEqual(xml.encode(fx.fix_request(xml.decode(text))), text)
 
 
 def _test_junos_namespace_once():
     fx = JunosNamespaceOnce()
     op = xml.Node("commit", [("nc", _NS_NC), ("j", "urn:j")], "nc")
-    testing.assertEqual(xml.encode(fx.on_request(op)), '<nc:commit xmlns:j="urn:j"/>')
+    testing.assertEqual(xml.encode(fx.fix_request(op)), '<nc:commit xmlns:j="urn:j"/>')
     plain = xml.Node("commit", [(None, _NS_NC)])
-    testing.assertEqual(xml.encode(fx.on_request(plain)), '<commit xmlns="' + _NS_NC + '"/>')
+    testing.assertEqual(xml.encode(fx.fix_request(plain)), '<commit xmlns="' + _NS_NC + '"/>')
 
 
 def _test_junos_commit_warnings():
@@ -342,7 +342,7 @@ def _test_junos_commit_warnings():
     warn = "<rpc-error><error-severity>\nwarning\n</error-severity></rpc-error>"
     err = "<rpc-error><error-severity>error</error-severity></rpc-error>"
     def tags(text: str) -> list[str]:
-        return [c.tag for c in fx.on_response(xml.decode(text)).children]
+        return [c.tag for c in fx.fix_response(xml.decode(text)).children]
     testing.assertEqual(tags("<rpc-reply>" + warn + "<ok/></rpc-reply>"), ["ok"])
     testing.assertEqual(tags("<rpc-reply>" + warn + "</rpc-reply>"), ["rpc-error"])
     testing.assertEqual(tags("<rpc-reply>" + warn + err + "<ok/></rpc-reply>"), ["rpc-error", "rpc-error", "ok"])
@@ -355,9 +355,9 @@ def _test_nxos_keep_stp_entries():
     keep = '<If-list><id>eth1/3</id><mode>trunk</mode></If-list>'
     unset = '<If-list><id>eth1/4</id><mode xc:operation="remove"/></If-list>'
     gone = '<If-list xc:operation="remove"><id>eth1/1</id></If-list>'
-    out = xml.encode(fx.on_request(xml.decode(edit(keep + unset + gone))))
+    out = xml.encode(fx.fix_request(xml.decode(edit(keep + unset + gone))))
     testing.assertEqual(out, xml.encode(xml.decode(edit(keep + unset))))
-    testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
+    testing.assertEqual(xml.encode(fx.fix_request(xml.decode("<get-config/>"))), "<get-config/>")
 
 
 def _test_eos_keep_dynamic_vlan_interfaces():
@@ -368,9 +368,9 @@ def _test_eos_keep_dynamic_vlan_interfaces():
     gone = '<interface xc:operation="remove"><name>Vlan268</name></interface>'
     dynamic = '<interface xc:operation="remove"><name>Vlan4097</name></interface>'
     dynamic_kept = '<interface><name>Vlan4098</name><config><name>Vlan4098</name></config></interface>'
-    out = xml.encode(fx.on_request(xml.decode(edit(keep + gone + dynamic + dynamic_kept))))
+    out = xml.encode(fx.fix_request(xml.decode(edit(keep + gone + dynamic + dynamic_kept))))
     testing.assertEqual(out, xml.encode(xml.decode(edit(keep + gone + dynamic_kept))))
-    testing.assertEqual(xml.encode(fx.on_request(xml.decode("<get-config/>"))), "<get-config/>")
+    testing.assertEqual(xml.encode(fx.fix_request(xml.decode("<get-config/>"))), "<get-config/>")
     for name, expected in [("Vlan4097", True), ("Vlan4094", False), ("Vlan1", False), ("Vlanx", False), ("Ethernet4097", False), (None, False)]:
         testing.assertEqual(is_eos_dynamic_vlan(name), expected)
 

@@ -179,8 +179,8 @@ def server_cabling_status(oper: ?str, seen_device: ?str, seen_interface: ?str, s
 
 
 actor FabricTransform(path: ttt.Path,
-                      update_oper: action(?y_0_oper.ip_fabric__ip_fabric__fabric_entry)->None,
-                      lower_tree_provider: ?gdata.TreeProvider):
+                      transaction: ttt.TransformTransactionBase,
+                      lower_tree_provider: ?gdata.TreeProvider) < base.FabricTransform(transaction):
     _subs = gdata.SubscriptionManager(lower_tree_provider!, str(path))
     # Monotonic time in ns at which the eBGP session of a link went down, by link
     var _bgp_down_since: dict[str, int] = {}
@@ -335,7 +335,7 @@ actor FabricTransform(path: ttt.Path,
             ev.old = e.old
             ev.new = e.new
         _bgp_down_since = bgp_down_since
-        update_oper(fabric_state)
+        async update_oper(fabric_state)
 
     def configured(conf: y_0.ip_fabric__ip_fabric__fabric_entry):
         links: list[(str, str, str, str)] = []
