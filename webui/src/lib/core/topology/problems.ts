@@ -57,7 +57,7 @@ function mismatchedEnds(link: TopologyLink): string[] {
  * changes; it is only a problem once it stays down this long on a working
  * link. A backend that does not report how long counts as past it.
  */
-const BGP_GRACE_SECONDS = 120;
+export const BGP_GRACE_SECONDS = 120;
 
 /** The problems of one link, the cause first: a miscabled link also has its eBGP session down. */
 function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
@@ -122,7 +122,7 @@ function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
  * link is unknown when one of its ends cannot be read, and the one switch that
  * all such links share is the one that does not answer.
  */
-function silentSwitches(graph: TopologyGraph): string[] {
+export function silentSwitches(graph: TopologyGraph): string[] {
   const known = (link: TopologyLink) => link.linkStatus !== 'unknown';
   if (!graph.links.some(known)) return [];
   return graph.switches

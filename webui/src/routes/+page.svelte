@@ -8,10 +8,12 @@
   import { lowercaseFirst } from '$lib/core/registry/types';
   import { fetchDevices, isPendingQueueItem, type DeviceSummary } from '$lib/core/orchestron/client';
   import { queuesPoll } from '$lib/core/orchestron/poll-store';
+  import FabricCheck from '$lib/core/topology/FabricCheck.svelte';
   import FabricProblems from '$lib/core/topology/FabricProblems.svelte';
   import TopologyMap from '$lib/core/topology/TopologyMap.svelte';
   import TopologyTable from '$lib/core/topology/TopologyTable.svelte';
   import { buildTopologyGraphs } from '$lib/core/topology/model';
+  import { runFabricChecks } from '$lib/core/topology/checks';
   import { fabricProblems } from '$lib/core/topology/problems';
   import { restconfGetJson } from '$lib/core/restconf/client';
   import DeviceConfigStatus from '$lib/core/ui/DeviceConfigStatus.svelte';
@@ -25,6 +27,7 @@
   import { appHref } from '$lib/core/util/nav';
   import { startPolling } from '$lib/core/util/poll';
 
+  import type { FabricCheckReport } from '$lib/core/topology/checks';
   import type { FabricPayload, TopologyGraph, TopologyView } from '$lib/core/topology/model';
   import type { FabricProblem } from '$lib/core/topology/problems';
 
@@ -173,6 +176,21 @@
     loadingCounts = false;
   }
 
+  /** The last Check fabric, a snapshot that stays until it is run again or closed. */
+  let checkReport = $state.raw<FabricCheckReport | null>(null);
+  let checking = $state(false);
+
+  /** Reads the devices and the state of the fabric again, then checks them. */
+  async function checkFabric(): Promise<void> {
+    checking = true;
+    try {
+      await Promise.all([loadDevices(), loadTopology()]);
+      checkReport = runFabricChecks(topologyGraphs ?? [], devices, pendingApprovals);
+    } finally {
+      checking = false;
+    }
+  }
+
   const TOPOLOGY_REFRESH_MS = 2000;
 
   onMount(() => {
@@ -254,7 +272,13 @@
     <section class="overview__section" aria-label="Problems">
       <div class="section-head">
         <h2>Problems</h2>
+        <button class="btn btn-secondary btn-sm" type="button" disabled={checking} onclick={checkFabric}>
+          {checking ? 'Checking…' : 'Check fabric'}
+        </button>
       </div>
+      {#if checkReport}
+        <FabricCheck report={checkReport} running={checking} onrun={checkFabric} onclose={() => (checkReport = null)} />
+      {/if}
       <FabricProblems
         {problems}
         {liveState}
