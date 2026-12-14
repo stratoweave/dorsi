@@ -4,6 +4,7 @@ import std.xml as xml
 import yang.gdata as gdata
 import stratoweave.device as swdev
 import stratoweave.ttt as ttt
+import yang.type as ytype
 
 import dorsi.layers.base_1 as base
 import dorsi.layers.y_1 as y_1
@@ -893,6 +894,10 @@ _POLL_PERIOD = 5.0
 # returns. After this long without a delivery the state is no longer reported,
 # so that it reads as unknown instead of the last state seen.
 _STALE_AFTER_NS = 20 * 1000000000
+
+# Seconds the drift check waits for StratoWeave to read the changed
+# configuration of a switch, see FabricBaseConfigTransformActor
+_RESTORE_WAIT = 30
 
 
 def _srl_oper_status(root: srl25_oper_root) -> ?str:
@@ -2091,20 +2096,115 @@ def _srl_status(raw: ?str) -> ?str:
     return None
 
 
-com def FabricBaseConfigTransform(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, dev: swdev.DeviceMgr):
+def changed_entries(diff: gdata.Node, limit: int=10) -> list[(str, str)]:
+    """What a diff of a configuration does, as (path, new value) per entry,
+    such as (/network-instance[name=t1-web]/admin-state, disable), at most
+    limit of them. A removed node has the value removed, an added one
+    added; a list entry is named by its keys."""
+    out: list[(str, str)] = []
+
+    def walk(node: gdata.Node, path: str, skip: set[str]):
+        if len(out) >= limit:
+            return
+        if isinstance(node, gdata.Leaf):
+            out.append((path, ytype.str_value(node.val)))
+        elif isinstance(node, gdata.LeafList):
+            out.append((path, ", ".join([ytype.str_value(e.val) for e in node.entries])))
+        elif isinstance(node, gdata.Delete) or isinstance(node, gdata.Absent):
+            out.append((path, "removed"))
+        elif isinstance(node, gdata.List):
+            key_names = set([k.name for k in node.keys])
+            for entry in node.elements.values():
+                keys = ",".join(["{k.name}={ytype.str_value(entry.get_leaf(k).val)}" for k in node.keys])
+                walk(entry, "{path}[{keys}]", key_names)
+        else:
+            if isinstance(node, gdata.Create) or isinstance(node, gdata.Replace):
+                out.append((path, "added"))
+                return
+            for id, child in node.children.items():
+                if id.name not in skip:
+                    walk(child, "{path}/{id.name}", set())
+
+    walk(diff, "", set())
+    return out
+
+
+def config_changes(diff: gdata.Node, limit: int=10) -> list[str]:
+    """What a diff of a configuration does, one path and new value per
+    entry, such as /network-instance[name=t1-web]/admin-state: disable, at
+    most limit of them, see changed_entries."""
+    return ["{path}: {value}" for path, value in changed_entries(diff, limit)]
+
+
+def _path_within(path: str, other: str) -> bool:
+    """Whether path is other or a node below it"""
+    return path == other or path.startswith(other + "/") or path.startswith(other + "[")
+
+
+def still_changed(changed: list[str], pending: list[str]) -> list[str]:
+    """The paths of changed that the diff still to send touches: pending are
+    the paths of the diff from the configuration of the switch to what
+    dorsi wants, so a change at any of them is not undone yet."""
+    return [c for c in changed if any([_path_within(c, p) or _path_within(p, c) for p in pending])]
+
+
+def utc_timestamp(seconds: int) -> str:
+    """seconds since the epoch as 2026-12-11T12:00:00Z"""
+    tm = time.gmtime(seconds)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (tm.0, tm.1, tm.2, tm.3, tm.4, tm.5)
+
+
+com def FabricBaseConfigTransform(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, restored: ?FabricBaseConfigDynstate, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr):
     provider = swdev.DeviceTreeProvider(dev)
     pure def new_dynstate() -> FabricBaseConfigDynstate:
         return FabricBaseConfigDynstate()
     # StratoWeave restores the dynstate it kept, after a restart from the database
     dynstate = restored if restored is not None else new_dynstate()
-    return FabricBaseConfigTransformActor(path, update_dynstate, dev, provider, dynstate)
+    return FabricBaseConfigTransformActor(path, update_dynstate, update_oper, dev, provider, dynstate)
 
 
-actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
+actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?FabricBaseConfigDynstate)->None, update_oper: action(?y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry)->None, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, dynstate: FabricBaseConfigDynstate):
     """Follows the VLAN interfaces an EOS switch makes of its own, for the
-    transform to keep them in the configuration."""
+    transform to keep them in the configuration, and checks every
+    config-check-interval seconds that the configuration of the switch is
+    the one dorsi sent.
+
+    The check reads the configuration from the switch. The first read after
+    the copy StratoWeave keeps of what the switch runs changed (dorsi
+    configured the switch, or a resync read it) is the baseline: right after
+    StratoWeave sent a whole configuration its copy is made from what it
+    sent, without what the switch adds of its own (Arista EOS adds a BFD
+    protocol and config leaves of list keys), so comparing with the copy
+    would find changes nobody made. Later reads are compared with the
+    baseline. When they differ and the copy did not change during the read,
+    someone else changed the switch: the change is counted, logged and
+    published in the state of the entry, and a resync of the device makes
+    StratoWeave read the configuration and send what dorsi wants, which
+    restores it. Checks that find no change cost one read; a change made
+    before the first read after a configuration is not seen.
+
+    StratoWeave keeps what dorsi wants on a device only after it sent it a
+    change. After a restart of dorsi on switches that already have their
+    configuration it sends none, and a resync then restores nothing. For
+    that case the transform hands StratoWeave the copy from before the
+    change as the configuration to send, once the resync has read the
+    changed one: the diff of the two undoes the change, and from then on
+    StratoWeave keeps what to restore."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
+    _oper = base.FabricBaseConfig.new_state(path)
+    var _running = True
+    var _interval = 0
+    # Each new interval starts a new chain of checks; an older one stops
+    var _generation = 0
+    var _drift_count = 0
+    # The paths of the last change found
+    var _drift_paths: list[str] = []
+    # The configuration read from the switch after the copy of StratoWeave
+    # last changed, and the txid of that copy
+    var _baseline: ?gdata.Node = None
+    var _baseline_txid: ?str = None
+    var _error_logged = False
 
     def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         # A failed poll leaves the interfaces as they were last seen
@@ -2120,15 +2220,118 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
                 _dynstate.eos_dynamic_vlan_interface = found
                 update_dynstate(_dynstate)
 
+    def _schedule(generation: int):
+        if _running and generation == _generation and _interval > 0:
+            after float(_interval): _check(generation)
+
+    def _check(generation: int):
+        if not _running or generation != _generation:
+            return
+        before = dev.get_running_conf()
+        # Nothing to compare with before StratoWeave has read or configured
+        # the switch, nor while it is not connected
+        if before is not None and len(dev.get_unconnected_adapters()) == 0:
+            dev.fetch_config(lambda conf, err: _config_fetched(generation, before, conf, err))
+        else:
+            _schedule(generation)
+
+    def _config_fetched(generation: int, before: gdata.Node, conf: ?gdata.Node, err: ?Exception):
+        if not _running or generation != _generation:
+            return
+        if err is not None:
+            if not _error_logged:
+                print("FabricBaseConfigTransform {path}: reading the configuration failed: {err}", err=True)
+                _error_logged = True
+        elif conf is not None:
+            _error_logged = False
+            now = dev.get_running_conf()
+            # dorsi configured the switch during the read: compare next time
+            if now is not None and now.txid == before.txid:
+                baseline = _baseline
+                if baseline is None or _baseline_txid != before.txid:
+                    # The first read since the copy changed is the baseline
+                    _baseline = conf
+                    _baseline_txid = before.txid
+                    if _drift_paths != []:
+                        left = _pending(conf, _drift_paths)
+                        if left is not None:
+                            _set_status("restored" if left == [] else "not-restored")
+                    _schedule(generation)
+                    return
+                diff = gdata.diff(baseline, conf)
+                if diff is not None:
+                    entries = changed_entries(diff)
+                    paths = [e.0 for e in entries]
+                    changes = ["{p}: {v}" for p, v in entries]
+                    if _drift_paths != [] and _pending(conf, paths) == []:
+                        # Someone undid an earlier change by hand: the switch
+                        # has what dorsi wants there again
+                        print("FabricBaseConfigTransform {path}: configuration changed back to dorsi's outside dorsi: {'; '.join(changes)}", err=True)
+                        _set_status("restored")
+                    else:
+                        _drift_count += 1
+                        _drift_paths = paths
+                        print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
+                        _oper.state.config_drift.count = u64(_drift_count)
+                        _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
+                        _oper.state.config_drift.last_change = changes
+                        _oper.state.config_drift.status = "restoring"
+                        update_oper(_oper)
+                        _restore(generation, before, 0)
+                    dev.resync()
+                elif _drift_paths != []:
+                    left = _pending(conf, _drift_paths)
+                    if left is not None:
+                        _set_status("restored" if left == [] else "not-restored")
+        _schedule(generation)
+
+    def _pending(conf: gdata.Node, paths: list[str]) -> ?list[str]:
+        """Which of paths the switch with configuration conf does not have as
+        dorsi wants them, None when StratoWeave does not know what dorsi
+        wants"""
+        target: ?gdata.Node = dev.get_target_conf()
+        if target is not None:
+            pending = gdata.diff(conf, target)
+            if pending is not None:
+                return still_changed(paths, [e.0 for e in changed_entries(pending, 10000)])
+            return []
+        return None
+
+    def _set_status(status: str):
+        if _oper.state.config_drift.status != status:
+            _oper.state.config_drift.status = status
+            update_oper(_oper)
+
+    def _restore(generation: int, before: gdata.Node, waited: int):
+        """Send before as the configuration of the switch, when StratoWeave
+        does not know what to send, once the resync has read the changed
+        configuration. Waits at most _RESTORE_WAIT seconds for it."""
+        if not _running or generation != _generation:
+            return
+        # StratoWeave knows what dorsi wants and sends it after the resync
+        if dev.get_target_conf() is not None:
+            return
+        now = dev.get_running_conf()
+        if now is not None and now.txid != before.txid:
+            print("FabricBaseConfigTransform {path}: StratoWeave has no configuration to restore, sending the one from before the change", err=True)
+            dev.configure(before, dev.get_modules().1, "config-drift-{_drift_count}")
+        elif waited < _RESTORE_WAIT:
+            after 1.0: _restore(generation, before, waited + 1)
+
     def configured(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()
         if _EOS_MODULE in dev.get_modules().0:
             eos_dst = eos436_oper.dst(eos_state_received)
             want.add(eos_dst.deliver({eos436_oper.subs.interfaces.interface.name.subscribe(period=_POLL_PERIOD)}))
         _subs.declare(want)
+        interval = int(conf.config_check_interval)
+        if interval != _interval:
+            _interval = interval
+            _generation += 1
+            _schedule(_generation)
 
     def shutdown():
-        pass
+        _running = False
 
 
 actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreeProvider, on_srl: action(?srl25_oper_root)->None, on_eos: action(?eos436_oper_root, ?Exception)->None):

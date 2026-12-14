@@ -7,6 +7,7 @@
     TOPOLOGY_SWITCH_WIDTH
   } from '$lib/core/topology/model';
   import { focusOf, primaryKey } from '$lib/core/topology/focus';
+  import { configDriftSeverity } from '$lib/core/topology/problems';
   import { OVERLAY_ALL, buildOverlayView, overlayOptions, parseSelection } from '$lib/core/topology/overlay-view';
   import { COLOR_BY_OPTIONS, fabricLinkTone, serverLinkTone, vendorOf, vendorsIn } from '$lib/core/topology/underlay-view';
   import SegmentedControl from '$lib/core/ui/SegmentedControl.svelte';
@@ -288,6 +289,7 @@
           {#each graph.switches as node (node.name)}
             {@const ov = overlayView?.switches.get(node.name)}
             {@const vendor = vendorOf(node.type)}
+            {@const drift = overlay ? null : configDriftSeverity(node.configDrift)}
             <a
               href={appHref(`/devices/${encodeURIComponent(node.name)}`)}
               class={focusClass(focus?.switches.has(node.name) ?? false, primaryKey('switch', node.name))}
@@ -299,7 +301,7 @@
               {#if ov}
                 <title>{ov.title}</title>
               {:else}
-                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})${node.maintenance ? '\nIn maintenance: drained, traffic goes around it' : ''}`}</title>
+                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})${drift ? `\nConfiguration changed outside DORSI${node.configDrift?.status === 'not-restored' ? ', not restored' : node.configDrift?.status === 'restored' ? ', restored' : ''}` : ''}${node.maintenance ? '\nIn maintenance: drained, traffic goes around it' : ''}`}</title>
               {/if}
               <g
                 class={`topology__switch ${ov ? toneClass(ov.tone) : ''} ${byVendor ? `topology__vendor topology__vendor--${vendor.key}` : ''}`}
@@ -320,6 +322,16 @@
                   <tspan x="0" y="-3">{node.name}</tspan>
                   <tspan x="0" y="13">{ov ? ov.subtitle : byVendor ? vendor.label : subtitle(node.role, node.id)}</tspan>
                 </text>
+                {#if drift}
+                  <g
+                    class={`topology__badge topology__badge--${drift}`}
+                    transform={`translate(${TOPOLOGY_SWITCH_WIDTH / 2 - 4}, ${-TOPOLOGY_SWITCH_HEIGHT / 2 + 4})`}
+                    aria-hidden="true"
+                  >
+                    <circle r="8"></circle>
+                    <text text-anchor="middle" y="0.5">!</text>
+                  </g>
+                {/if}
                 {#if node.maintenance}
                   <g
                     class="topology__maint"
@@ -395,6 +407,17 @@
       {/if}
       {@render boxKey('topology__switch-core topology__key-pending', 'Pending approval')}
       {@render boxKey('topology__switch-core topology__key-noconfig', 'No running config')}
+    {/if}
+    {#if !overlay && graph.switches.some((node) => configDriftSeverity(node.configDrift))}
+      <li>
+        <svg class="topology__key" viewBox="0 0 28 14" aria-hidden="true">
+          <g class="topology__badge topology__badge--warning" transform="translate(14, 7)">
+            <circle r="6"></circle>
+            <text text-anchor="middle" y="0.5" font-size="9">!</text>
+          </g>
+        </svg>
+        Changed outside DORSI (red: not restored)
+      </li>
     {/if}
   </ul>
 
@@ -590,11 +613,32 @@
     stroke-width: 2;
   }
 
+  .topology__badge circle {
+    stroke: rgb(var(--sw-navy-rgb));
+    stroke-width: 2;
+  }
+
   .topology__maint text {
     fill: rgb(var(--sw-navy-rgb));
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.04em;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+
+  .topology__badge--warning circle {
+    fill: var(--sw-warning);
+  }
+
+  .topology__badge--danger circle {
+    fill: var(--sw-danger);
+  }
+
+  .topology__badge text {
+    fill: rgb(var(--sw-navy-rgb));
+    font-size: 11px;
+    font-weight: 800;
     dominant-baseline: middle;
     pointer-events: none;
   }

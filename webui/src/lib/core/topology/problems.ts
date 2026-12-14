@@ -3,7 +3,7 @@ import { linkImpactLines, placementImpactLines, switchImpactLines } from '$lib/c
 import { selectionKey } from '$lib/core/topology/overlay-view';
 
 import type { MapTarget } from '$lib/core/topology/focus';
-import type { LldpNeighbor, OverlayPlacement, TopologyGraph, TopologyLink, TopologyServer, TopologyServerLink } from '$lib/core/topology/model';
+import type { LldpNeighbor, OverlayPlacement, TopologyGraph, TopologyLink, TopologyServer, TopologyServerLink, TopologySwitch, ConfigDrift } from '$lib/core/topology/model';
 
 export type ProblemSeverity = 'danger' | 'warning';
 
@@ -275,6 +275,62 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fou
   return [];
 }
 
+/** A restored change stays on the list this long after it was found, so that it is seen. */
+export const DRIFT_RESTORED_SHOWN_SECONDS = 3600;
+
+/** 2026-12-11T12:00:00Z as 2026-12-11 12:00:00 UTC. */
+function utcTime(timestamp: string): string {
+  return timestamp.replace('T', ' ').replace(/Z$/, ' UTC');
+}
+
+/**
+ * How a change made to a switch outside DORSI, such as by hand on the
+ * switch, is shown: danger while DORSI has not restored it, a warning while
+ * it is restoring it and for an hour after, so that someone finds out who
+ * changes the switch; null when not at all.
+ */
+export function configDriftSeverity(drift: ConfigDrift | null, now: number = Date.now()): ProblemSeverity | null {
+  if (!drift) return null;
+  if (drift.status === 'not-restored') return 'danger';
+  if (drift.status === 'restored' && !(now - Date.parse(drift.lastDetected) < DRIFT_RESTORED_SHOWN_SECONDS * 1000)) return null;
+  return 'warning';
+}
+
+function configDriftProblem(fabric: string, node: TopologySwitch, now: number): FoundProblem[] {
+  const drift = node.configDrift;
+  const shown = configDriftSeverity(drift, now);
+  if (!drift || !shown) return [];
+  const changes = drift.lastChange.length > 0 ? drift.lastChange : ['(no details)'];
+  const detail = [
+    `Found at ${utcTime(drift.lastDetected)}${drift.count > 1 ? ` (${drift.count} changes on ${node.name} since DORSI started)` : ''}:`,
+    ...changes.map((change) => `• ${change}`)
+  ];
+  const severity = shown;
+  let title = `Configuration of ${node.name} changed outside DORSI`;
+  let hint = 'Find out who changes the switch by hand: DORSI undoes every change it did not make. Change the fabric in DORSI instead.';
+  if (drift.status === 'not-restored') {
+    title += ', not restored';
+    detail.push(`${node.name} still has the change: DORSI sent its configuration back, but the switch did not take it, or StratoWeave did not send it.`);
+    hint = 'Undo the change on the switch by hand, or change the fabric in DORSI if the change is wanted. StratoWeave does not send the same undo twice in a row.';
+  } else if (drift.status === 'restored') {
+    title += ', restored';
+    detail.push(`DORSI restored its configuration on ${node.name}.`);
+  } else {
+    detail.push(`DORSI is sending its configuration back to ${node.name}.`);
+  }
+  return [{
+    id: `${fabric}|${node.name}|config-drift`,
+    severity,
+    fabric,
+    title,
+    detail,
+    hint,
+    href: `/devices/${encodeURIComponent(node.name)}`,
+    target: { kind: 'switch', name: node.name },
+    view: 'underlay'
+  }];
+}
+
 /** Links whose interfaces or eBGP session keep going down and up: each change makes the fabric reconverge. */
 function flappingProblems(graph: TopologyGraph, now: number): FoundProblem[] {
   const problems: FoundProblem[] = [];
@@ -328,6 +384,7 @@ function graphProblems(graph: TopologyGraph, now: number): FabricProblem[] {
     ...[...silent].map((name) => silentSwitchProblem(graph, name)),
     ...links.flatMap((link) => linkProblems(graph, link)),
     ...flappingProblems(graph, now),
+    ...graph.switches.flatMap((node) => configDriftProblem(graph.fabric, node, now)),
     ...graph.servers.flatMap((server) => serverProblems(graph.fabric, server, silent)),
     ...graph.overlay
       .filter((placement) => !silent.has(placement.switchName))
