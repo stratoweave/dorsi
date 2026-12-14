@@ -269,11 +269,11 @@ function utcTime(timestamp: string): string {
 }
 
 /**
- * A change made to a switch outside DORSI, such as by hand on the switch:
- * a problem while DORSI has not restored it, a warning for an hour once it
- * has, so that someone finds out who changes the switch.
+ * How a change made to a switch outside DORSI, such as by hand on the
+ * switch, is shown: danger while DORSI has not restored it, a warning while
+ * it is restoring it and for an hour after, so that someone finds out who
+ * changes the switch; null when not at all.
  */
-/** How a change made to the switch outside DORSI is shown: danger while it is not restored, a warning while it is being or recently was, null when not at all. */
 export function configDriftSeverity(drift: ConfigDrift | null, now: number = Date.now()): ProblemSeverity | null {
   if (!drift) return null;
   if (drift.status === 'not-restored') return 'danger';
