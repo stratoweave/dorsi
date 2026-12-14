@@ -46,6 +46,11 @@ _FABRIC_IP_MTU = 9000
 # interval the virtual SR Linux takes.
 _BFD_INTERVAL_US = 1000000
 _BFD_MULTIPLIER = 3
+# How many times a drained switch (see drain) prepends its AS number to the
+# routes it advertises. Once is enough to lose to a path through another
+# switch of the same tier; three keep it the worse path when the fabric
+# has paths of different lengths, as through a five-stage pod.
+_DRAIN_PREPEND = 3
 # The MAC address of the anycast gateways, the same on every leaf of every
 # vendor. Arista EOS refuses the 00:00:5e:00:01:xx that SR Linux derives
 # from the virtual router ID, a VRRP address, so it is set explicitly.
@@ -199,6 +204,12 @@ def _vjunos_ipv4_address(dev: vjunos244.root, name: str, address: str, descripti
     unit = dev.configuration.interfaces.interface.create(name).unit.create("0")
     unit.description = description
     unit.family.create_inet().address.create(address)
+
+
+def drain_as_path(asn: u64) -> str:
+    """The AS path a drained switch prepends, its AS number _DRAIN_PREPEND
+    times, as Junos and NX-OS take it: 4200000001 4200000001 4200000001."""
+    return " ".join([str(asn)] * _DRAIN_PREPEND)
 
 
 def _vjunos_accept_term(dev: vjunos244.root, policy: str, term: str):
@@ -526,6 +537,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             exp = rp.policy.create(_FABRIC_EXPORT_POLICY).statement.create("10")
             exp.match.prefix.prefix_set = _FABRIC_LOOPBACK_PREFIX_SET
             exp.action_.policy_result = "accept"
+            if i.drain:
+                prepend = exp.action_.bgp.as_path.prepend
+                prepend.as_number = i.asn
+                prepend.repeat_n = u64(_DRAIN_PREPEND)
             rp.policy.create(_FABRIC_IMPORT_POLICY).statement.create("10").action_.policy_result = "accept"
 
             return dev
@@ -573,6 +588,8 @@ class FabricBaseConfig(base.FabricBaseConfig):
             pl_entry.toPfxLen = u64(32)
             exp = _nxos_route_map(dev, _FABRIC_EXPORT_POLICY)
             exp.mrtdst_items.rsrtDstAtt_items.RsRtDstAtt_list.create("/System/rpm-items/pfxlistv4-items/RuleV4-list[name='{_FABRIC_LOOPBACK_PREFIX_SET}']")
+            if i.drain:
+                exp.setaspathprepend_items.as_ = drain_as_path(i.asn)
             _nxos_route_map(dev, _FABRIC_IMPORT_POLICY)
 
             # BGP with ECMP. NX-OS advertises only routes in BGP: redistribute
@@ -685,6 +702,10 @@ class FabricBaseConfig(base.FabricBaseConfig):
             prefix.config.masklength_range = "32..32"
             exp = _eos_policy(dev, _FABRIC_EXPORT_POLICY)
             exp.conditions.match_prefix_set.config.prefix_set = _FABRIC_LOOPBACK_PREFIX_SET
+            if i.drain:
+                prepend = exp.actions.bgp_actions.set_as_path_prepend.config
+                prepend.repeat_n = u64(_DRAIN_PREPEND)
+                prepend.asn = i.asn
             _eos_policy(dev, _FABRIC_IMPORT_POLICY)
 
             # The VLAN interfaces EOS has made for the layer 3 VNIs of its
@@ -740,6 +761,8 @@ class FabricBaseConfig(base.FabricBaseConfig):
             # default, which advertises the routes learned over BGP.
             exp = _vjunos_accept_term(dev, _FABRIC_EXPORT_POLICY, _FABRIC_LOOPBACK_PREFIX_SET)
             exp.from.route_filter.create((address="10.0.0.0/16", choice_ident="prefix-length-range", choice_value="/32-/32"))
+            if i.drain:
+                exp.then.as_path_prepend = drain_as_path(i.asn)
             _vjunos_accept_term(dev, _FABRIC_IMPORT_POLICY, "all")
             ecmp = conf.policy_options.policy_statement.create(_JUNOS_ECMP_POLICY).term.create("all")
             # Despite its name, per-packet balances the flows over the paths
@@ -1440,7 +1463,7 @@ class ServerPort(base.ServerPort):
             dev = srl25.root()
             intf = dev.interface.create(i.name)
             intf.description = if_description
-            intf.admin_state = "enable"
+            intf.admin_state = "disable" if i.shutdown else "enable"
             lag = i.lag
             if lag is not None:
                 intf.ethernet.aggregate_id = lag
@@ -1452,6 +1475,7 @@ class ServerPort(base.ServerPort):
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Arista EOS", err=True)
             dev = eos436.root()
             intf = _eos_interface(dev, i.name, eos436.iana_if_type_ethernetCsmacd, if_description)
+            intf.config.enabled = not i.shutdown
             lag = i.lag
             if lag is not None:
                 intf.ethernet.config.aggregate_id = lag
@@ -1464,6 +1488,8 @@ class ServerPort(base.ServerPort):
             print("RFS /rfs{{{di.name}}}/server-port transform running [{i.name}] for Juniper vJunos-switch", err=True)
             dev = vjunos244.root()
             port = dev.configuration.interfaces.interface.create(i.name, description=if_description)
+            if i.shutdown:
+                port.disable = True
             lag = i.lag
             if lag is not None:
                 port.gigether_options.ieee_802_3ad.bundle = lag
@@ -1478,6 +1504,9 @@ class ServerPort(base.ServerPort):
             dev = nxos1064.root()
             phys = dev.System.intf_items.phys_items.PhysIf_list.create(i.name)
             phys.descr = if_description
+            # shutdown is never set here: the base config owns the admin
+            # state of every NX-OS port, and NX-OS takes no dual-homed
+            # server, the only one whose port maintenance shuts down
             if len(i.trunk_vlan) > 0:
                 # NX-OS takes the port down and up when its VLANs change.
                 # Without an edge port, spanning tree then blocks every VLAN

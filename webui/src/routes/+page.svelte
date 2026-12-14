@@ -9,12 +9,15 @@
   import { fetchDevices, isPendingQueueItem, type DeviceSummary } from '$lib/core/orchestron/client';
   import { queuesPoll } from '$lib/core/orchestron/poll-store';
   import FabricCheck from '$lib/core/topology/FabricCheck.svelte';
+  import FabricEvents from '$lib/core/topology/FabricEvents.svelte';
+  import FabricImpact from '$lib/core/topology/FabricImpact.svelte';
   import FabricProblems from '$lib/core/topology/FabricProblems.svelte';
   import TopologyMap from '$lib/core/topology/TopologyMap.svelte';
   import TopologyTable from '$lib/core/topology/TopologyTable.svelte';
   import { buildTopologyGraphs } from '$lib/core/topology/model';
   import { runFabricChecks } from '$lib/core/topology/checks';
-  import { fabricProblems } from '$lib/core/topology/problems';
+  import { fabricImpact } from '$lib/core/topology/impact';
+  import { activeProblems, fabricProblems, switchesInMaintenance } from '$lib/core/topology/problems';
   import { restconfGetJson } from '$lib/core/restconf/client';
   import DeviceConfigStatus from '$lib/core/ui/DeviceConfigStatus.svelte';
   import EmptyState from '$lib/core/ui/EmptyState.svelte';
@@ -99,7 +102,11 @@
     (topologyGraphs ?? []).flatMap((graph) => graph.servers.flatMap((server) => server.links)).filter((link) => link.cablingStatus === 'mismatch').length
   );
   let miscabled = $derived(miscabledFabric + miscabledServer);
-  let problems = $derived(fabricProblems(topologyGraphs ?? []));
+  let allProblems = $derived(fabricProblems(topologyGraphs ?? []));
+  // Problems of switches in maintenance are expected: they are listed apart and not counted
+  let problems = $derived(activeProblems(allProblems));
+  let maintenance = $derived(switchesInMaintenance(topologyGraphs ?? []));
+  let impacts = $derived((topologyGraphs ?? []).map((graph) => ({ fabric: graph.fabric, impact: fabricImpact(graph) })));
   let errorCount = $derived(problems.filter((problem) => problem.severity === 'danger').length);
   let liveState = $derived(allLinks.some((link) => link.linkStatus !== 'unknown' || link.bgpStatus !== 'unknown'));
 
@@ -262,13 +269,25 @@
     <StatTile
       label="Problems"
       value={problems.length}
-      hint={problems.length === 0 ? (liveState ? 'None detected' : 'No live state') : errorCount > 0 ? `${errorCount} error${errorCount === 1 ? '' : 's'}` : 'Warnings only'}
+      hint={(problems.length === 0 ? (liveState ? 'None detected' : 'No live state') : errorCount > 0 ? `${errorCount} error${errorCount === 1 ? '' : 's'}` : 'Warnings only') +
+        (maintenance.length > 0 ? ` · ${maintenance.length} drained` : '')}
       tone={errorCount > 0 ? 'danger' : problems.length > 0 ? 'warning' : 'neutral'}
       loading={loadingTopology}
     />
   </section>
 
   {#if !loadingTopology && !topologyError && topologyGraphs && topologyGraphs.length > 0}
+    <section class="overview__section" aria-label="Fabric health">
+      <div class="section-head">
+        <h2>Fabric Health</h2>
+      </div>
+      <div class="overview__impacts">
+        {#each impacts as entry (entry.fabric)}
+          <FabricImpact impact={entry.impact} fabric={impacts.length > 1 ? entry.fabric : ''} />
+        {/each}
+      </div>
+    </section>
+
     <section class="overview__section" aria-label="Problems">
       <div class="section-head">
         <h2>Problems</h2>
@@ -280,12 +299,24 @@
         <FabricCheck report={checkReport} running={checking} onrun={checkFabric} onclose={() => (checkReport = null)} />
       {/if}
       <FabricProblems
-        {problems}
+        problems={allProblems}
+        {maintenance}
         {liveState}
         showFabric={topologyGraphs.length > 1}
         shown={shownProblem?.id ?? null}
         onshow={showProblem}
       />
+    </section>
+  {/if}
+
+  {#if !loadingTopology && !topologyError && topologyGraphs && topologyGraphs.length > 0}
+    <section class="overview__section" aria-label="Recent events">
+      <div class="section-head">
+        <h2>Recent Events</h2>
+      </div>
+      {#each topologyGraphs as graph (graph.fabric)}
+        <FabricEvents events={graph.events} fabric={topologyGraphs.length > 1 ? graph.fabric : ''} />
+      {/each}
     </section>
   {/if}
 
@@ -503,5 +534,10 @@
     .device-table .card-body {
       overflow-x: auto;
     }
+  }
+
+  .overview__impacts {
+    display: grid;
+    gap: 12px;
   }
 </style>

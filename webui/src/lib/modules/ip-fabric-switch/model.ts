@@ -16,6 +16,8 @@ export interface FabricSwitchDraft {
   plane: string;
   managementAddress: string;
   mock: boolean;
+  /** Drained for planned work, see the maintenance leaf in ip-fabric.yang. */
+  maintenance: boolean;
 }
 
 export const SWITCH_ROLES: FabricSwitchRole[] = ['leaf', 'spine', 'super-spine'];
@@ -41,7 +43,8 @@ export function createFabricSwitchDraft(): FabricSwitchDraft {
     pod: '',
     plane: '',
     managementAddress: '',
-    mock: false
+    mock: false,
+    maintenance: false
   };
 }
 
@@ -76,7 +79,8 @@ function draftFromEntry(fabric: string, entry: unknown): FabricSwitchDraft {
     pod: stringAt(entry, 'pod'),
     plane: stringAt(entry, 'plane'),
     managementAddress: stringAt(entry, 'management-address'),
-    mock: booleanAt(entry, 'mock')
+    mock: booleanAt(entry, 'mock'),
+    maintenance: booleanAt(entry, 'maintenance')
   };
 }
 
@@ -100,6 +104,7 @@ export function listFabricSwitches(input: unknown): ServiceListItem[] {
       description: `Fabric ${fabric}`,
       badges: [
         { text: draft.role.toUpperCase(), tone: 'neutral' },
+        ...(draft.maintenance ? [{ text: 'MAINTENANCE', tone: 'unknown' as const, title: 'Drained for planned work' }] : []),
         ...(draft.mock ? [{ text: 'MOCK', tone: 'neutral' as const }] : [])
       ]
     };
@@ -112,7 +117,8 @@ export function serializeFabricSwitchDraft(draft: FabricSwitchDraft): unknown {
     id: draft.id,
     type: draft.type.trim(),
     role: draft.role,
-    mock: draft.mock
+    mock: draft.mock,
+    maintenance: draft.maintenance
   };
 
   // The pod only applies below the super-spines and the plane only above the leaves

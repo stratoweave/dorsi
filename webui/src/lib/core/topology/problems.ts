@@ -1,3 +1,5 @@
+import { FLAP_WINDOW_SECONDS, eventStatusLabel, flappingLinks } from '$lib/core/topology/events';
+import { linkImpactLines, placementImpactLines, switchImpactLines } from '$lib/core/topology/impact';
 import { selectionKey } from '$lib/core/topology/overlay-view';
 
 import type { MapTarget } from '$lib/core/topology/focus';
@@ -12,6 +14,8 @@ export interface FabricProblem {
   title: string;
   /** What is wrong, with the switches and ports involved. */
   detail: string[];
+  /** What the failure takes away from the fabric, such as the uplinks a leaf keeps. */
+  impact?: string[];
   /** What to check first. */
   hint: string;
   /** The page of the link or switch, for appHref. */
@@ -21,7 +25,12 @@ export interface FabricProblem {
   /** The map that shows it, with the network or VRF to select on the overlay map. */
   view: 'underlay' | 'overlay';
   overlayKey?: string;
+  /** The switches in maintenance it involves: then it is expected, and shown apart. */
+  maintenance: string[];
 }
+
+/** A problem before it is known whether a switch in maintenance explains it. */
+type FoundProblem = Omit<FabricProblem, 'maintenance'>;
 
 function linkName(link: TopologyLink): string {
   return `${link.lowerSwitch} ${link.lowerPort} ↔ ${link.upperSwitch} ${link.upperPort}`;
@@ -60,9 +69,12 @@ function mismatchedEnds(link: TopologyLink): string[] {
 export const BGP_GRACE_SECONDS = 120;
 
 /** The problems of one link, the cause first: a miscabled link also has its eBGP session down. */
-function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
+function linkProblems(graph: TopologyGraph, link: TopologyLink): FoundProblem[] {
+  const fabric = graph.fabric;
+  const impact = linkImpactLines(graph, link);
   const base = {
     fabric,
+    impact,
     href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`,
     target: { kind: 'link', id: link.id } as MapTarget,
     view: 'underlay' as const
@@ -90,7 +102,7 @@ function linkProblems(fabric: string, link: TopologyLink): FabricProblem[] {
       hint: 'Check that the cable is plugged in at both ends and that the optics work.'
     }];
   }
-  const problems: FabricProblem[] = [];
+  const problems: FoundProblem[] = [];
   if (link.linkStatus === 'up' && link.bgpStatus === 'down' && (link.bgpDownSeconds ?? BGP_GRACE_SECONDS) >= BGP_GRACE_SECONDS) {
     problems.push({
       ...base,
@@ -133,8 +145,10 @@ export function silentSwitches(graph: TopologyGraph): string[] {
     });
 }
 
-function silentSwitchProblem(fabric: string, name: string): FabricProblem {
+function silentSwitchProblem(graph: TopologyGraph, name: string): FoundProblem {
+  const fabric = graph.fabric;
   return {
+    impact: switchImpactLines(graph, name),
     id: `${fabric}|${name}|silent`,
     severity: 'danger',
     fabric,
@@ -152,10 +166,10 @@ function serverLinkName(link: TopologyServerLink, server: string): string {
 }
 
 /** The problems of the links of one server. Only the leaf end of a server link can be read. */
-function serverProblems(fabric: string, server: TopologyServer, silent: Set<string>): FabricProblem[] {
+function serverProblems(fabric: string, server: TopologyServer, silent: Set<string>): FoundProblem[] {
   const base = { fabric, href: `/services/ip-fabric-server/${encodeURIComponent(server.routeId)}`, view: 'underlay' as const };
   const working = server.links.filter((link) => link.linkStatus === 'up' && link.cablingStatus !== 'mismatch');
-  const problems: FabricProblem[] = [];
+  const problems: FoundProblem[] = [];
   for (const link of server.links) {
     if (silent.has(link.switchName)) continue;
     if (link.cablingStatus === 'mismatch' && link.neighbor) {
@@ -198,7 +212,7 @@ function serverProblems(fabric: string, server: TopologyServer, silent: Set<stri
  * ports are up (LACP did not come up) or whose ethernet segment is down. A LAG
  * with its ports down is a server link problem already.
  */
-function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): FabricProblem[] {
+function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): FoundProblem[] {
   const base = {
     fabric: graph.fabric,
     href: `/devices/${encodeURIComponent(placement.switchName)}`,
@@ -218,6 +232,7 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
       ...base,
       target: { kind: 'switch', name: placement.switchName },
       overlayKey: selectionKey({ kind: placement.kind, tenant: placement.owner, name: placement.name }),
+      impact: placementImpactLines(graph, placement),
       id,
       severity: 'danger',
       title: `${what} ${placement.owner}/${placement.name} down on ${placement.switchName}`,
@@ -260,25 +275,90 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
   return [];
 }
 
-function graphProblems(graph: TopologyGraph): FabricProblem[] {
+/** Links whose interfaces or eBGP session keep going down and up: each change makes the fabric reconverge. */
+function flappingProblems(graph: TopologyGraph, now: number): FoundProblem[] {
+  const problems: FoundProblem[] = [];
+  for (const [item, changes] of flappingLinks(graph.events, now)) {
+    const link = graph.links.find((candidate) => `${candidate.lowerSwitch} ${candidate.lowerPort} ${candidate.upperSwitch} ${candidate.upperPort}` === item);
+    if (!link) continue;
+    const last = changes.slice(-4).map((event) => `${eventStatusLabel(event)} ${event.old} → ${event.new} at ${event.time.slice(11, 19)} UTC`);
+    problems.push({
+      id: `${link.id}|flapping`,
+      severity: 'warning',
+      fabric: graph.fabric,
+      title: `Flapping link ${linkName(link)}`,
+      detail: [
+        `${changes.length} changes of its interfaces or eBGP session in the last ${FLAP_WINDOW_SECONDS / 60} minutes${link.changes > changes.length ? `, ${link.changes} since DORSI started` : ''}. The last ones:`,
+        ...last.map((line) => `• ${line}`)
+      ],
+      hint: 'Every change makes the fabric reconverge. Check the optics and the cable for errors; until it is fixed, a link that stays down is better than one that flaps.',
+      href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`,
+      target: { kind: 'link', id: link.id },
+      view: 'underlay'
+    });
+  }
+  return problems;
+}
+
+/** The switches a problem is on: those of its link or server link, or the one it names. */
+function involvedSwitches(graph: TopologyGraph, target: MapTarget): string[] {
+  switch (target.kind) {
+    case 'switch':
+      return [target.name];
+    case 'link': {
+      const link = graph.links.find((candidate) => candidate.id === target.id);
+      return link ? [link.lowerSwitch, link.upperSwitch] : [];
+    }
+    case 'server-link': {
+      const link = graph.servers.flatMap((server) => server.links).find((candidate) => candidate.id === target.id);
+      return link ? [link.switchName] : [];
+    }
+    case 'server':
+      return target.switchName
+        ? [target.switchName]
+        : (graph.servers.find((server) => server.name === target.name)?.links.map((link) => link.switchName) ?? []);
+  }
+}
+
+function graphProblems(graph: TopologyGraph, now: number): FabricProblem[] {
   const silent = new Set(silentSwitches(graph));
   // The links of a silent switch are only half known, what is seen of them follows from it
   const links = graph.links.filter((link) => !silent.has(link.lowerSwitch) && !silent.has(link.upperSwitch));
-  return [
-    ...[...silent].map((name) => silentSwitchProblem(graph.fabric, name)),
-    ...links.flatMap((link) => linkProblems(graph.fabric, link)),
+  const found: FoundProblem[] = [
+    ...[...silent].map((name) => silentSwitchProblem(graph, name)),
+    ...links.flatMap((link) => linkProblems(graph, link)),
+    ...flappingProblems(graph, now),
     ...graph.servers.flatMap((server) => serverProblems(graph.fabric, server, silent)),
     ...graph.overlay
       .filter((placement) => !silent.has(placement.switchName))
       .flatMap((placement) => overlayProblems(graph, placement))
   ];
+  const inMaintenance = new Set(graph.switches.filter((node) => node.maintenance).map((node) => node.name));
+  return found.map((problem) => ({
+    ...problem,
+    maintenance: [...new Set(involvedSwitches(graph, problem.target))].filter((name) => inMaintenance.has(name))
+  }));
 }
 
 const SEVERITY_ORDER: Record<ProblemSeverity, number> = { danger: 0, warning: 1 };
 
-/** Every problem in the fabrics, the most severe first. */
-export function fabricProblems(graphs: TopologyGraph[]): FabricProblem[] {
+/**
+ * Every problem in the fabrics, the most severe first. Those that involve a
+ * switch in maintenance come with it named in `maintenance`; see
+ * activeProblems.
+ */
+export function fabricProblems(graphs: TopologyGraph[], now: number = Date.now()): FabricProblem[] {
   return graphs
-    .flatMap(graphProblems)
+    .flatMap((graph) => graphProblems(graph, now))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+}
+
+/** The problems no switch in maintenance explains, which need someone to act. */
+export function activeProblems(problems: FabricProblem[]): FabricProblem[] {
+  return problems.filter((problem) => problem.maintenance.length === 0);
+}
+
+/** The switches in maintenance in the fabrics, by fabric. */
+export function switchesInMaintenance(graphs: TopologyGraph[]): { fabric: string; name: string }[] {
+  return graphs.flatMap((graph) => graph.switches.filter((node) => node.maintenance).map((node) => ({ fabric: graph.fabric, name: node.name })));
 }

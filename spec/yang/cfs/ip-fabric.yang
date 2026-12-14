@@ -74,6 +74,20 @@ module ip-fabric {
              Cisco NX-OS dorsi does not manage routes: it leaves the default
              route of the management VRF as the switch has it.";
         }
+        leaf maintenance {
+          type boolean;
+          default false;
+          description
+            "Whether the switch is in maintenance, such as before a planned
+             restart. dorsi drains it: the switch prepends its AS number
+             three times to the routes it advertises, so that traffic avoids
+             it while the fabric has another path, and a leaf shuts down its
+             ports to the dual-homed servers attached to the overlay, which
+             go on over their other leaf. A server whose other leaf is in
+             maintenance too keeps its ports. Problems of the switch are
+             expected while it is in maintenance, the Web UI shows them
+             apart.";
+        }
         leaf role {
           type enumeration {
             enum leaf;
@@ -152,6 +166,18 @@ module ip-fabric {
               enum unknown;
             }
             description "State of the eBGP session on the link.";
+          }
+          leaf changes {
+            type uint32;
+            description
+              "How many times link-status or bgp-status changed since dorsi
+               started: a link that flaps changes often.";
+          }
+          leaf last-change {
+            type string;
+            description
+              "When link-status or bgp-status last changed, in UTC, such as
+               2026-12-11T12:00:00Z. Not reported before the first change.";
           }
           leaf bgp-down-seconds {
             type uint32;
@@ -485,6 +511,60 @@ module ip-fabric {
                 }
               }
             }
+          }
+        }
+      }
+
+      container state {
+        config false;
+        description "State of the fabric as a whole.";
+        list event {
+          key id;
+          ordered-by user;
+          description
+            "Changes of the state of the links, server links and overlay
+             of the fabric since dorsi started, oldest first, at most the
+             last 500. A change is recorded when a status that dorsi
+             already knew changes, so the start of dorsi records none.";
+          leaf id {
+            type uint64;
+            description "Number of the event, counting from 1.";
+          }
+          leaf time {
+            type string;
+            description "When dorsi saw it, in UTC, such as 2026-12-11T12:00:00Z.";
+          }
+          leaf kind {
+            type enumeration {
+              enum fabric-link;
+              enum server-link;
+              enum network;
+              enum vrf;
+              enum lag;
+            }
+            description "What changed.";
+          }
+          leaf item {
+            type string;
+            description
+              "Which one: a fabric link as lower-switch lower-port
+               upper-switch upper-port, a server link as server switch
+               switch-port, a network or VRF as tenant/name@leaf, a LAG as
+               server@leaf.";
+          }
+          leaf status {
+            type string;
+            description
+              "Which status: interfaces, bgp or cabling of a link, oper or
+               evpn of a network, VRF or LAG.";
+          }
+          leaf old {
+            type string;
+            description "The status before, unknown when dorsi had no state.";
+          }
+          leaf new {
+            type string;
+            description "The status after, unknown when dorsi lost the state.";
           }
         }
       }

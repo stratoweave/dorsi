@@ -48,6 +48,11 @@ function named(graph: TopologyGraph, several: boolean, text: string): string {
   return several ? `${graph.fabric}: ${text}` : text;
 }
 
+/** The switches of graph in maintenance: their failures are expected. */
+function inMaintenance(graph: TopologyGraph): Set<string> {
+  return new Set(graph.switches.filter((node) => node.maintenance).map((node) => node.name));
+}
+
 function check(id: string, title: string, status: CheckStatus, summary: string, details: string[] = []): FabricCheck {
   return { id, title, status, summary, details };
 }
@@ -56,13 +61,14 @@ function switchesCheck(graphs: TopologyGraph[], several: boolean): FabricCheck {
   const total = graphs.reduce((sum, graph) => sum + graph.switches.length, 0);
   const anyState = graphs.some((graph) => graph.links.some((link) => link.linkStatus !== 'unknown'));
   if (!anyState) return check('switches', 'Switches report state', 'unknown', `No fabric link reports its state, so it is not known which of the ${total} switch${total === 1 ? '' : 'es'} answer`);
-  const silent = graphs.flatMap((graph) => silentSwitches(graph).map((name) => named(graph, several, `${name}: no state, its links are unknown`)));
+  const silent = graphs.flatMap((graph) => silentSwitches(graph).map((name) => ({ graph, name, maintenance: inMaintenance(graph).has(name) })));
+  const unexpected = silent.filter((item) => !item.maintenance);
   return check(
     'switches',
     'Switches report state',
-    silent.length > 0 ? 'fail' : 'pass',
+    unexpected.length > 0 ? 'fail' : silent.length > 0 ? 'warn' : 'pass',
     silent.length > 0 ? `${total - silent.length} of ${total} answer` : `All ${total} answer`,
-    silent
+    silent.map((item) => named(item.graph, several, `${item.name}: no state, its links are unknown${item.maintenance ? ' (in maintenance)' : ''}`))
   );
 }
 
@@ -91,9 +97,15 @@ function linkStatusCheck(
 ): FabricCheck {
   const silent = new Map(graphs.map((graph) => [graph, new Set(silentSwitches(graph))]));
   // The far end of a link to a switch that does not answer explains its state
+  const drained = (graph: TopologyGraph, link: TopologyLink): string[] =>
+    [link.lowerSwitch, link.upperSwitch].filter((name) => inMaintenance(graph).has(name));
   const why = (graph: TopologyGraph, link: TopologyLink): string => {
     const quiet = [link.lowerSwitch, link.upperSwitch].filter((name) => silent.get(graph)?.has(name));
-    return quiet.length > 0 ? ` (${quiet.join(', ')} does not answer)` : '';
+    const reasons = [
+      ...(quiet.length > 0 ? [`${quiet.join(', ')} does not answer`] : []),
+      ...drained(graph, link).map((name) => `${name} in maintenance`)
+    ];
+    return reasons.length > 0 ? ` (${reasons.join(', ')})` : '';
   };
   const all = graphs.flatMap((graph) => graph.links.map((link) => ({ graph, link, status: statusOf(link) })));
   const up = all.filter((item) => item.status === 'up').length;
@@ -107,7 +119,9 @@ function linkStatusCheck(
     ...starting.map((item) => named(item.graph, several, `${linkName(item.link)}: ${what} not up yet (${item.link.bgpDownSeconds ?? 0} s, allowed ${BGP_GRACE_SECONDS} s)`)),
     ...unknown.map((item) => named(item.graph, several, `${linkName(item.link)}: no state${why(item.graph, item.link)}`))
   ];
-  const status: CheckStatus = down.length > 0 ? 'fail' : starting.length > 0 || unknown.length > 0 ? 'warn' : 'pass';
+  // A link of a switch in maintenance may be down: that is expected
+  const unexpectedDown = down.filter((item) => drained(item.graph, item.link).length === 0);
+  const status: CheckStatus = unexpectedDown.length > 0 ? 'fail' : down.length > 0 || starting.length > 0 || unknown.length > 0 ? 'warn' : 'pass';
   return check(id, title, status, `${up} of ${all.length} up`, details);
 }
 
@@ -196,7 +210,8 @@ function overlayCheck(graphs: TopologyGraph[], several: boolean): FabricCheck {
  * and every device has its configuration, that every fabric link has its
  * interfaces and eBGP session up and is cabled as described, that every
  * server has all its links, and that every network, VRF and server LAG is up
- * on its leaves. No traffic is sent: it shows what DORSI sees, not whether
+ * on its leaves. A switch in maintenance that does not answer, or a link of
+ * one that is down, is a warning, not a failure. No traffic is sent: it shows what DORSI sees, not whether
  * packets get through.
  */
 export function runFabricChecks(graphs: TopologyGraph[], devices: DeviceSummary[], pendingApprovals: number, time: Date = new Date()): FabricCheckReport {
