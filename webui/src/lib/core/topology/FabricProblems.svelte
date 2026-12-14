@@ -50,6 +50,16 @@
         {#each problem.detail as line (line)}
           <p class="problem__detail">{line}</p>
         {/each}
+        {#if problem.impact && problem.impact.length > 0}
+          <div class="problem__impact">
+            <span class="problem__impact-label">Impact</span>
+            <ul>
+              {#each problem.impact as line (line)}
+                <li>{line}</li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
         <p class="problem__hint">{problem.hint}</p>
       </li>
     {/each}
@@ -110,6 +120,36 @@
   .problem__show--active {
     color: var(--sw-accent);
     border-color: var(--sw-accent-dim);
+  }
+
+  .problem__impact {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin: 2px 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgb(var(--sw-navy-rgb) / 0.6);
+    border: 1px solid var(--sw-border-subtle);
+  }
+
+  .problem__impact-label {
+    flex: none;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sw-text-muted);
+  }
+
+  .problem__impact ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 2px;
+    font-size: 13px;
+    color: var(--sw-text-primary);
   }
 
   .problem__fabric {
