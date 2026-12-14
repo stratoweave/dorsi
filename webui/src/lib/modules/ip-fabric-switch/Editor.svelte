@@ -147,4 +147,19 @@
       />
     </div>
   </Section>
+
+  <Section
+    title="Maintenance"
+    description="Drain the switch before planned work, such as a restart or an upgrade."
+    yangPath="ip-fabric:fabric/switch/maintenance"
+  >
+    <div class="editor__grid editor__grid--2col">
+      <FieldCheckbox
+        label="In maintenance"
+        checked={draft.maintenance}
+        help="The switch prepends its AS number three times to the routes it advertises, so traffic takes the paths around it, and a leaf shuts its ports to dual-homed servers, which go on over their other leaf. Its problems are shown apart as expected. Clear it after the work to bring the traffic back."
+        onchange={(maintenance) => patch({ maintenance })}
+      />
+    </div>
+  </Section>
 </div>
