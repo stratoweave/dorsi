@@ -2140,13 +2140,19 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     config-check-interval seconds that the configuration of the switch is
     the one dorsi sent.
 
-    The check reads the configuration from the switch and compares it with
-    the copy StratoWeave keeps of what the switch runs. When they differ and
-    the copy did not change during the read (dorsi did not configure the
-    switch meanwhile), someone else changed the switch: the change is
-    counted, logged and published in the state of the entry, and a resync of
-    the device makes StratoWeave read the configuration and send what dorsi
-    wants, which restores it. Checks that find no change cost one read.
+    The check reads the configuration from the switch. The first read after
+    the copy StratoWeave keeps of what the switch runs changed (dorsi
+    configured the switch, or a resync read it) is the baseline: right after
+    StratoWeave sent a whole configuration its copy is made from what it
+    sent, without what the switch adds of its own (Arista EOS adds a BFD
+    protocol and config leaves of list keys), so comparing with the copy
+    would find changes nobody made. Later reads are compared with the
+    baseline. When they differ and the copy did not change during the read,
+    someone else changed the switch: the change is counted, logged and
+    published in the state of the entry, and a resync of the device makes
+    StratoWeave read the configuration and send what dorsi wants, which
+    restores it. Checks that find no change cost one read; a change made
+    before the first read after a configuration is not seen.
 
     StratoWeave keeps what dorsi wants on a device only after it sent it a
     change. After a restart of dorsi on switches that already have their
@@ -2165,6 +2171,10 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
     var _drift_count = 0
     # The paths of the last change found
     var _drift_paths: list[str] = []
+    # The configuration read from the switch after the copy of StratoWeave
+    # last changed, and the txid of that copy
+    var _baseline: ?gdata.Node = None
+    var _baseline_txid: ?str = None
     var _error_logged = False
 
     def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
@@ -2208,7 +2218,18 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, update_dynstate: action(?Fa
             now = dev.get_running_conf()
             # dorsi configured the switch during the read: compare next time
             if now is not None and now.txid == before.txid:
-                diff = gdata.diff(before, conf)
+                baseline = _baseline
+                if baseline is None or _baseline_txid != before.txid:
+                    # The first read since the copy changed is the baseline
+                    _baseline = conf
+                    _baseline_txid = before.txid
+                    if _drift_paths != []:
+                        left = _pending(conf, _drift_paths)
+                        if left is not None:
+                            _set_status("restored" if left == [] else "not-restored")
+                    _schedule(generation)
+                    return
+                diff = gdata.diff(baseline, conf)
                 if diff is not None:
                     entries = changed_entries(diff)
                     paths = [e.0 for e in entries]
