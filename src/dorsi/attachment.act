@@ -28,6 +28,23 @@ def server_uses_lag(server: y_0.ip_fabric__ip_fabric__fabric__server_entry, port
     return len(server.attachment) > 0 and (server.connectivity.profile == "dual-homed" or len(ports) > 1)
 
 
+def server_drained_leaves(server: y_0.ip_fabric__ip_fabric__fabric__server_entry, switches: dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry]) -> set[str]:
+    """The leaves on which the ports of a server are shut down for
+    maintenance: those of a dual-homed server attached to the overlay, whose
+    ethernet segment carries its traffic over its other leaf, on a leaf in
+    maintenance. A server whose leaves are all in maintenance keeps its ports
+    up, it has nowhere else to go."""
+    res: set[str] = set()
+    if len(server.attachment) == 0 or server.connectivity.profile != "dual-homed":
+        return res
+    leaves = list(server_leaf_ports(server).keys())
+    in_maintenance = [leaf for leaf in leaves if leaf in switches and switches[leaf].maintenance]
+    if len(in_maintenance) < len(leaves):
+        for leaf in in_maintenance:
+            res.add(leaf)
+    return res
+
+
 def server_es_name(server: str) -> str:
     return "es-{server}"
 
@@ -47,6 +64,7 @@ def build_attachments(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_ent
     for server in f.server:
         print("CFS fabric server", server.name, server.connectivity.profile)
         interfaces[server.name] = {}
+        drained = server_drained_leaves(server, switches)
         for leaf, ports in server_leaf_ports(server).items():
             leaf_type = switches[leaf].type
             interface = ports[0]
@@ -66,6 +84,7 @@ def build_attachments(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_ent
                     port = o.rfs.create(leaf).server_port.create(link.switch_port, server=server.name, server_port=link.server_port, profile=server.connectivity.profile)
                     if uses_lag:
                         port.lag = interface
+                    port.shutdown = link.switch in drained
                     if leaf_type == platform.NXOS:
                         if leaf not in nxos_ports:
                             nxos_ports[leaf] = {}

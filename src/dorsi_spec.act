@@ -150,6 +150,7 @@ nxos_paths = [
 "/top:System/rpm-items/rtmap-items/Rule-list/ent-items/Entry-list/action",
 "/top:System/rpm-items/rtmap-items/Rule-list/ent-items/Entry-list/mrtdst-items/rsrtDstAtt-items/RsRtDstAtt-list/tDn",
 "/top:System/rpm-items/rtmap-items/Rule-list/ent-items/Entry-list/nhpa-items/v4Unchange",
+"/top:System/rpm-items/rtmap-items/Rule-list/ent-items/Entry-list/setaspathprepend-items/as",
 "/top:System/bgp-items/inst-items/asn",
 "/top:System/bgp-items/inst-items/dom-items/Dom-list/name",
 "/top:System/bgp-items/inst-items/dom-items/Dom-list/rtrId",
@@ -218,6 +219,7 @@ vjunos_paths = [
 "/jc:configuration/jc-system:system/host-name",
 "/jc:configuration/jc-interfaces:interfaces/interface/name",
 "/jc:configuration/jc-interfaces:interfaces/interface/description",
+"/jc:configuration/jc-interfaces:interfaces/interface/disable",
 "/jc:configuration/jc-interfaces:interfaces/interface/mtu",
 "/jc:configuration/jc-interfaces:interfaces/interface/unit/name",
 "/jc:configuration/jc-interfaces:interfaces/interface/unit/description",
@@ -236,6 +238,7 @@ vjunos_paths = [
 "/jc:configuration/jc-policy-options:policy-options/policy-statement/term/then/accept",
 "/jc:configuration/jc-policy-options:policy-options/policy-statement/term/then/reject",
 "/jc:configuration/jc-policy-options:policy-options/policy-statement/term/then/next-hop/self",
+"/jc:configuration/jc-policy-options:policy-options/policy-statement/term/then/as-path-prepend",
 "/jc:configuration/jc-policy-options:policy-options/policy-statement/term/then/load-balance/per-packet",
 "/jc:configuration/jc-protocols:protocols/bgp/group/name",
 "/jc:configuration/jc-protocols:protocols/bgp/group/type",
@@ -353,6 +356,10 @@ srl_paths = [
 "/srl_rpol:routing-policy/policy/statement/name",
 "/srl_rpol:routing-policy/policy/statement/match/prefix/prefix-set",
 "/srl_rpol:routing-policy/policy/statement/action/policy-result",
+# Maintenance: a drained switch prepends its AS number to the routes it
+# advertises
+"/srl_rpol:routing-policy/policy/statement/action/bgp/as-path/prepend/as-number",
+"/srl_rpol:routing-policy/policy/statement/action/bgp/as-path/prepend/repeat-n",
 "/srl_nokia-netinst:network-instance/protocols/bgp/neighbor/peer-address",
 "/srl_nokia-netinst:network-instance/protocols/bgp/neighbor/session-state",
 "/srl_nokia-netinst:network-instance/protocols/bgp/neighbor/admin-state",
@@ -533,6 +540,8 @@ eos_paths = [
 "/oc-rpol:routing-policy/policy-definitions/policy-definition/statements/statement/conditions/match-prefix-set/config/prefix-set",
 "/oc-rpol:routing-policy/policy-definitions/policy-definition/statements/statement/conditions/bgp-conditions/config/afi-safi-in",
 "/oc-rpol:routing-policy/policy-definitions/policy-definition/statements/statement/actions/config/policy-result",
+"/oc-rpol:routing-policy/policy-definitions/policy-definition/statements/statement/actions/bgp-actions/set-as-path-prepend/config/repeat-n",
+"/oc-rpol:routing-policy/policy-definitions/policy-definition/statements/statement/actions/bgp-actions/set-as-path-prepend/config/asn",
 # EVPN-VXLAN overlay: IP MTU of the fabric links and EVPN in BGP
 "/oc-if:interfaces/interface/subinterfaces/subinterface/ipv4/config/mtu",
 "/oc-if:interfaces/interface/subinterfaces/subinterface/ipv6/config/mtu",

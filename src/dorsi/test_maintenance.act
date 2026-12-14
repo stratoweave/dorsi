@@ -1,0 +1,59 @@
+import testing
+
+import dorsi.attachment as attachment
+import dorsi.layers.y_0 as cfs_layer
+import dorsi.rfs as rfs
+import dorsi.test_fabric as tf
+import dorsi.underlay as underlay
+
+
+def _drained(root: cfs_layer.root, server: str) -> list[str]:
+    f = root.ip_fabric.fabric.get("dc1")!
+    return sorted(list(attachment.server_drained_leaves(f.server.get(server)!, underlay.switches_by_name(f))))
+
+
+def _maintenance(root: cfs_layer.root, switches: list[str]):
+    f = root.ip_fabric.fabric.get("dc1")!
+    for name in switches:
+        sw = f.switch.get(name)!
+        sw.maintenance = True
+
+
+def _test_drain_as_path():
+    testing.assertEqual(rfs.drain_as_path(4200000001), "4200000001 4200000001 4200000001")
+
+
+def _test_no_maintenance_drains_nothing():
+    root = tf.three_stage_overlay()
+    testing.assertEqual(_drained(root, "server1"), [])
+    testing.assertEqual(_drained(root, "server2"), [])
+
+
+def _test_dual_homed_server_moves_to_its_other_leaf():
+    root = tf.three_stage_overlay()
+    _maintenance(root, ["leaf2"])
+    # server1 on leaf1 and leaf2, server2 on leaf2 and leaf3
+    testing.assertEqual(_drained(root, "server1"), ["leaf2"])
+    testing.assertEqual(_drained(root, "server2"), ["leaf2"])
+
+
+def _test_single_homed_server_keeps_its_port():
+    root = tf.three_stage_overlay()
+    _maintenance(root, ["leaf3"])
+    testing.assertEqual(_drained(root, "server3"), [])
+    testing.assertEqual(_drained(root, "server2"), ["leaf3"])
+
+
+def _test_server_with_both_leaves_in_maintenance_keeps_its_ports():
+    root = tf.three_stage_overlay()
+    _maintenance(root, ["leaf1", "leaf2"])
+    testing.assertEqual(_drained(root, "server1"), [])
+    testing.assertEqual(_drained(root, "server2"), ["leaf2"])
+
+
+def _test_server_not_in_the_overlay_keeps_its_ports():
+    # Without an attachment a port carries no traffic of the overlay and has
+    # no ethernet segment to move it to the other leaf
+    root = tf.three_stage()
+    _maintenance(root, ["leaf2"])
+    testing.assertEqual(_drained(root, "server1"), [])

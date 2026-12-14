@@ -299,12 +299,13 @@
               {#if ov}
                 <title>{ov.title}</title>
               {:else}
-                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})`}</title>
+                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})${node.maintenance ? '\nIn maintenance: drained, traffic goes around it' : ''}`}</title>
               {/if}
               <g
                 class={`topology__switch ${ov ? toneClass(ov.tone) : ''} ${byVendor ? `topology__vendor topology__vendor--${vendor.key}` : ''}`}
                 class:topology__switch--noconfig={!ov && !byVendor && noConfig(node.name)}
                 class:topology__switch--pending={!ov && !byVendor && pending(node.name)}
+                class:topology__switch--maintenance={node.maintenance}
                 transform={`translate(${node.x}, ${node.y})`}
               >
                 <rect
@@ -319,6 +320,16 @@
                   <tspan x="0" y="-3">{node.name}</tspan>
                   <tspan x="0" y="13">{ov ? ov.subtitle : byVendor ? vendor.label : subtitle(node.role, node.id)}</tspan>
                 </text>
+                {#if node.maintenance}
+                  <g
+                    class="topology__maint"
+                    transform={`translate(${-TOPOLOGY_SWITCH_WIDTH / 2 + 4}, ${-TOPOLOGY_SWITCH_HEIGHT / 2 + 4})`}
+                    aria-hidden="true"
+                  >
+                    <rect x="-14" y="-8" width="28" height="16" rx="8"></rect>
+                    <text text-anchor="middle" y="0.5">MNT</text>
+                  </g>
+                {/if}
               </g>
             </a>
           {/each}
@@ -344,6 +355,9 @@
     </li>
   {/snippet}
   <ul class="topology__legend" aria-label="Legend">
+    {#if graph.switches.some((node) => node.maintenance)}
+      {@render boxKey('topology__switch-core topology__key-maintenance', 'In maintenance (MNT): drained')}
+    {/if}
     {#if overlay}
       {@render boxKey('topology__key-ov topology__key-ov--up', 'Up: interfaces and EVPN')}
       {@render boxKey('topology__key-ov topology__key-ov--down', 'Down')}
@@ -557,6 +571,32 @@
   .topology__switch--noconfig .topology__switch-core {
     stroke: rgb(var(--sw-danger-rgb) / 0.9);
     stroke-dasharray: 5 3;
+  }
+
+  .topology__switch--maintenance .topology__switch-core,
+  .topology__key-maintenance {
+    stroke: var(--sw-warning);
+    stroke-width: 2;
+    stroke-dasharray: 6 3;
+  }
+
+  .topology__key-maintenance {
+    fill: var(--sw-warning-dim);
+  }
+
+  .topology__maint rect {
+    fill: var(--sw-warning);
+    stroke: rgb(var(--sw-navy-rgb));
+    stroke-width: 2;
+  }
+
+  .topology__maint text {
+    fill: rgb(var(--sw-navy-rgb));
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    dominant-baseline: middle;
+    pointer-events: none;
   }
 
   .topology__switch-name,

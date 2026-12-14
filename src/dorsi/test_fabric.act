@@ -506,3 +506,53 @@ actor _test_fabric_three_stage_mixed_all(t: testing.AsyncT):
     proc def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_all().to_gdata())
+
+# Maintenance (see the switch leaf maintenance): every spine of the
+# fabric-3stage-mixed-all lab, one of each of NX-OS, vJunos-switch and EOS,
+# and its SR Linux leaf are drained, so that the export policy of each of the
+# four vendors prepends the AS number of the switch
+def three_stage_mixed_all_maintenance():
+    root = three_stage_mixed_all()
+    f = root.ip_fabric.fabric.get("dc1")!
+    for name in ["leaf1", "spine1", "spine2", "spine3"]:
+        sw = f.switch.get(name)!
+        sw.maintenance = True
+    return root
+
+actor _test_fabric_three_stage_mixed_all_maintenance(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_all_maintenance().to_gdata())
+
+# A leaf in maintenance shuts down its ports to the dual-homed servers of the
+# overlay: on the fabric-3stage-mixed fabric, with leaf1 (SR Linux) and leaf3
+# (EOS) in maintenance, the port of server1 on leaf1 and that of server2 on
+# leaf3 go down; server3, single-homed to leaf3, keeps its port
+def three_stage_mixed_maintenance():
+    root = three_stage_mixed()
+    f = root.ip_fabric.fabric.get("dc1")!
+    f.tenant.create("t1").network.create("web")
+    for n in [1, 2, 3]:
+        f.server.get("server{n}")!.attachment.create(("t1", "web"), vlan=10, ipv4_address="10.10.10.1{n}/24")
+    for name in ["leaf1", "leaf3"]:
+        sw = f.switch.get(name)!
+        sw.maintenance = True
+    return root
+
+actor _test_fabric_three_stage_mixed_maintenance(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_maintenance().to_gdata())
+
+# The same on Junos: server4 on an ESI-LAG of leaf2 and leaf3, leaf2 in
+# maintenance
+def three_stage_mixed_vjunos_lag_maintenance():
+    root = three_stage_mixed_vjunos_lag()
+    leaf2 = root.ip_fabric.fabric.get("dc1")!.switch.get("leaf2")!
+    leaf2.maintenance = True
+    return root
+
+actor _test_fabric_three_stage_mixed_vjunos_lag_maintenance(t: testing.AsyncT):
+    proc def __startup__():
+        t.timeout(30.0)
+        FabricTester(t, three_stage_mixed_vjunos_lag_maintenance().to_gdata())

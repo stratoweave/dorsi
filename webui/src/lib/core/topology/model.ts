@@ -1,4 +1,4 @@
-import { arrayAt, at, numberAt, stringAt } from '$lib/core/util/json';
+import { arrayAt, at, booleanAt, numberAt, stringAt } from '$lib/core/util/json';
 import { getFabricLinkRouteId } from '$lib/modules/ip-fabric-link/model';
 import { getFabricServerRouteId } from '$lib/modules/ip-fabric-server/model';
 import { buildEvents, type FabricEvent } from '$lib/core/topology/events';
@@ -45,6 +45,8 @@ export interface TopologySwitch {
   type: string;
   pod: string;
   plane: string;
+  /** Whether the switch is drained for planned work: its problems are expected. */
+  maintenance: boolean;
   x: number;
   y: number;
 }
@@ -326,6 +328,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       type: stringAt(entry, 'type'),
       pod: stringAt(entry, 'pod') || 'pod-1',
       plane: stringAt(entry, 'plane') || 'plane-1',
+      maintenance: booleanAt(entry, 'maintenance'),
       x: 0,
       y: 0
     };
