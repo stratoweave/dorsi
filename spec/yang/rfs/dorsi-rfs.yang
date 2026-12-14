@@ -82,6 +82,15 @@ module dorsi-rfs {
                 type boolean;
                 default false;
             }
+            leaf drain {
+                description
+                    "Whether the switch is drained for maintenance: it
+                     prepends its AS number to the routes it advertises,
+                     so that the other switches send their traffic over
+                     the paths that avoid it, while there are any.";
+                type boolean;
+                default false;
+            }
             leaf-list fabric-port {
                 description
                     "The ports of the switch's fabric links. Cisco NX-OS
@@ -580,6 +589,14 @@ module dorsi-rfs {
             leaf lag {
                 description "The server-lag the port is a member of.";
                 type string;
+            }
+            leaf shutdown {
+                description
+                    "Whether the port is shut down: on a leaf in maintenance,
+                     the port of a dual-homed server, whose traffic then
+                     goes over its other leaf.";
+                type boolean;
+                default false;
             }
             leaf-list trunk-vlan {
                 description

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ago } from '$lib/core/topology/events';
   import {
     fabricLinkRows,
     formatDuration,
@@ -17,7 +18,7 @@
   let { graph, note = '' }: { graph: TopologyGraph; note?: string } = $props();
 
   type Scope = 'all' | 'attention';
-  type FabricKey = 'lower' | 'upper' | 'interfaces' | 'bgp' | 'cabling' | 'lowerSees' | 'upperSees';
+  type FabricKey = 'lower' | 'upper' | 'interfaces' | 'bgp' | 'cabling' | 'changes' | 'lowerSees' | 'upperSees';
   type ServerKey = 'server' | 'leaf' | 'interface' | 'lag' | 'cabling' | 'leafSees' | 'networks';
 
   // Worst first when sorted ascending
@@ -30,6 +31,8 @@
     interfaces: (row) => STATUS_ORDER[row.linkStatus],
     bgp: (row) => STATUS_ORDER[row.bgpStatus] * 1e9 - (row.bgpDownSeconds ?? 0),
     cabling: (row) => (row.cablingStatus ? CABLING_ORDER[row.cablingStatus] : null),
+    // Most changes first when sorted ascending
+    changes: (row) => -row.changes,
     lowerSees: (row) => row.lowerSees?.text,
     upperSees: (row) => row.upperSees?.text
   };
@@ -180,6 +183,7 @@
               {@render fabricTh('interfaces', 'Interfaces')}
               {@render fabricTh('bgp', 'eBGP')}
               {@render fabricTh('cabling', 'Cabling')}
+              {@render fabricTh('changes', 'Changes')}
               {@render fabricTh('lowerSees', 'Lower end sees')}
               {@render fabricTh('upperSees', 'Upper end sees')}
             </tr>
@@ -197,11 +201,19 @@
                   {/if}
                 </td>
                 <td>{@render cabling(row.cablingStatus)}</td>
+                <td>
+                  {#if row.changes > 0}
+                    <span class="ttable__changes" class:ttable__changes--many={row.changes >= 4} title={`Last change at ${row.lastChange.replace('T', ' ').replace('Z', ' UTC')}`}>{row.changes}</span>
+                    <span class="ttable__since">{ago(row.lastChange)}</span>
+                  {:else}
+                    <span class="ttable__since">none</span>
+                  {/if}
+                </td>
                 <td>{@render sees(row.lowerSees)}</td>
                 <td>{@render sees(row.upperSees)}</td>
               </tr>
             {:else}
-              <tr><td class="ttable__empty" colspan="7">{fabricRows.length === 0 ? 'No fabric links.' : 'No fabric link matches.'}</td></tr>
+              <tr><td class="ttable__empty" colspan="8">{fabricRows.length === 0 ? 'No fabric links.' : 'No fabric link matches.'}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -431,5 +443,16 @@
     .ttable__search input {
       width: 100%;
     }
+  }
+
+  .ttable__changes {
+    font-family: var(--sw-font-mono);
+    font-weight: 700;
+    color: var(--sw-text-primary);
+    margin-right: 6px;
+  }
+
+  .ttable__changes--many {
+    color: var(--sw-warning);
   }
 </style>

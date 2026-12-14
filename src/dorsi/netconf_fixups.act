@@ -194,6 +194,42 @@ def nxos_replace_bgp(diff: list[xml.Node], old: list[xml.Node], new: list[xml.No
     return diff
 
 
+def eos_replace_policies(diff: list[xml.Node], new: list[xml.Node]) -> list[xml.Node]:
+    """EOS keeps the OpenConfig routing policies (policy-definitions) only as
+    control functions of its own and never returns them in <get-config>, so
+    StratoWeave never sees what a policy has on the switch and cannot send
+    the removal of a part of one, such as the AS path prepend of a drained
+    switch: a merge leaves the part on the switch. EOS also takes a replace
+    of one policy-definition as a replace of them all. When the diff touches
+    the policies, send every policy-definition of the new configuration,
+    each with operation replace. On a device that keeps them, replacing each
+    policy with its whole new content changes nothing else."""
+    defs = _oc_policy_definitions(new)
+    if defs is not None:
+        entries: list[xml.Node] = []
+        for d in defs.children:
+            if d.tag == "policy-definition":
+                entries.append(xml.Node(d.tag, d.nsdefs + [("xc", _NS_NC)], d.prefix, d.attributes + [("xc:operation", "replace")], d.children, d.text, d.tail))
+        full = xml.Node(defs.tag, defs.nsdefs, defs.prefix, defs.attributes, entries, defs.text, defs.tail)
+        out: list[xml.Node] = []
+        for top in diff:
+            if top.tag == "routing-policy" and _oc_policy_definitions([top]) is not None:
+                out.append(_with_child(top, ["policy-definitions"], full))
+            else:
+                out.append(top)
+        return out
+    return diff
+
+
+def _oc_policy_definitions(nodes: list[xml.Node]) -> ?xml.Node:
+    for top in nodes:
+        if top.tag == "routing-policy":
+            for c in top.children:
+                if c.tag == "policy-definitions":
+                    return c
+    return None
+
+
 def _with_child(node: xml.Node, path: list[str], new: xml.Node) -> xml.Node:
     children: list[xml.Node] = []
     for c in node.children:
@@ -354,3 +390,21 @@ def _test_nxos_replace_bgp():
     # The first configuration, and changes that leave the AS number alone
     for d, o in [(bgp('<asn>2</asn>'), system(other)), (bgp('<kept>x</kept>'), old), (other, old)]:
         testing.assertEqual(text(nxos_replace_bgp(system(d), o, new)), text(system(d)))
+
+
+def _test_eos_replace_policies():
+    def rp(defs: str) -> list[xml.Node]:
+        return [xml.decode('<routing-policy xmlns="http://openconfig.net/yang/routing-policy"><defined-sets><x/></defined-sets>' + defs + '</routing-policy>')]
+    def text(nodes: list[xml.Node]) -> str:
+        return "".join([xml.encode(n) for n in nodes])
+    exp = '<policy-definition><name>export</name><statements><statement><name>10</name></statement></statements></policy-definition>'
+    imp = '<policy-definition><name>import</name></policy-definition>'
+    new = rp('<policy-definitions>' + exp + imp + '</policy-definitions>')
+    other = xml.decode('<interfaces xmlns="http://openconfig.net/yang/interfaces"><y/></interfaces>')
+    # Only the prepend of export changed: both policies go whole, each replaced
+    diff = rp('<policy-definitions><policy-definition><name>export</name><statements><statement><name>10</name><actions><bgp-actions xmlns:xc="urn:x" xc:operation="delete"/></actions></statement></statements></policy-definition></policy-definitions>')
+    replaced = '<policy-definition xmlns:xc="' + _NS_NC + '" xc:operation="replace">'
+    testing.assertEqual(text(eos_replace_policies([other] + diff, new)), text([other] + rp('<policy-definitions>' + exp.replace('<policy-definition>', replaced) + imp.replace('<policy-definition>', replaced) + '</policy-definitions>')))
+    # A diff that leaves the policies alone, and a device without them
+    testing.assertEqual(text(eos_replace_policies([other] + rp(''), new)), text([other] + rp('')))
+    testing.assertEqual(text(eos_replace_policies(diff, [other])), text(diff))
