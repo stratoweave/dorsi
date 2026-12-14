@@ -25,6 +25,7 @@ import yang.gdata as gdata
 import stratoweave.ttt as ttt
 
 import dorsi.attachment as attachment
+import dorsi.events as events
 import dorsi.layers.base_0 as base
 import dorsi.layers.y_0 as y_0
 import dorsi.layers.y_0_oper as y_0_oper
@@ -183,6 +184,8 @@ actor FabricTransform(path: ttt.Path,
     _subs = gdata.SubscriptionManager(lower_tree_provider!, str(path))
     # Monotonic time in ns at which the eBGP session of a link went down, by link
     var _bgp_down_since: dict[str, int] = {}
+    # What changed in the state of the fabric since dorsi started
+    var _events = events.EventLog()
 
     def rfs_state_received(root: ?y_1_oper.root, err: ?Exception, links: list[(str, str, str, str)], server_links: list[(str, str, str, str)], placements: list[(str, str, str, str, str)]):
         if err is not None:
@@ -192,6 +195,7 @@ actor FabricTransform(path: ttt.Path,
         # or placement removed from the fabric leaves it
         fabric_state = base.Fabric.new_state(path)
         now = time.monotonic_ns()
+        at = events.utc_timestamp(time.get_realtime().0)
         bgp_down_since: dict[str, int] = {}
         for lower, lower_port, upper, upper_port in links:
             lower_oper: ?str = None
@@ -238,6 +242,14 @@ actor FabricTransform(path: ttt.Path,
             link.state.cabling_status = combine_cabling_status(
                 end_cabling_status(lower_oper, lower_seen_device, lower_seen_interface, upper, upper_port),
                 end_cabling_status(upper_oper, upper_seen_device, upper_seen_interface, lower, lower_port))
+            obj = "{lower} {lower_port} {upper} {upper_port}"
+            _events.observe("fabric-link", obj, "interfaces", link.state.link_status, at)
+            _events.observe("fabric-link", obj, "bgp", link.state.bgp_status, at)
+            _events.observe("fabric-link", obj, "cabling", link.state.cabling_status, at)
+            changes = _events.link_changes(obj)
+            if changes > 0:
+                link.state.changes = u64(changes)
+                link.state.last_change = _events.link_last_change(obj)
             link.state.lower_neighbor.device = lower_seen_device
             link.state.lower_neighbor.interface = lower_seen_interface
             link.state.upper_neighbor.device = upper_seen_device
@@ -257,6 +269,9 @@ actor FabricTransform(path: ttt.Path,
             server_link = fabric_state.server.create(server).connectivity.link.create((switch, switch_port))
             server_link.state.link_status = oper
             server_link.state.cabling_status = server_cabling_status(oper, seen_device, seen_interface, server, server_port)
+            obj = "{server} {switch} {switch_port}"
+            _events.observe("server-link", obj, "interfaces", server_link.state.link_status, at)
+            _events.observe("server-link", obj, "cabling", server_link.state.cabling_status, at)
             server_link.state.neighbor.device = seen_device
             server_link.state.neighbor.interface = seen_interface
         # The overlay: each network and VRF on each leaf it is placed on, and
@@ -282,6 +297,9 @@ actor FabricTransform(path: ttt.Path,
                                 if e.name == rfs_name:
                                     oper_status = e.state.oper_status
                                     other_status = e.state.es_status
+            obj = "{owner}/{name}@{leaf}" if kind != "lag" else "{owner}@{leaf}"
+            _events.observe(kind, obj, "oper", oper_status, at)
+            _events.observe(kind, obj, "evpn", other_status, at)
             if kind == "network":
                 p = fabric_state.tenant.create(owner).network.create(name).state.placement.create(leaf)
                 p.oper_status = oper_status
@@ -295,6 +313,14 @@ actor FabricTransform(path: ttt.Path,
                 lag.name = rfs_name
                 lag.oper_status = oper_status
                 lag.es_status = other_status
+        for e in _events.events:
+            ev = fabric_state.state.event.create(u64(e.id))
+            ev.time = e.at
+            ev.kind = e.kind
+            ev.item = e.obj
+            ev.status = e.status
+            ev.old = e.old
+            ev.new = e.new
         _bgp_down_since = bgp_down_since
         update_oper(fabric_state)
 

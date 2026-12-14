@@ -1,0 +1,59 @@
+import testing
+
+import dorsi.events as events
+
+def _test_first_status_is_no_event():
+    log = events.EventLog()
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "up", "t1"), False)
+    testing.assertEqual(len(log.events), 0)
+
+def _test_unknown_before_first_poll_is_no_event():
+    log = events.EventLog()
+    testing.assertEqual(log.observe("network", "t1/web@leaf1", "oper", None, "t0"), False)
+    testing.assertEqual(log.observe("network", "t1/web@leaf1", "oper", "up", "t1"), False)
+    testing.assertEqual(len(log.events), 0)
+
+def _test_change_is_an_event_and_counts_for_a_link():
+    log = events.EventLog()
+    log.observe("fabric-link", "l1", "interfaces", "up", "t1")
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "down", "t2"), True)
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "down", "t3"), False)
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "up", "t4"), True)
+    testing.assertEqual(["{e.id} {e.at} {e.old}>{e.new}" for e in log.events], ["1 t2 up>down", "2 t4 down>up"])
+    testing.assertEqual(log.link_changes("l1"), 2)
+    testing.assertEqual(log.link_last_change("l1"), "t4")
+
+def _test_lost_state_is_unknown():
+    log = events.EventLog()
+    log.observe("fabric-link", "l1", "bgp", "up", "t1")
+    log.observe("fabric-link", "l1", "bgp", None, "t2")
+    testing.assertEqual(["{e.old}>{e.new}" for e in log.events], ["up>unknown"])
+
+def _test_cabling_and_server_links_do_not_count_as_link_changes():
+    log = events.EventLog()
+    log.observe("fabric-link", "l1", "cabling", "ok", "t1")
+    log.observe("fabric-link", "l1", "cabling", "mismatch", "t2")
+    log.observe("server-link", "s1 leaf1 e1", "interfaces", "up", "t1")
+    log.observe("server-link", "s1 leaf1 e1", "interfaces", "down", "t2")
+    testing.assertEqual(len(log.events), 2)
+    testing.assertEqual(log.link_changes("l1"), 0)
+    testing.assertEqual(log.link_last_change("l1"), None)
+
+def _test_keeps_the_last_limit_events():
+    log = events.EventLog(limit=3)
+    log.observe("fabric-link", "l1", "interfaces", "up", "t0")
+    for i in range(5):
+        log.observe("fabric-link", "l1", "interfaces", "down" if i % 2 == 0 else "up", "t{i}")
+    testing.assertEqual([e.id for e in log.events], [3, 4, 5])
+    testing.assertEqual(log.link_changes("l1"), 5)
+
+def _test_utc_timestamp():
+    testing.assertEqual(events.utc_timestamp(1796990400), "2026-12-11T12:00:00Z")
+
+def _test_first_known_after_unknown_is_no_event():
+    log = events.EventLog()
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "unknown", "t0"), False)
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "up", "t1"), False)
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "unknown", "t2"), True)
+    testing.assertEqual(log.observe("fabric-link", "l1", "interfaces", "up", "t3"), True)
+    testing.assertEqual(["{e.old}>{e.new}" for e in log.events], ["up>unknown", "unknown>up"])
