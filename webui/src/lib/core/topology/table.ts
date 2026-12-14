@@ -20,6 +20,9 @@ export interface FabricLinkRow {
   linkStatus: LinkStatus;
   bgpStatus: LinkStatus;
   bgpDownSeconds: number | null;
+  /** How often its interfaces or session changed since DORSI started, and when last. */
+  changes: number;
+  lastChange: string;
   cablingStatus: CablingStatus;
   lowerSees: SeenNeighbor | null;
   upperSees: SeenNeighbor | null;
@@ -78,6 +81,8 @@ export function fabricLinkRows(graph: TopologyGraph): FabricLinkRow[] {
     linkStatus: link.linkStatus,
     bgpStatus: link.bgpStatus,
     bgpDownSeconds: link.bgpDownSeconds,
+    changes: link.changes,
+    lastChange: link.lastChange,
     cablingStatus: link.cablingStatus,
     lowerSees: seen(link.lowerNeighbor, link.upperSwitch, link.upperPort, link.cablingStatus),
     upperSees: seen(link.upperNeighbor, link.lowerSwitch, link.lowerPort, link.cablingStatus),

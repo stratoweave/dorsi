@@ -1,6 +1,7 @@
 import { arrayAt, at, numberAt, stringAt } from '$lib/core/util/json';
 import { getFabricLinkRouteId } from '$lib/modules/ip-fabric-link/model';
 import { getFabricServerRouteId } from '$lib/modules/ip-fabric-server/model';
+import { buildEvents, type FabricEvent } from '$lib/core/topology/events';
 
 /** What the Fabric Topology shows: the map of the switches, links and eBGP sessions, the map of the EVPN-VXLAN networks and VRFs on them, or the links as tables. */
 export type TopologyView = 'underlay' | 'overlay' | 'table';
@@ -74,6 +75,10 @@ export interface TopologyLink {
   bgpStatus: LinkStatus;
   /** How long the session has been down without a break; null when it is not down or not reported. */
   bgpDownSeconds: number | null;
+  /** How many times the interfaces or the session changed since DORSI started. */
+  changes: number;
+  /** When they last changed, such as 2026-12-11T12:00:00Z; '' before the first change. */
+  lastChange: string;
   /** Down if either is down, up only when both are up. */
   status: LinkStatus;
   cablingStatus: CablingStatus;
@@ -175,6 +180,8 @@ export interface TopologyGraph {
   overlay: OverlayPlacement[];
   networks: OverlayNetwork[];
   vrfs: OverlayVrf[];
+  /** What changed in the state of the fabric since DORSI started, oldest first. */
+  events: FabricEvent[];
   /** Problems that keep part of the fabric off the map, such as a link to a switch that does not exist. */
   warnings: string[];
 }
@@ -367,6 +374,8 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
     linkStatus: LinkStatus;
     bgpStatus: LinkStatus;
     bgpDownSeconds: number | null;
+    changes: number;
+    lastChange: string;
     cablingStatus: CablingStatus;
     lowerNeighbor: LldpNeighbor | null;
     upperNeighbor: LldpNeighbor | null;
@@ -394,6 +403,8 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       linkStatus: toStatus(stringAt(entry, 'state', 'link-status')),
       bgpStatus: toStatus(stringAt(entry, 'state', 'bgp-status')),
       bgpDownSeconds: numberAt(entry, 'state', 'bgp-down-seconds'),
+      changes: numberAt(entry, 'state', 'changes') ?? 0,
+      lastChange: stringAt(entry, 'state', 'last-change'),
       cablingStatus: toCablingStatus(stringAt(entry, 'state', 'cabling-status')),
       lowerNeighbor: toNeighbor(at(entry, 'state', 'lower-neighbor')),
       upperNeighbor: toNeighbor(at(entry, 'state', 'upper-neighbor'))
@@ -527,6 +538,8 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       linkStatus: link.linkStatus,
       bgpStatus: link.bgpStatus,
       bgpDownSeconds: link.bgpDownSeconds,
+      changes: link.changes,
+      lastChange: link.lastChange,
       status: combineStatus(link.linkStatus, link.bgpStatus),
       cablingStatus: link.cablingStatus,
       lowerNeighbor: link.lowerNeighbor,
@@ -573,6 +586,7 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
     servers,
     overlay: buildOverlay(fabricApi),
     ...buildTenants(fabricApi),
+    events: buildEvents(fabricApi),
     warnings
   };
 }
