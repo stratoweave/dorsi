@@ -1,3 +1,4 @@
+import { FLAP_WINDOW_SECONDS, eventStatusLabel, flappingLinks } from '$lib/core/topology/events';
 import { linkImpactLines, placementImpactLines, switchImpactLines } from '$lib/core/topology/impact';
 import { selectionKey } from '$lib/core/topology/overlay-view';
 
@@ -269,13 +270,39 @@ function overlayProblems(graph: TopologyGraph, placement: OverlayPlacement): Fab
   return [];
 }
 
-function graphProblems(graph: TopologyGraph): FabricProblem[] {
+/** Links whose interfaces or eBGP session keep going down and up: each change makes the fabric reconverge. */
+function flappingProblems(graph: TopologyGraph, now: number): FabricProblem[] {
+  const problems: FabricProblem[] = [];
+  for (const [item, changes] of flappingLinks(graph.events, now)) {
+    const link = graph.links.find((candidate) => `${candidate.lowerSwitch} ${candidate.lowerPort} ${candidate.upperSwitch} ${candidate.upperPort}` === item);
+    if (!link) continue;
+    const last = changes.slice(-4).map((event) => `${eventStatusLabel(event)} ${event.old} → ${event.new} at ${event.time.slice(11, 19)} UTC`);
+    problems.push({
+      id: `${link.id}|flapping`,
+      severity: 'warning',
+      fabric: graph.fabric,
+      title: `Flapping link ${linkName(link)}`,
+      detail: [
+        `${changes.length} changes of its interfaces or eBGP session in the last ${FLAP_WINDOW_SECONDS / 60} minutes${link.changes > changes.length ? `, ${link.changes} since DORSI started` : ''}. The last ones:`,
+        ...last.map((line) => `• ${line}`)
+      ],
+      hint: 'Every change makes the fabric reconverge. Check the optics and the cable for errors; until it is fixed, a link that stays down is better than one that flaps.',
+      href: `/services/ip-fabric-link/${encodeURIComponent(link.routeId)}`,
+      target: { kind: 'link', id: link.id },
+      view: 'underlay'
+    });
+  }
+  return problems;
+}
+
+function graphProblems(graph: TopologyGraph, now: number): FabricProblem[] {
   const silent = new Set(silentSwitches(graph));
   // The links of a silent switch are only half known, what is seen of them follows from it
   const links = graph.links.filter((link) => !silent.has(link.lowerSwitch) && !silent.has(link.upperSwitch));
   return [
     ...[...silent].map((name) => silentSwitchProblem(graph, name)),
     ...links.flatMap((link) => linkProblems(graph, link)),
+    ...flappingProblems(graph, now),
     ...graph.servers.flatMap((server) => serverProblems(graph.fabric, server, silent)),
     ...graph.overlay
       .filter((placement) => !silent.has(placement.switchName))
@@ -286,8 +313,8 @@ function graphProblems(graph: TopologyGraph): FabricProblem[] {
 const SEVERITY_ORDER: Record<ProblemSeverity, number> = { danger: 0, warning: 1 };
 
 /** Every problem in the fabrics, the most severe first. */
-export function fabricProblems(graphs: TopologyGraph[]): FabricProblem[] {
+export function fabricProblems(graphs: TopologyGraph[], now: number = Date.now()): FabricProblem[] {
   return graphs
-    .flatMap(graphProblems)
+    .flatMap((graph) => graphProblems(graph, now))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 }
