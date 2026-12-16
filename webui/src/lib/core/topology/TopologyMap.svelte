@@ -734,7 +734,6 @@
   /* Vendor colours: kept apart from the status colours (green, red, amber) */
   .topology__vendor--nokia { --vendor: #60a5fa; }
   .topology__vendor--cisco-nxos { --vendor: #2dd4bf; }
-  .topology__vendor--cisco-iosxr { --vendor: #fdba74; }
   .topology__vendor--juniper { --vendor: #a78bfa; }
   .topology__vendor--arista { --vendor: #f472b6; }
   .topology__vendor--other { --vendor: #94a3b8; }

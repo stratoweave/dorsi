@@ -230,7 +230,7 @@ The service stack is vendor-neutral, and one fabric can mix vendors.
 | Several VLAN tags for one network on a leaf | ✅ | ✅ | ➖ one tag per network on a leaf | ✅ |
 | Lab | [`fabric-3stage`](test/fabric-3stage/README.md) | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md) | [`fabric-3stage-mixed-n9kv`](test/fabric-3stage-mixed-n9kv/README.md) | [`fabric-3stage-mixed-vjunos`](test/fabric-3stage-mixed-vjunos/README.md) |
 
-[`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md) has all four in one fabric. NX-OS and vJunos-switch are VMs: their labs need an x86_64 host with KVM. DORSI reaches them through its own copy of the StratoWeave NETCONF adapter (`src/dorsi/netconf_adapter.act`), with fixups for their NETCONF (`src/dorsi/netconf_fixups.act`). A device model for Cisco IOS XR is generated as well, but no service uses it yet. Juniper cRPD was supported up to the underlay and a layer 2 overlay, and was removed once vJunos-switch replaced it.
+[`test/fabric-3stage-mixed-all`](test/fabric-3stage-mixed-all/README.md) has all four in one fabric. NX-OS and vJunos-switch are VMs: their labs need an x86_64 host with KVM. DORSI reaches them through its own copy of the StratoWeave NETCONF adapter (`src/dorsi/netconf_adapter.act`), with fixups for their NETCONF (`src/dorsi/netconf_fixups.act`). DORSI configures switches only: every role of the fabric, leaf, spine and super-spine, is a switch.
 
 <details>
 <summary><b>Adding a vendor</b></summary>

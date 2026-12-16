@@ -3,68 +3,63 @@ import std.xml as xml
 
 import dorsi.rfs as rfs
 
-# Replies of Junos RPCs, cut down to the elements read. The BGP, LLDP and EVPN
-# instance replies were taken from cRPD 24.4R1.9, whose RPCs answer as those of
-# vJunos-switch do.
+# Replies of Junos RPCs from vJunos-switch 24.4R2.23 (leaf3 of the four-vendor
+# lab fabric-3stage-mixed-all, 2026-12-16), cut down to the elements read
+_NS_ROUTING = "http://xml.juniper.net/junos/24.4R0/junos-routing"
 
 
 def _test_bgp_status_established():
-    reply = xml.decode("""<rpc-reply><bgp-information><bgp-peer>
-<peer-address>10.100.0.227+34119</peer-address>
+    reply = xml.decode("""<rpc-reply><bgp-information xmlns='""" + _NS_ROUTING + """'><bgp-peer>
+<peer-address>10.100.1.137+179</peer-address>
 <peer-state>Established</peer-state>
 </bgp-peer></bgp-information></rpc-reply>""")
     testing.assertEqual(rfs.junos_bgp_status(reply), "up")
 
 def _test_bgp_status_active():
-    reply = xml.decode("""<rpc-reply><bgp-information><bgp-peer>
-<peer-address>10.100.0.227</peer-address>
+    reply = xml.decode("""<rpc-reply><bgp-information xmlns='""" + _NS_ROUTING + """'><bgp-peer>
+<peer-address>10.100.1.137</peer-address>
 <peer-state>Active</peer-state>
 </bgp-peer></bgp-information></rpc-reply>""")
     testing.assertEqual(rfs.junos_bgp_status(reply), "down")
 
-def _test_bgp_status_not_running():
-    reply = xml.decode("""<rpc-reply><output>
-BGP is not running</output></rpc-reply>""")
+def _test_bgp_status_no_such_neighbor():
+    reply = xml.decode("""<rpc-reply><bgp-information xmlns='""" + _NS_ROUTING + """'>
+</bgp-information></rpc-reply>""")
     testing.assertEqual(rfs.junos_bgp_status(reply), None)
 
 def _test_lldp_neighbor():
     reply = xml.decode("""<rpc-reply><lldp-neighbors-information>
 <lldp-neighbor-information>
-<lldp-local-interface>eth49</lldp-local-interface>
+<lldp-local-interface>ge-0/0/48</lldp-local-interface>
 <lldp-remote-port-id-subtype>Interface name</lldp-remote-port-id-subtype>
-<lldp-remote-port-id>eth1</lldp-remote-port-id>
-<lldp-remote-port-description>Link to leaf1 [eth49]</lldp-remote-port-description>
+<lldp-remote-port-id>Ethernet1/3</lldp-remote-port-id>
+<lldp-remote-port-description>Link to leaf3 [ge-0/0/48]</lldp-remote-port-description>
 <lldp-remote-system-name>spine1</lldp-remote-system-name>
 </lldp-neighbor-information>
 </lldp-neighbors-information></rpc-reply>""")
-    testing.assertEqual(rfs.junos_lldp_neighbor(reply), ("spine1", "eth1"))
+    testing.assertEqual(rfs.junos_lldp_neighbor(reply), ("spine1", "Ethernet1/3"))
 
 def _test_lldp_no_neighbor():
     reply = xml.decode("""<rpc-reply><lldp-neighbors-information>
 </lldp-neighbors-information></rpc-reply>""")
     testing.assertEqual(rfs.junos_lldp_neighbor(reply), (None, None))
 
-# get-evpn-instance-information of instance t1-web
-def _test_evpn_instance_up():
-    reply = xml.decode("""<rpc-reply><evpn-instance-information><evpn-instance>
+# get-evpn-instance-information extensive of instance t1-web
+def _evpn_instance(server_port_status: str) -> xml.Node:
+    return xml.decode("""<rpc-reply><evpn-instance-information xmlns='""" + _NS_ROUTING + """'><evpn-instance>
 <evpn-instance-name>t1-web</evpn-instance-name>
 <evpn-interface-status-table>
-<evpn-interface><evpn-interface-name>.local..192</evpn-interface-name><evpn-interface-status>Up</evpn-interface-status></evpn-interface>
-<evpn-interface><evpn-interface-name>eth1.30</evpn-interface-name><evpn-interface-status>Up</evpn-interface-status></evpn-interface>
+<evpn-interface><evpn-interface-name>.local..10</evpn-interface-name><evpn-interface-status>Up</evpn-interface-status></evpn-interface>
+<evpn-interface><evpn-interface-name>ge-0/0/2.30</evpn-interface-name><evpn-interface-status>""" + server_port_status + """</evpn-interface-status></evpn-interface>
 </evpn-interface-status-table>
 </evpn-instance></evpn-instance-information></rpc-reply>""")
-    testing.assertEqual(rfs.junos_evpn_instance_status(reply), "up")
+
+def _test_evpn_instance_up():
+    testing.assertEqual(rfs.junos_evpn_instance_status(_evpn_instance("Up")), "up")
 
 def _test_evpn_instance_server_port_down():
     # The instance's own .local interface is up, the server port is not
-    reply = xml.decode("""<rpc-reply><evpn-instance-information><evpn-instance>
-<evpn-instance-name>t1-web</evpn-instance-name>
-<evpn-interface-status-table>
-<evpn-interface><evpn-interface-name>.local..1</evpn-interface-name><evpn-interface-status>Up</evpn-interface-status></evpn-interface>
-<evpn-interface><evpn-interface-name>eth1.30</evpn-interface-name><evpn-interface-status>Down</evpn-interface-status></evpn-interface>
-</evpn-interface-status-table>
-</evpn-instance></evpn-instance-information></rpc-reply>""")
-    testing.assertEqual(rfs.junos_evpn_instance_status(reply), "down")
+    testing.assertEqual(rfs.junos_evpn_instance_status(_evpn_instance("Down")), "down")
 
 def _test_evpn_instance_not_running():
     reply = xml.decode("""<rpc-reply><output>
