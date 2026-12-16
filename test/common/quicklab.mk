@@ -134,8 +134,10 @@ stop:
 WAIT?=60
 wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
 
-# The configuration file sent to dorsi, one per lab directory
+# The configuration file sent to dorsi, one per lab directory, and the name of
+# the fabric in it
 CONFIG ?= ip-fabric.xml
+FABRIC ?= dc1
 
 .PHONY: copy
 copy:
@@ -156,11 +158,45 @@ endif
 run-and-configure:
 	docker exec $(INTERACTIVE) $(TESTENV)-sweave /dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin $(EXIT_ON_DONE) $(CONFIG) --rts-bt-dbg
 
-# dorsi in the background with the lab's configuration, for CI. Its output
-# goes to /dorsi.log in the sweave container, which save-logs copies out.
+# dorsi in the background with the lab's configuration, for CI. It keeps its
+# database in DB (LMDB), so that a restarted dorsi still has the changes made
+# through its APIs. Its output goes to /dorsi.log in the sweave container (a
+# restart appends), which save-logs copies out.
+DB ?= /dorsi-db
 .PHONY: run-background
 run-background:
-	docker exec -d $(TESTENV)-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin $(CONFIG) --rts-bt-dbg > /dorsi.log 2>&1'
+	docker exec -d $(TESTENV)-sweave sh -c '/dorsi --db $(DB) --auth.bootstrap-user admin --auth.bootstrap-password admin $(CONFIG) --rts-bt-dbg >> /dorsi.log 2>&1'
+
+# Wait until dorsi has read the configuration of every switch and has nothing
+# queued for any of them, at most DORSI_READY_TIMEOUT seconds
+DORSI_READY_TIMEOUT ?= 180
+.PHONY: wait-dorsi-ready
+wait-dorsi-ready:
+	@end=$$(( $$(date +%s) + $(DORSI_READY_TIMEOUT) )); \
+	for sw in $(LOG_ROUTERS); do \
+		until curl -fsS -u admin:admin -H "Accept: application/json" $(STRATOWEAVE_API_ORIGIN)/device/$$sw/info 2>/dev/null \
+				| grep '"has_running_config":true' | grep -q '"queue_length":0'; do \
+			if [ $$(date +%s) -ge $$end ]; then \
+				echo "FAIL: dorsi has not read the configuration of $$sw within $(DORSI_READY_TIMEOUT) s"; \
+				exit 1; \
+			fi; \
+			sleep 2; \
+		done; \
+	done; \
+	echo "dorsi has read the configuration of $(strip $(LOG_ROUTERS))"
+
+# dorsi's northbound APIs answer with the lab's fabric: NETCONF get-config
+# (ncurl in the network of the sweave container) and RESTCONF. A lab adds its
+# own checks with another check-api:: rule.
+.PHONY: check-api
+check-api::
+	@mkdir -p logs
+	docker run --rm --network container:$(TESTENV)-sweave ghcr.io/stratoweave/ncurl \
+		--host localhost --port 830 --username admin --password admin get-config > logs/api-netconf.xml
+	@grep -q "<name>$(FABRIC)</name>" logs/api-netconf.xml || { echo "FAIL: NETCONF get-config has no fabric $(FABRIC)"; exit 1; }
+	curl -u admin:admin -f -sS -H "Accept: application/yang-data+xml" $(STRATOWEAVE_API_ORIGIN)/restconf/data > logs/api-restconf.xml
+	@grep -q "<name>$(FABRIC)</name>" logs/api-restconf.xml || { echo "FAIL: RESTCONF has no fabric $(FABRIC)"; exit 1; }
+	@echo "NETCONF and RESTCONF answer with fabric $(FABRIC)"
 
 .PHONY: configure
 configure:

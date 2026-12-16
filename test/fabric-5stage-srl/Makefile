@@ -28,3 +28,9 @@ check-overlay:
 check-overlay-failover:
 	@$(call overlay_failover,server3,10.10.10.11,leaf1,ethernet-1/1)
 	@$(call overlay_failover,server2,10.10.10.11,leaf2,ethernet-1/1)
+
+# dorsi restarts while server3 (pod-1) reaches server2 (pod-2) routed across
+# the super-spine
+.PHONY: check-restart
+check-restart:
+	@$(call dorsi_restart,server3,10.10.20.12)

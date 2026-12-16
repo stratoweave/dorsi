@@ -70,6 +70,55 @@ jobs:
       - name: "Check and build the Web UI"
         run: make gen-webui
 
+  # The GC write-barrier checker (as in StratoWeave's gc-check job) makes a
+  # process exit with status 70 after a collection that finds a pointer store
+  # without its write barrier
+  gc-check:
+    # Local push + fork PRs only (local PRs are skipped because push ran them).
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actonlang/setup-acton@v1
+        with:
+          channel: ${{ env.ACTON_CHANNEL }}
+      - name: "Check out repository code"
+        uses: actions/checkout@v7
+      - name: "Restore acton stuff"
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cache/acton
+            out
+          key: acton-${{ github.run_id }}
+          restore-keys: |
+            acton
+      - run: acton test --gc-check
+      - uses: actions/download-artifact@v8
+        with:
+          name: dorsi-linux-x86_64
+          path: gc-run/
+      # dorsi applies the fabric-3stage configuration and runs its transforms
+      # for 60 s under the checker (the switches are not there). It must still
+      # run when timeout stops it (status 124), with no missing barrier.
+      - name: "dorsi under the write-barrier checker"
+        working-directory: gc-run
+        run: |
+          chmod +x dorsi
+          status=0
+          ACTON_GC_CHECK=1 timeout 60 ./dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin \
+            --http.port 18200 --netconf.port 12900 ../test/fabric-3stage/ip-fabric.xml > dorsi.log 2>&1 || status=$?
+          grep "All config files applied" dorsi.log
+          if [ "$status" -ne 124 ]; then
+            tail -n 50 dorsi.log
+            echo "dorsi ended with status $status before the 60 s"
+            exit 1
+          fi
+          if grep GC_WBAR_VERIFY dorsi.log; then
+            echo "The checker found a pointer store without its write barrier"
+            exit 1
+          fi
+
   # dorsi configures the SR Linux labs and traffic crosses the overlay
   lab-test:
     # Local push + fork PRs only (local PRs are skipped because push ran them).

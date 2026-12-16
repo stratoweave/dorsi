@@ -46,10 +46,19 @@ jobs:
       - name: "Start dorsi with the lab's configuration"
         run: make -C "$LAB_DIR" copy run-background
       - name: "Wait for the overlay"
+        id: overlay
         run: make -C "$LAB_DIR" wait-overlay
       # Once more after it first passed: the overlay must stay up
       - name: "Check the overlay"
         run: make -C "$LAB_DIR" check-overlay
+      # The next two run whenever the overlay came up, so that one failing
+      # does not hide the result of the other
+      - name: "Check the API (NETCONF, RESTCONF, a change and a refused one)"
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
+        run: make -C "$LAB_DIR" check-api
+      - name: "Restart dorsi under traffic"
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
+        run: make -C "$LAB_DIR" check-restart
       - name: "Errors in the dorsi log"
         if: always()
         run: |
