@@ -1,0 +1,478 @@
+<system xmlns="urn:nokia.com:srlinux:general:system">
+  <name xmlns="urn:nokia.com:srlinux:chassis:system-name">
+    <host-name>leaf1</host-name>
+  </name>
+  <lldp xmlns="urn:nokia.com:srlinux:lldp:lldp">
+    <admin-state>enable</admin-state>
+    <interface>
+      <name>ethernet-1/1</name>
+      <admin-state>enable</admin-state>
+    </interface>
+    <interface>
+      <name>ethernet-1/2</name>
+      <admin-state>enable</admin-state>
+    </interface>
+    <interface>
+      <name>ethernet-1/49</name>
+      <admin-state>enable</admin-state>
+    </interface>
+    <interface>
+      <name>ethernet-1/50</name>
+      <admin-state>enable</admin-state>
+    </interface>
+    <interface>
+      <name>ethernet-1/51</name>
+      <admin-state>enable</admin-state>
+    </interface>
+    <interface>
+      <name>mgmt0</name>
+      <admin-state>enable</admin-state>
+    </interface>
+  </lldp>
+</system>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>ethernet-1/1</name>
+  <description>Server server1 [eth1] (single-homed)</description>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>30</index>
+    <type xmlns:srl_nokia-interfaces="urn:nokia.com:srlinux:chassis:interfaces">srl_nokia-interfaces:bridged</type>
+    <admin-state>enable</admin-state>
+    <vlan xmlns="urn:nokia.com:srlinux:chassis:interfaces-vlans">
+      <encap>
+        <single-tagged>
+          <vlan-id>30</vlan-id>
+        </single-tagged>
+      </encap>
+    </vlan>
+  </subinterface>
+  <vlan-tagging xmlns="urn:nokia.com:srlinux:chassis:interfaces-vlans">true</vlan-tagging>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>ethernet-1/2</name>
+  <description>Server dbserver1 [eth1] (single-homed)</description>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>40</index>
+    <type xmlns:srl_nokia-interfaces="urn:nokia.com:srlinux:chassis:interfaces">srl_nokia-interfaces:bridged</type>
+    <admin-state>enable</admin-state>
+    <vlan xmlns="urn:nokia.com:srlinux:chassis:interfaces-vlans">
+      <encap>
+        <single-tagged>
+          <vlan-id>40</vlan-id>
+        </single-tagged>
+      </encap>
+    </vlan>
+  </subinterface>
+  <vlan-tagging xmlns="urn:nokia.com:srlinux:chassis:interfaces-vlans">true</vlan-tagging>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>ethernet-1/49</name>
+  <description>Link to spine1 [eth1/1]</description>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>0</index>
+    <description>Link to spine1 [eth1/1]</description>
+    <admin-state>enable</admin-state>
+    <ip-mtu>9000</ip-mtu>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.100.0.226/31</ip-prefix>
+      </address>
+    </ipv4>
+  </subinterface>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>ethernet-1/50</name>
+  <description>Link to spine2 [ge-0/0/0]</description>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>0</index>
+    <description>Link to spine2 [ge-0/0/0]</description>
+    <admin-state>enable</admin-state>
+    <ip-mtu>9000</ip-mtu>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.100.0.228/31</ip-prefix>
+      </address>
+    </ipv4>
+  </subinterface>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>ethernet-1/51</name>
+  <description>Link to spine3 [Ethernet1]</description>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>0</index>
+    <description>Link to spine3 [Ethernet1]</description>
+    <admin-state>enable</admin-state>
+    <ip-mtu>9000</ip-mtu>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.100.0.230/31</ip-prefix>
+      </address>
+    </ipv4>
+  </subinterface>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>irb0</name>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>5909</index>
+    <admin-state>enable</admin-state>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.10.10.1/24</ip-prefix>
+        <anycast-gw>true</anycast-gw>
+      </address>
+      <arp xmlns="urn:nokia.com:srlinux:arp-nd:interfaces-nbr">
+        <learn-unsolicited>true</learn-unsolicited>
+        <host-route>
+          <populate>
+            <route-type>dynamic</route-type>
+          </populate>
+        </host-route>
+        <evpn xmlns="urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn">
+          <advertise>
+            <route-type>dynamic</route-type>
+          </advertise>
+        </evpn>
+      </arp>
+    </ipv4>
+    <anycast-gw>
+      <virtual-router-id>1</virtual-router-id>
+      <anycast-gw-mac>02:dc:00:00:00:01</anycast-gw-mac>
+    </anycast-gw>
+  </subinterface>
+  <subinterface>
+    <index>6044</index>
+    <admin-state>enable</admin-state>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.20.20.1/24</ip-prefix>
+        <anycast-gw>true</anycast-gw>
+      </address>
+      <arp xmlns="urn:nokia.com:srlinux:arp-nd:interfaces-nbr">
+        <learn-unsolicited>true</learn-unsolicited>
+        <host-route>
+          <populate>
+            <route-type>dynamic</route-type>
+          </populate>
+        </host-route>
+        <evpn xmlns="urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn">
+          <advertise>
+            <route-type>dynamic</route-type>
+          </advertise>
+        </evpn>
+      </arp>
+    </ipv4>
+    <anycast-gw>
+      <virtual-router-id>1</virtual-router-id>
+      <anycast-gw-mac>02:dc:00:00:00:01</anycast-gw-mac>
+    </anycast-gw>
+  </subinterface>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>mgmt0</name>
+  <admin-state>enable</admin-state>
+  <subinterface>
+    <index>0</index>
+    <admin-state>enable</admin-state>
+    <ipv4>
+      <admin-state>enable</admin-state>
+    </ipv4>
+    <ipv6>
+      <admin-state>enable</admin-state>
+    </ipv6>
+  </subinterface>
+</interface>
+<interface xmlns="urn:nokia.com:srlinux:chassis:interfaces">
+  <name>system0</name>
+  <subinterface>
+    <index>0</index>
+    <ipv4>
+      <admin-state>enable</admin-state>
+      <address>
+        <ip-prefix>10.0.0.1/32</ip-prefix>
+      </address>
+    </ipv4>
+  </subinterface>
+</interface>
+<network-instance xmlns="urn:nokia.com:srlinux:net-inst:network-instance">
+  <name>default</name>
+  <interface>
+    <name>ethernet-1/49.0</name>
+  </interface>
+  <interface>
+    <name>ethernet-1/50.0</name>
+  </interface>
+  <interface>
+    <name>ethernet-1/51.0</name>
+  </interface>
+  <interface>
+    <name>system0.0</name>
+  </interface>
+  <protocols>
+    <bgp xmlns="urn:nokia.com:srlinux:bgp:bgp">
+      <autonomous-system>4200000001</autonomous-system>
+      <router-id>10.0.0.1</router-id>
+      <afi-safi>
+        <afi-safi-name xmlns:srl_nokia-common="urn:nokia.com:srlinux:general:common">srl_nokia-common:evpn</afi-safi-name>
+        <admin-state>enable</admin-state>
+        <evpn>
+          <rapid-update>true</rapid-update>
+        </evpn>
+      </afi-safi>
+      <afi-safi>
+        <afi-safi-name xmlns:srl_nokia-common="urn:nokia.com:srlinux:general:common">srl_nokia-common:ipv4-unicast</afi-safi-name>
+        <admin-state>enable</admin-state>
+        <multipath>
+          <ebgp>
+            <maximum-paths>64</maximum-paths>
+          </ebgp>
+        </multipath>
+      </afi-safi>
+      <group>
+        <group-name>fabric</group-name>
+        <export-policy>export-loopbacks</export-policy>
+        <import-policy>accept-all</import-policy>
+      </group>
+      <neighbor>
+        <peer-address>10.100.0.227</peer-address>
+        <admin-state>enable</admin-state>
+        <description>Link to spine1 [eth1/1]</description>
+        <peer-as>4200100101</peer-as>
+        <peer-group>fabric</peer-group>
+      </neighbor>
+      <neighbor>
+        <peer-address>10.100.0.229</peer-address>
+        <admin-state>enable</admin-state>
+        <description>Link to spine2 [ge-0/0/0]</description>
+        <peer-as>4200100101</peer-as>
+        <peer-group>fabric</peer-group>
+        <failure-detection>
+          <enable-bfd>true</enable-bfd>
+        </failure-detection>
+      </neighbor>
+      <neighbor>
+        <peer-address>10.100.0.231</peer-address>
+        <admin-state>enable</admin-state>
+        <description>Link to spine3 [Ethernet1]</description>
+        <peer-as>4200100101</peer-as>
+        <peer-group>fabric</peer-group>
+        <failure-detection>
+          <enable-bfd>true</enable-bfd>
+        </failure-detection>
+      </neighbor>
+    </bgp>
+  </protocols>
+</network-instance>
+<network-instance xmlns="urn:nokia.com:srlinux:net-inst:network-instance">
+  <name>mgmt</name>
+  <type xmlns:srl_nokia-network-instance="urn:nokia.com:srlinux:net-inst:network-instance">srl_nokia-network-instance:ip-vrf</type>
+  <admin-state>enable</admin-state>
+  <description>Management network instance</description>
+  <interface>
+    <name>mgmt0.0</name>
+  </interface>
+</network-instance>
+<network-instance xmlns="urn:nokia.com:srlinux:net-inst:network-instance">
+  <name>t1-db</name>
+  <type xmlns:srl_nokia-network-instance="urn:nokia.com:srlinux:net-inst:network-instance">srl_nokia-network-instance:mac-vrf</type>
+  <admin-state>enable</admin-state>
+  <description>Overlay network VNI 268182</description>
+  <interface>
+    <name>ethernet-1/2.40</name>
+  </interface>
+  <interface>
+    <name>irb0.6044</name>
+  </interface>
+  <vxlan-interface>
+    <name>vxlan1.6043</name>
+  </vxlan-interface>
+  <protocols>
+    <bgp-evpn>
+      <bgp-instance xmlns="urn:nokia.com:srlinux:net-inst:bgp-evpn">
+        <id>1</id>
+        <admin-state>enable</admin-state>
+        <vxlan-interface>vxlan1.6043</vxlan-interface>
+        <evi>6043</evi>
+        <ecmp>8</ecmp>
+      </bgp-instance>
+    </bgp-evpn>
+    <bgp-vpn xmlns="urn:nokia.com:srlinux:bgp:bgp-vpn">
+      <bgp-instance>
+        <id>1</id>
+        <route-distinguisher>
+          <rd>10.0.0.1:6043</rd>
+        </route-distinguisher>
+        <route-target>
+          <export-rt>target:45278:268182</export-rt>
+          <import-rt>target:45278:268182</import-rt>
+        </route-target>
+      </bgp-instance>
+    </bgp-vpn>
+  </protocols>
+</network-instance>
+<network-instance xmlns="urn:nokia.com:srlinux:net-inst:network-instance">
+  <name>t1-main</name>
+  <type xmlns:srl_nokia-network-instance="urn:nokia.com:srlinux:net-inst:network-instance">srl_nokia-network-instance:ip-vrf</type>
+  <admin-state>enable</admin-state>
+  <description>Overlay VRF VNI 1226145</description>
+  <interface>
+    <name>irb0.5909</name>
+  </interface>
+  <interface>
+    <name>irb0.6044</name>
+  </interface>
+  <vxlan-interface>
+    <name>vxlan1.46516</name>
+  </vxlan-interface>
+  <protocols>
+    <bgp-evpn>
+      <bgp-instance xmlns="urn:nokia.com:srlinux:net-inst:bgp-evpn">
+        <id>1</id>
+        <admin-state>enable</admin-state>
+        <vxlan-interface>vxlan1.46516</vxlan-interface>
+        <evi>46516</evi>
+        <ecmp>8</ecmp>
+      </bgp-instance>
+    </bgp-evpn>
+    <bgp-vpn xmlns="urn:nokia.com:srlinux:bgp:bgp-vpn">
+      <bgp-instance>
+        <id>1</id>
+        <route-distinguisher>
+          <rd>10.0.0.1:46516</rd>
+        </route-distinguisher>
+        <route-target>
+          <export-rt>target:45278:1226145</export-rt>
+          <import-rt>target:45278:1226145</import-rt>
+        </route-target>
+      </bgp-instance>
+    </bgp-vpn>
+  </protocols>
+</network-instance>
+<network-instance xmlns="urn:nokia.com:srlinux:net-inst:network-instance">
+  <name>t1-web</name>
+  <type xmlns:srl_nokia-network-instance="urn:nokia.com:srlinux:net-inst:network-instance">srl_nokia-network-instance:mac-vrf</type>
+  <admin-state>enable</admin-state>
+  <description>Overlay network VNI 15906</description>
+  <interface>
+    <name>ethernet-1/1.30</name>
+  </interface>
+  <interface>
+    <name>irb0.5909</name>
+  </interface>
+  <vxlan-interface>
+    <name>vxlan1.15907</name>
+  </vxlan-interface>
+  <protocols>
+    <bgp-evpn>
+      <bgp-instance xmlns="urn:nokia.com:srlinux:net-inst:bgp-evpn">
+        <id>1</id>
+        <admin-state>enable</admin-state>
+        <vxlan-interface>vxlan1.15907</vxlan-interface>
+        <evi>15907</evi>
+        <ecmp>8</ecmp>
+      </bgp-instance>
+    </bgp-evpn>
+    <bgp-vpn xmlns="urn:nokia.com:srlinux:bgp:bgp-vpn">
+      <bgp-instance>
+        <id>1</id>
+        <route-distinguisher>
+          <rd>10.0.0.1:15907</rd>
+        </route-distinguisher>
+        <route-target>
+          <export-rt>target:45278:15906</export-rt>
+          <import-rt>target:45278:15906</import-rt>
+        </route-target>
+      </bgp-instance>
+    </bgp-vpn>
+  </protocols>
+</network-instance>
+<tunnel-interface xmlns="urn:nokia.com:srlinux:vxlan:tunnel-interfaces">
+  <name>vxlan1</name>
+  <vxlan-interface>
+    <index>6043</index>
+    <type xmlns:srl_nokia-interfaces="urn:nokia.com:srlinux:chassis:interfaces">srl_nokia-interfaces:bridged</type>
+    <ingress>
+      <vni>268182</vni>
+    </ingress>
+  </vxlan-interface>
+  <vxlan-interface>
+    <index>15907</index>
+    <type xmlns:srl_nokia-interfaces="urn:nokia.com:srlinux:chassis:interfaces">srl_nokia-interfaces:bridged</type>
+    <ingress>
+      <vni>15906</vni>
+    </ingress>
+  </vxlan-interface>
+  <vxlan-interface>
+    <index>46516</index>
+    <type xmlns:srl_nokia-interfaces="urn:nokia.com:srlinux:chassis:interfaces">srl_nokia-interfaces:routed</type>
+    <ingress>
+      <vni>1226145</vni>
+    </ingress>
+  </vxlan-interface>
+</tunnel-interface>
+<routing-policy xmlns="urn:nokia.com:srlinux:plcy:routing-policy">
+  <prefix-set>
+    <name>loopbacks</name>
+    <prefix>
+      <ip-prefix>10.0.0.0/16</ip-prefix>
+      <mask-length-range>32..32</mask-length-range>
+    </prefix>
+  </prefix-set>
+  <policy>
+    <name>accept-all</name>
+    <statement>
+      <name>10</name>
+      <action>
+        <policy-result>accept</policy-result>
+      </action>
+    </statement>
+  </policy>
+  <policy>
+    <name>export-loopbacks</name>
+    <statement>
+      <name>10</name>
+      <match>
+        <prefix>
+          <prefix-set>loopbacks</prefix-set>
+        </prefix>
+      </match>
+      <action>
+        <policy-result>accept</policy-result>
+      </action>
+    </statement>
+    <statement>
+      <name>20</name>
+      <match>
+        <family xmlns:srl_nokia-common="urn:nokia.com:srlinux:general:common">srl_nokia-common:evpn</family>
+      </match>
+      <action>
+        <policy-result>accept</policy-result>
+      </action>
+    </statement>
+  </policy>
+</routing-policy>
+<bfd xmlns="urn:nokia.com:srlinux:bfd:bfd">
+  <subinterface>
+    <id>ethernet-1/50.0</id>
+    <admin-state>enable</admin-state>
+    <desired-minimum-transmit-interval>1000000</desired-minimum-transmit-interval>
+    <required-minimum-receive>1000000</required-minimum-receive>
+    <detection-multiplier>3</detection-multiplier>
+  </subinterface>
+  <subinterface>
+    <id>ethernet-1/51.0</id>
+    <admin-state>enable</admin-state>
+    <desired-minimum-transmit-interval>1000000</desired-minimum-transmit-interval>
+    <required-minimum-receive>1000000</required-minimum-receive>
+    <detection-multiplier>3</detection-multiplier>
+  </subinterface>
+</bfd>

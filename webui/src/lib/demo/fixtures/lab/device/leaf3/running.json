@@ -1,0 +1,494 @@
+{
+    "junos-conf-root:configuration": {
+        "junos-conf-system:system": {
+            "host-name": "leaf3"
+        },
+        "junos-conf-routing-options:routing-options": {
+            "router-id": "10.0.0.3",
+            "autonomous-system": {
+                "as-number": "4200000003"
+            },
+            "forwarding-table": {
+                "export": [
+                    "ecmp"
+                ]
+            }
+        },
+        "junos-conf-routing-instances:routing-instances": {
+            "instance": [
+                {
+                    "name": "mgmt_junos",
+                    "routing-options": {
+                        "static": {
+                            "route": [
+                                {
+                                    "name": "0.0.0.0/0",
+                                    "next-hop": [
+                                        "172.31.43.1"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "t1-db",
+                    "instance-type": "mac-vrf",
+                    "protocols": {
+                        "evpn": {
+                            "encapsulation": "vxlan",
+                            "default-gateway": "do-not-advertise"
+                        }
+                    },
+                    "vtep-source-interface": {
+                        "interface-name": "lo0.0"
+                    },
+                    "service-type": "vlan-based",
+                    "interface": [
+                        {
+                            "name": "ge-0/0/3.40"
+                        }
+                    ],
+                    "route-distinguisher": {
+                        "rd-type": "10.0.0.3:6043"
+                    },
+                    "vrf-target": {
+                        "community": "target:45278:268182"
+                    },
+                    "vlans": {
+                        "vlan": [
+                            {
+                                "name": "t1-db",
+                                "vlan-id": "268",
+                                "interface": [
+                                    {
+                                        "name": "ge-0/0/3.40"
+                                    }
+                                ],
+                                "l3-interface": "irb.268",
+                                "vxlan": {
+                                    "vni": 268182
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "t1-main",
+                    "instance-type": "vrf",
+                    "protocols": {
+                        "evpn": {
+                            "irb-symmetric-routing": {
+                                "vni": 1226145
+                            },
+                            "ip-prefix-routes": {
+                                "advertise": "direct-nexthop",
+                                "encapsulation": "vxlan",
+                                "vni": 1226145
+                            }
+                        }
+                    },
+                    "interface": [
+                        {
+                            "name": "irb.268"
+                        },
+                        {
+                            "name": "irb.768"
+                        }
+                    ],
+                    "route-distinguisher": {
+                        "rd-type": "10.0.0.3:46516"
+                    },
+                    "vrf-target": {
+                        "community": "target:45278:1226145"
+                    }
+                },
+                {
+                    "name": "t1-web",
+                    "instance-type": "mac-vrf",
+                    "protocols": {
+                        "evpn": {
+                            "encapsulation": "vxlan",
+                            "default-gateway": "do-not-advertise"
+                        }
+                    },
+                    "vtep-source-interface": {
+                        "interface-name": "lo0.0"
+                    },
+                    "service-type": "vlan-based",
+                    "interface": [
+                        {
+                            "name": "ge-0/0/2.30"
+                        }
+                    ],
+                    "route-distinguisher": {
+                        "rd-type": "10.0.0.3:15907"
+                    },
+                    "vrf-target": {
+                        "community": "target:45278:15906"
+                    },
+                    "vlans": {
+                        "vlan": [
+                            {
+                                "name": "t1-web",
+                                "vlan-id": "768",
+                                "interface": [
+                                    {
+                                        "name": "ge-0/0/2.30"
+                                    }
+                                ],
+                                "l3-interface": "irb.768",
+                                "vxlan": {
+                                    "vni": 15906
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "junos-conf-protocols:protocols": {
+            "bgp": {
+                "group": [
+                    {
+                        "name": "fabric",
+                        "type": "external",
+                        "import": [
+                            "accept-all"
+                        ],
+                        "export": [
+                            "export-loopbacks"
+                        ],
+                        "multipath": {
+                            "multiple-as": [
+                                null
+                            ]
+                        },
+                        "neighbor": [
+                            {
+                                "name": "10.100.1.227",
+                                "description": "Link to spine2 [ge-0/0/2]",
+                                "peer-as": "4200100101",
+                                "bfd-liveness-detection": {
+                                    "minimum-interval": 1000,
+                                    "multiplier": 3
+                                }
+                            },
+                            {
+                                "name": "10.100.1.225",
+                                "description": "Link to spine1 [eth1/3]",
+                                "peer-as": "4200100101"
+                            },
+                            {
+                                "name": "10.100.1.137",
+                                "description": "Link to spine3 [Ethernet3]",
+                                "peer-as": "4200100101",
+                                "bfd-liveness-detection": {
+                                    "minimum-interval": 1000,
+                                    "multiplier": 3
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "name": "overlay",
+                        "type": "external",
+                        "multihop": {
+                            "no-nexthop-change": [
+                                null
+                            ]
+                        },
+                        "accept-remote-nexthop": [
+                            null
+                        ],
+                        "local-address": "10.0.0.3",
+                        "import": [
+                            "accept-all"
+                        ],
+                        "family": {
+                            "evpn": {
+                                "signaling": {}
+                            }
+                        },
+                        "export": [
+                            "export-loopbacks"
+                        ],
+                        "multipath": {
+                            "multiple-as": [
+                                null
+                            ]
+                        },
+                        "neighbor": [
+                            {
+                                "name": "10.0.0.11",
+                                "description": "Overlay to spine1",
+                                "peer-as": "4200100101"
+                            },
+                            {
+                                "name": "10.0.0.12",
+                                "description": "Overlay to spine2",
+                                "peer-as": "4200100101"
+                            },
+                            {
+                                "name": "10.0.0.13",
+                                "description": "Overlay to spine3",
+                                "peer-as": "4200100101"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "lldp": {
+                "port-id-subtype": "interface-name",
+                "interface": [
+                    {
+                        "name": "ge-0/0/49"
+                    },
+                    {
+                        "name": "ge-0/0/48"
+                    },
+                    {
+                        "name": "ge-0/0/3"
+                    },
+                    {
+                        "name": "ge-0/0/2"
+                    },
+                    {
+                        "name": "ge-0/0/4"
+                    }
+                ]
+            }
+        },
+        "junos-conf-policy-options:policy-options": {
+            "policy-statement": [
+                {
+                    "name": "accept-all",
+                    "term": [
+                        {
+                            "name": "all",
+                            "then": {
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ecmp",
+                    "term": [
+                        {
+                            "name": "all",
+                            "then": {
+                                "load-balance": {
+                                    "per-packet": [
+                                        null
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "export-loopbacks",
+                    "term": [
+                        {
+                            "name": "loopbacks",
+                            "from": {
+                                "route-filter": [
+                                    {
+                                        "address": "10.0.0.0/16",
+                                        "choice-ident": "prefix-length-range",
+                                        "choice-value": "/32-/32"
+                                    }
+                                ]
+                            },
+                            "then": {
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        },
+                        {
+                            "name": "evpn",
+                            "from": {
+                                "family": "evpn"
+                            },
+                            "then": {
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "junos-conf-interfaces:interfaces": {
+            "interface": [
+                {
+                    "name": "ge-0/0/2",
+                    "description": "Server server3 [eth1] (single-homed)",
+                    "flexible-vlan-tagging": [
+                        null
+                    ],
+                    "encapsulation": "flexible-ethernet-services",
+                    "unit": [
+                        {
+                            "name": "30",
+                            "encapsulation": "vlan-bridge",
+                            "vlan-id": "30"
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/3",
+                    "description": "Server dbserver3 [eth1] (single-homed)",
+                    "flexible-vlan-tagging": [
+                        null
+                    ],
+                    "encapsulation": "flexible-ethernet-services",
+                    "unit": [
+                        {
+                            "name": "40",
+                            "encapsulation": "vlan-bridge",
+                            "vlan-id": "40"
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/4",
+                    "description": "Link to spine3 [Ethernet3]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to spine3 [Ethernet3]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.1.136/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/48",
+                    "description": "Link to spine1 [eth1/3]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to spine1 [eth1/3]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.1.224/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/49",
+                    "description": "Link to spine2 [ge-0/0/2]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to spine2 [ge-0/0/2]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.1.226/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "fxp0",
+                    "unit": [
+                        {
+                            "name": "0",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "172.31.43.13/24"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "irb",
+                    "unit": [
+                        {
+                            "name": "268",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.20.20.1/24"
+                                        }
+                                    ]
+                                }
+                            },
+                            "mac": "02:dc:00:00:00:01"
+                        },
+                        {
+                            "name": "768",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.10.10.1/24"
+                                        }
+                                    ]
+                                }
+                            },
+                            "mac": "02:dc:00:00:00:01"
+                        }
+                    ]
+                },
+                {
+                    "name": "lo0",
+                    "unit": [
+                        {
+                            "name": "0",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.0.0.3/32"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "junos-conf-chassis:chassis": {
+            "aggregated-devices": {
+                "ethernet": {
+                    "device-count": 128
+                }
+            }
+        }
+    }
+}

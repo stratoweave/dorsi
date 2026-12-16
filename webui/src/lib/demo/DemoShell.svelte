@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
+  import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
 
   import { refreshQueues } from '$lib/core/orchestron/poll-store';
-  import { appPathname } from '$lib/core/util/nav';
+  import { appHref, appPathname } from '$lib/core/util/nav';
+  import { DEMO_EXAMPLES } from '$lib/demo/examples';
   import { resetDemoState } from '$lib/demo/state';
   import Tour from '$lib/demo/tour/Tour.svelte';
   import { isTourDone, startTour } from '$lib/demo/tour/tour-state.svelte';
 
-  const TUTORIAL_URL = 'https://www.stratoweave.org/tutorials/exploring-the-webui/';
+  const GUIDE_URL = 'https://github.com/stratoweave/dorsi/blob/main/docs/demo.md';
 
   let resetting = $state(false);
 
@@ -23,6 +24,28 @@
       void startTour(0);
     }
   });
+
+  let exampleId = $state('');
+
+  /** Open Apply Config with an example in its editor, ready to apply. */
+  async function loadExample(id: string): Promise<void> {
+    exampleId = '';
+    const example = DEMO_EXAMPLES.find((item) => item.id === id);
+    if (!example) return;
+    await goto(appHref('/configure'));
+    for (let tries = 0; tries < 40; tries++) {
+      const editor = document.getElementById('cfs-payload');
+      if (editor instanceof HTMLTextAreaElement) {
+        editor.value = JSON.stringify(example.payload, null, 2);
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        editor.focus();
+        editor.setSelectionRange(0, 0);
+        editor.scrollTop = 0;
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
 
   async function handleReset(): Promise<void> {
     resetting = true;
@@ -39,16 +62,27 @@
 <div class="demo-bar" role="note" aria-label="Demo mode">
   <span class="demo-bar__badge">Demo</span>
   <span class="demo-bar__text">
-    Interactive demo — simulated data, nothing here touches a real network.
+    Interactive demo on data captured from a DORSI lab: nothing here touches a real network.
   </span>
   <div class="demo-bar__actions">
+    <select
+      class="demo-bar__examples"
+      aria-label="Try a change"
+      bind:value={exampleId}
+      onchange={() => void loadExample(exampleId)}
+    >
+      <option value="" disabled>Try a change…</option>
+      {#each DEMO_EXAMPLES as example (example.id)}
+        <option value={example.id}>{example.label}</option>
+      {/each}
+    </select>
     <button class="btn btn-ghost btn-sm" type="button" onclick={() => void startTour(0)}>
       Restart tour
     </button>
     <button class="btn btn-ghost btn-sm" type="button" disabled={resetting} onclick={handleReset}>
       {resetting ? 'Resetting…' : 'Reset data'}
     </button>
-    <a class="demo-bar__link" href={TUTORIAL_URL} target="_blank" rel="noopener">Tutorial ↗</a>
+    <a class="demo-bar__link" href={GUIDE_URL} target="_blank" rel="noopener">Lab walk-through ↗</a>
   </div>
 </div>
 
@@ -96,6 +130,16 @@
     gap: 6px;
     margin-left: auto;
     flex-shrink: 0;
+  }
+
+  .demo-bar__examples {
+    max-width: 210px;
+    padding: 3px 6px;
+    border: 1px solid var(--sw-border-subtle);
+    border-radius: 6px;
+    background: var(--sw-bg-surface);
+    color: var(--sw-text-secondary);
+    font: inherit;
   }
 
   .demo-bar__link {

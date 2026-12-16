@@ -17,6 +17,8 @@ function contentVersion() {
   const walk = (rel) => {
     const abs = fileURLToPath(new URL('./' + rel, import.meta.url));
     if (!existsSync(abs)) return;
+    // The demo is not part of the embedded UI: changing it must not change the version.
+    if (rel === 'src/lib/demo') return;
     if (statSync(abs).isDirectory()) {
       for (const name of readdirSync(abs).sort()) walk(rel + '/' + name);
       return;
@@ -41,8 +43,15 @@ const demo = process.env.PUBLIC_DEMO === '1';
 const config = {
   preprocess: vitePreprocess(),
   kit: {
-    adapter: adapterStatic({ fallback: 'index.html' }),
-    ...(demo ? { router: { type: 'hash' } } : {}),
+    // The demo goes to build-demo/: build/ is what the dorsi binary embeds.
+    adapter: adapterStatic({
+      pages: demo ? 'build-demo' : 'build',
+      assets: demo ? 'build-demo' : 'build',
+      fallback: 'index.html'
+    }),
+    // The demo keeps its files in app/, not _app/: hosts such as GitHub Pages
+    // (Jekyll) and claude.ai artifacts skip or refuse names starting with _.
+    ...(demo ? { router: { type: 'hash' }, appDir: 'app' } : {}),
     // The default version name is Date.now(), which lands in
     // _app/version.json AND in a content-hashed chunk, renaming every hashed
     // file on each rebuild — the embedded-assets pipeline (make gen-webui +

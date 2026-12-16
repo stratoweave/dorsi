@@ -69,28 +69,52 @@ make gen-webui   # checks and builds webui/ into webui/build/
 ```
 
 `gen-webui` writes the sha256 of the sources (every file under `webui/` that
-git tracks or would track, but `build/` and Markdown files) to
+git tracks or would track, but `build/`, Markdown files and the demo) to
 `build.source-sha256`. CI
 (`make check-webui-source`) fails when the sources have changed since, so a
 release never embeds a stale UI. It cannot compare `build/` itself: the
 bundle differs between machines, even with the same Bun (the numbering of
 its pages). CI uses the Bun of `.bun-version`; use that one too.
 
-`build:demo` writes the demo into the same `build/`: run `make gen-webui`
-again before you commit.
 Binary files such as images are inlined into the bundle: the logo is
 imported in Svelte and inlined as a data URI via `assetsInlineLimit` in
 `vite.config.ts`.
 
 ## Demo
 
-The static demo uses in-memory sample data and does not require DORSI:
+The demo is the same UI on data captured from a DORSI lab, without DORSI or
+switches: a mock in `src/lib/demo` answers every API request in the browser
+and keeps changes in memory until "Reset data". It has a short guided tour.
 
 ```bash
 cd webui
-bun run build:demo
-PUBLIC_DEMO=1 bun run dev
+PUBLIC_DEMO=1 bun run dev   # http://localhost:5173
+bun run build:demo          # the static site, in build-demo/
 ```
 
-`build:demo` writes the deployable static site to `build/`. Demo mode powers
-the [interactive tour](https://www.stratoweave.org/tutorials/exploring-the-webui/).
+`build-demo/` is self-contained and uses relative paths: copy it to any web
+server directory. The normal build leaves the demo out (`vite.config.ts`
+puts stubs in its place), so the demo is not in the dorsi binary, and
+changing it needs no `make gen-webui`.
+
+The data in `src/lib/demo/fixtures/lab` comes from
+`test/fabric-3stage-mixed-all` (four vendors). To refresh it from a running
+lab (only GET requests; passwords are masked):
+
+```bash
+rm -rf src/lib/demo/fixtures/lab
+scripts/capture-demo-data.sh http://127.0.0.1:3000 src/lib/demo/fixtures/lab
+```
+
+What the mock does: RESTCONF GET, PUT and DELETE of switches, links and
+servers, and PATCH of `/restconf/data` in JSON or XML (such as
+`test/fabric-3stage/demo-add-network.xml`). Each change is checked first by
+`src/lib/demo/validate.ts`, a port of the checks of `src/dorsi/underlay.act`
+and `src/dorsi/overlay.act` with their messages (not those that need derived
+VNIs or internal VLANs), and refused as a whole like DORSI does: status 500,
+`fabric dc1 is invalid:` and every reason. A valid change keeps a new network
+on the leaves of its servers, and each touched switch logs a `sent`. The
+device configurations and layers stay as captured. "Try a change" in the demo
+bar loads one valid and two refused examples (`src/lib/demo/examples.ts`)
+into Apply Config. When you change a check in `src/dorsi`, change it there
+too.

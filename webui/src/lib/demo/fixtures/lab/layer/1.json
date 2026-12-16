@@ -1,0 +1,979 @@
+{
+    "stratoweave-rfs:device": [
+        {
+            "name": "leaf4",
+            "type": "AristaEOS_4_36_3_2M",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.14"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "spine3",
+            "type": "AristaEOS_4_36_3_2M",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.23"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "leaf1",
+            "type": "NokiaSRLinux_25_3_2",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.11"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "leaf2",
+            "type": "CiscoNXOS_10_6_4M",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.12"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "spine2",
+            "type": "JuniperVJunosSwitch_24_4R2_23",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.22"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "spine1",
+            "type": "CiscoNXOS_10_6_4M",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.21"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        },
+        {
+            "name": "leaf3",
+            "type": "JuniperVJunosSwitch_24_4R2_23",
+            "address": [
+                {
+                    "name": "oob",
+                    "address": "172.31.43.13"
+                }
+            ],
+            "credentials": {
+                "username": "clab",
+                "password": "********"
+            },
+            "mock": {
+                "enabled": false
+            }
+        }
+    ],
+    "stratoweave-rfs:rfs": [
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200000004,
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.4",
+                    "management-address": "172.31.43.14/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "Ethernet49",
+                        "Ethernet50",
+                        "Ethernet51"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.4"
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [
+                {
+                    "name": "t1-db",
+                    "vni": 268182,
+                    "evi": 6043,
+                    "route-distinguisher": "10.0.0.4:6043",
+                    "route-target": "target:45278:268182",
+                    "vlan": 268,
+                    "irb": {
+                        "index": 6044,
+                        "gateway": "10.20.20.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "Ethernet2",
+                            "vlan": 40
+                        }
+                    ]
+                },
+                {
+                    "name": "t1-web",
+                    "vni": 15906,
+                    "evi": 15907,
+                    "route-distinguisher": "10.0.0.4:15907",
+                    "route-target": "target:45278:15906",
+                    "vlan": 768,
+                    "irb": {
+                        "index": 5909,
+                        "gateway": "10.10.10.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "Ethernet1",
+                            "vlan": 30
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:ip-vrf": [
+                {
+                    "name": "t1-main",
+                    "vni": 1226145,
+                    "evi": 46516,
+                    "route-distinguisher": "10.0.0.4:46516",
+                    "route-target": "target:45278:1226145",
+                    "irb-interface": [
+                        "Vlan768",
+                        "Vlan268"
+                    ]
+                }
+            ],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "Ethernet49",
+                    "ipv4-address": "10.100.2.98",
+                    "remote": {
+                        "device": "spine1",
+                        "interface": "eth1/4"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.99",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "Ethernet51",
+                    "ipv4-address": "10.100.2.102",
+                    "remote": {
+                        "device": "spine3",
+                        "interface": "Ethernet4"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.103",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "Ethernet50",
+                    "ipv4-address": "10.100.2.100",
+                    "remote": {
+                        "device": "spine2",
+                        "interface": "ge-0/0/3"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.101",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [
+                {
+                    "name": "Ethernet1",
+                    "server": "server4",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                },
+                {
+                    "name": "Ethernet2",
+                    "server": "dbserver4",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                }
+            ],
+            "name": "leaf4"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200100101,
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.13",
+                    "management-address": "172.31.43.23/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "Ethernet1",
+                        "Ethernet2",
+                        "Ethernet3",
+                        "Ethernet4"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.13",
+                    "overlay-peer": [
+                        {
+                            "address": "10.0.0.3",
+                            "asn": 4200000003,
+                            "device": "leaf3"
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [],
+            "dorsi-rfs:ip-vrf": [],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "Ethernet3",
+                    "ipv4-address": "10.100.1.137",
+                    "remote": {
+                        "device": "leaf3",
+                        "interface": "ge-0/0/4"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.136",
+                        "peer-asn": 4200000003,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "Ethernet1",
+                    "ipv4-address": "10.100.0.231",
+                    "remote": {
+                        "device": "leaf1",
+                        "interface": "ethernet-1/51"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.230",
+                        "peer-asn": 4200000001,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "Ethernet2",
+                    "ipv4-address": "10.100.1.11",
+                    "remote": {
+                        "device": "leaf2",
+                        "interface": "eth1/5"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.10",
+                        "peer-asn": 4200000002,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "Ethernet4",
+                    "ipv4-address": "10.100.2.103",
+                    "remote": {
+                        "device": "leaf4",
+                        "interface": "Ethernet51"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.102",
+                        "peer-asn": 4200000004,
+                        "bfd": true
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [],
+            "name": "spine3"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200000001,
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.1",
+                    "management-address": "172.31.43.11/24",
+                    "drain": false,
+                    "fabric-port": [
+                        "ethernet-1/49",
+                        "ethernet-1/50",
+                        "ethernet-1/51"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.1"
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [
+                {
+                    "name": "t1-db",
+                    "vni": 268182,
+                    "evi": 6043,
+                    "route-distinguisher": "10.0.0.1:6043",
+                    "route-target": "target:45278:268182",
+                    "vlan": 268,
+                    "irb": {
+                        "index": 6044,
+                        "gateway": "10.20.20.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "ethernet-1/2",
+                            "vlan": 40
+                        }
+                    ]
+                },
+                {
+                    "name": "t1-web",
+                    "vni": 15906,
+                    "evi": 15907,
+                    "route-distinguisher": "10.0.0.1:15907",
+                    "route-target": "target:45278:15906",
+                    "vlan": 768,
+                    "irb": {
+                        "index": 5909,
+                        "gateway": "10.10.10.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "ethernet-1/1",
+                            "vlan": 30
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:ip-vrf": [
+                {
+                    "name": "t1-main",
+                    "vni": 1226145,
+                    "evi": 46516,
+                    "route-distinguisher": "10.0.0.1:46516",
+                    "route-target": "target:45278:1226145",
+                    "irb-interface": [
+                        "irb0.5909",
+                        "irb0.6044"
+                    ]
+                }
+            ],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "ethernet-1/51",
+                    "ipv4-address": "10.100.0.230",
+                    "remote": {
+                        "device": "spine3",
+                        "interface": "Ethernet1"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.231",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "ethernet-1/49",
+                    "ipv4-address": "10.100.0.226",
+                    "remote": {
+                        "device": "spine1",
+                        "interface": "eth1/1"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.227",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "ethernet-1/50",
+                    "ipv4-address": "10.100.0.228",
+                    "remote": {
+                        "device": "spine2",
+                        "interface": "ge-0/0/0"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.229",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [
+                {
+                    "name": "ethernet-1/2",
+                    "server": "dbserver1",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                },
+                {
+                    "name": "ethernet-1/1",
+                    "server": "server1",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                }
+            ],
+            "name": "leaf1"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200000002,
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.2",
+                    "management-address": "172.31.43.12/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "eth1/1",
+                        "eth1/2",
+                        "eth1/5"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.2"
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [
+                {
+                    "name": "t1-db",
+                    "vni": 268182,
+                    "evi": 6043,
+                    "route-distinguisher": "10.0.0.2:6043",
+                    "route-target": "target:45278:268182",
+                    "vlan": 40,
+                    "irb": {
+                        "index": 6044,
+                        "gateway": "10.20.20.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "eth1/4",
+                            "vlan": 40
+                        }
+                    ]
+                },
+                {
+                    "name": "t1-web",
+                    "vni": 15906,
+                    "evi": 15907,
+                    "route-distinguisher": "10.0.0.2:15907",
+                    "route-target": "target:45278:15906",
+                    "vlan": 30,
+                    "irb": {
+                        "index": 5909,
+                        "gateway": "10.10.10.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "eth1/3",
+                            "vlan": 30
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:ip-vrf": [
+                {
+                    "name": "t1-main",
+                    "vni": 1226145,
+                    "evi": 46516,
+                    "route-distinguisher": "10.0.0.2:46516",
+                    "route-target": "target:45278:1226145",
+                    "irb-interface": [
+                        "vlan30",
+                        "vlan40"
+                    ],
+                    "vlan": 506
+                }
+            ],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "eth1/1",
+                    "ipv4-address": "10.100.1.2",
+                    "remote": {
+                        "device": "spine1",
+                        "interface": "eth1/2"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.3",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "eth1/2",
+                    "ipv4-address": "10.100.1.4",
+                    "remote": {
+                        "device": "spine2",
+                        "interface": "ge-0/0/1"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.5",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "eth1/5",
+                    "ipv4-address": "10.100.1.10",
+                    "remote": {
+                        "device": "spine3",
+                        "interface": "Ethernet2"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.11",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [
+                {
+                    "name": "eth1/4",
+                    "server": "dbserver2",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false,
+                    "trunk-vlan": [
+                        40
+                    ]
+                },
+                {
+                    "name": "eth1/3",
+                    "server": "server2",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false,
+                    "trunk-vlan": [
+                        30
+                    ]
+                }
+            ],
+            "name": "leaf2"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200100101,
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.12",
+                    "management-address": "172.31.43.22/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "ge-0/0/0",
+                        "ge-0/0/1",
+                        "ge-0/0/2",
+                        "ge-0/0/3"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.12",
+                    "overlay-peer": [
+                        {
+                            "address": "10.0.0.3",
+                            "asn": 4200000003,
+                            "device": "leaf3"
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [],
+            "dorsi-rfs:ip-vrf": [],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "ge-0/0/3",
+                    "ipv4-address": "10.100.2.101",
+                    "remote": {
+                        "device": "leaf4",
+                        "interface": "Ethernet50"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.100",
+                        "peer-asn": 4200000004,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "ge-0/0/1",
+                    "ipv4-address": "10.100.1.5",
+                    "remote": {
+                        "device": "leaf2",
+                        "interface": "eth1/2"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.4",
+                        "peer-asn": 4200000002,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "ge-0/0/0",
+                    "ipv4-address": "10.100.0.229",
+                    "remote": {
+                        "device": "leaf1",
+                        "interface": "ethernet-1/50"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.228",
+                        "peer-asn": 4200000001,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "ge-0/0/2",
+                    "ipv4-address": "10.100.1.227",
+                    "remote": {
+                        "device": "leaf3",
+                        "interface": "ge-0/0/49"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.226",
+                        "peer-asn": 4200000003,
+                        "bfd": true
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [],
+            "name": "spine2"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200100101,
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.11",
+                    "management-address": "172.31.43.21/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "eth1/1",
+                        "eth1/2",
+                        "eth1/3",
+                        "eth1/4"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "spine",
+                    "ipv4-address": "10.0.0.11",
+                    "overlay-peer": [
+                        {
+                            "address": "10.0.0.3",
+                            "asn": 4200000003,
+                            "device": "leaf3"
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [],
+            "dorsi-rfs:ip-vrf": [],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "eth1/1",
+                    "ipv4-address": "10.100.0.227",
+                    "remote": {
+                        "device": "leaf1",
+                        "interface": "ethernet-1/49"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.0.226",
+                        "peer-asn": 4200000001,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "eth1/2",
+                    "ipv4-address": "10.100.1.3",
+                    "remote": {
+                        "device": "leaf2",
+                        "interface": "eth1/1"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.2",
+                        "peer-asn": 4200000002,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "eth1/4",
+                    "ipv4-address": "10.100.2.99",
+                    "remote": {
+                        "device": "leaf4",
+                        "interface": "Ethernet49"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.2.98",
+                        "peer-asn": 4200000004,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "eth1/3",
+                    "ipv4-address": "10.100.1.225",
+                    "remote": {
+                        "device": "leaf3",
+                        "interface": "ge-0/0/48"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.224",
+                        "peer-asn": 4200000003,
+                        "bfd": false
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [],
+            "name": "spine1"
+        },
+        {
+            "dorsi-rfs:fabric-base-config": [
+                {
+                    "name": "base",
+                    "asn": 4200000003,
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.3",
+                    "management-address": "172.31.43.13/24",
+                    "management-gateway": "172.31.43.1",
+                    "drain": false,
+                    "fabric-port": [
+                        "ge-0/0/48",
+                        "ge-0/0/49",
+                        "ge-0/0/4"
+                    ],
+                    "config-check-interval": 60
+                }
+            ],
+            "dorsi-rfs:fabric-evpn": [
+                {
+                    "name": "evpn",
+                    "role": "leaf",
+                    "ipv4-address": "10.0.0.3",
+                    "overlay-peer": [
+                        {
+                            "address": "10.0.0.11",
+                            "asn": 4200100101,
+                            "device": "spine1"
+                        },
+                        {
+                            "address": "10.0.0.12",
+                            "asn": 4200100101,
+                            "device": "spine2"
+                        },
+                        {
+                            "address": "10.0.0.13",
+                            "asn": 4200100101,
+                            "device": "spine3"
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:mac-vrf": [
+                {
+                    "name": "t1-db",
+                    "vni": 268182,
+                    "evi": 6043,
+                    "route-distinguisher": "10.0.0.3:6043",
+                    "route-target": "target:45278:268182",
+                    "vlan": 268,
+                    "irb": {
+                        "index": 6044,
+                        "gateway": "10.20.20.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "ge-0/0/3",
+                            "vlan": 40
+                        }
+                    ]
+                },
+                {
+                    "name": "t1-web",
+                    "vni": 15906,
+                    "evi": 15907,
+                    "route-distinguisher": "10.0.0.3:15907",
+                    "route-target": "target:45278:15906",
+                    "vlan": 768,
+                    "irb": {
+                        "index": 5909,
+                        "gateway": "10.10.10.1/24",
+                        "vrf": "t1-main"
+                    },
+                    "interface": [
+                        {
+                            "name": "ge-0/0/2",
+                            "vlan": 30
+                        }
+                    ]
+                }
+            ],
+            "dorsi-rfs:ip-vrf": [
+                {
+                    "name": "t1-main",
+                    "vni": 1226145,
+                    "evi": 46516,
+                    "route-distinguisher": "10.0.0.3:46516",
+                    "route-target": "target:45278:1226145",
+                    "irb-interface": [
+                        "irb.768",
+                        "irb.268"
+                    ]
+                }
+            ],
+            "dorsi-rfs:server-lag": [],
+            "dorsi-rfs:fabric-interface": [
+                {
+                    "name": "ge-0/0/48",
+                    "ipv4-address": "10.100.1.224",
+                    "remote": {
+                        "device": "spine1",
+                        "interface": "eth1/3"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.225",
+                        "peer-asn": 4200100101,
+                        "bfd": false
+                    }
+                },
+                {
+                    "name": "ge-0/0/4",
+                    "ipv4-address": "10.100.1.136",
+                    "remote": {
+                        "device": "spine3",
+                        "interface": "Ethernet3"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.137",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                },
+                {
+                    "name": "ge-0/0/49",
+                    "ipv4-address": "10.100.1.226",
+                    "remote": {
+                        "device": "spine2",
+                        "interface": "ge-0/0/2"
+                    },
+                    "bgp": {
+                        "peer-address": "10.100.1.227",
+                        "peer-asn": 4200100101,
+                        "bfd": true
+                    }
+                }
+            ],
+            "dorsi-rfs:server-port": [
+                {
+                    "name": "ge-0/0/3",
+                    "server": "dbserver3",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                },
+                {
+                    "name": "ge-0/0/2",
+                    "server": "server3",
+                    "server-port": "eth1",
+                    "profile": "single-homed",
+                    "shutdown": false
+                }
+            ],
+            "name": "leaf3"
+        }
+    ]
+}

@@ -1,0 +1,1197 @@
+{
+    "Cisco-NX-OS-device:System": {
+        "name": "leaf2",
+        "evpn-items": {
+            "bdevi-items": {
+                "BDEvi-list": [
+                    {
+                        "encap": "vxlan-15906",
+                        "rd": "rd:ipv4-nn2:10.0.0.2:15907",
+                        "rttp-items": {
+                            "RttP-list": [
+                                {
+                                    "type": "import",
+                                    "ent-items": {
+                                        "RttEntry-list": [
+                                            {
+                                                "rtt": "route-target:as2-nn2:45278:15906"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "export",
+                                    "ent-items": {
+                                        "RttEntry-list": [
+                                            {
+                                                "rtt": "route-target:as2-nn2:45278:15906"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "encap": "vxlan-268182",
+                        "rd": "rd:ipv4-nn2:10.0.0.2:6043",
+                        "rttp-items": {
+                            "RttP-list": [
+                                {
+                                    "type": "import",
+                                    "ent-items": {
+                                        "RttEntry-list": [
+                                            {
+                                                "rtt": "route-target:as2-nn4:45278:268182"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "export",
+                                    "ent-items": {
+                                        "RttEntry-list": [
+                                            {
+                                                "rtt": "route-target:as2-nn4:45278:268182"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        "hmm-items": {
+            "fwdinst-items": {
+                "if-items": {
+                    "FwdIf-list": [
+                        {
+                            "id": "vlan30",
+                            "mode": "anycastGW"
+                        },
+                        {
+                            "id": "vlan40",
+                            "mode": "anycastGW"
+                        }
+                    ]
+                },
+                "amac": "02:DC:00:00:00:01"
+            }
+        },
+        "bgp-items": {
+            "inst-items": {
+                "asn": "4200000002",
+                "dom-items": {
+                    "Dom-list": [
+                        {
+                            "name": "t1-main",
+                            "af-items": {
+                                "DomAf-list": [
+                                    {
+                                        "type": "ipv4-ucast",
+                                        "advertL2vpnEvpn": "enabled",
+                                        "interleak-items": {
+                                            "InterLeakP-list": [
+                                                {
+                                                    "proto": "direct",
+                                                    "inst": "none",
+                                                    "rtMap": "accept-all",
+                                                    "asn": "none"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "name": "default",
+                            "peer-items": {
+                                "Peer-list": [
+                                    {
+                                        "addr": "10.100.1.3",
+                                        "name": "Link to spine1 [eth1/2]",
+                                        "asn": "4200100101",
+                                        "peerImp": "fabric"
+                                    },
+                                    {
+                                        "addr": "10.100.1.11",
+                                        "name": "Link to spine3 [Ethernet2]",
+                                        "asn": "4200100101",
+                                        "peerImp": "fabric"
+                                    },
+                                    {
+                                        "addr": "10.100.1.5",
+                                        "name": "Link to spine2 [ge-0/0/1]",
+                                        "asn": "4200100101",
+                                        "peerImp": "fabric"
+                                    }
+                                ]
+                            },
+                            "rtrId": "10.0.0.2",
+                            "peercont-items": {
+                                "PeerCont-list": [
+                                    {
+                                        "name": "fabric",
+                                        "kaIntvl": 3,
+                                        "holdIntvl": 9,
+                                        "af-items": {
+                                            "PeerAf-list": [
+                                                {
+                                                    "type": "l2vpn-evpn",
+                                                    "sendComExt": "enabled"
+                                                },
+                                                {
+                                                    "type": "ipv4-ucast",
+                                                    "rtctrl-items": {
+                                                        "RtCtrlP-list": [
+                                                            {
+                                                                "direction": "out",
+                                                                "rtMap": "export-loopbacks"
+                                                            },
+                                                            {
+                                                                "direction": "in",
+                                                                "rtMap": "accept-all"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            "af-items": {
+                                "DomAf-list": [
+                                    {
+                                        "type": "l2vpn-evpn"
+                                    },
+                                    {
+                                        "type": "ipv4-ucast",
+                                        "maxExtEcmp": 64,
+                                        "interleak-items": {
+                                            "InterLeakP-list": [
+                                                {
+                                                    "proto": "direct",
+                                                    "inst": "none",
+                                                    "rtMap": "export-loopbacks",
+                                                    "asn": "none"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            "gr-items": {
+                                "ctrl": ""
+                            }
+                        },
+                        {
+                            "name": "egress-loadbalance-resolution-",
+                            "af-items": {
+                                "DomAf-list": [
+                                    {
+                                        "type": "ipv4-ucast"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "bd-items": {
+            "bd-items": {
+                "BD-list": [
+                    {
+                        "fabEncap": "vlan-30",
+                        "accEncap": "vxlan-15906"
+                    },
+                    {
+                        "fabEncap": "vlan-506",
+                        "accEncap": "vxlan-1226145"
+                    },
+                    {
+                        "fabEncap": "vlan-1"
+                    },
+                    {
+                        "fabEncap": "vlan-40",
+                        "accEncap": "vxlan-268182"
+                    }
+                ]
+            }
+        },
+        "intf-items": {
+            "svi-items": {
+                "If-list": [
+                    {
+                        "id": "vlan30",
+                        "adminSt": "up",
+                        "rtvrfMbr-items": {
+                            "tDn": "/System/inst-items/Inst-list[name='t1-main']"
+                        }
+                    },
+                    {
+                        "id": "vlan506",
+                        "adminSt": "up",
+                        "rtvrfMbr-items": {
+                            "tDn": "/System/inst-items/Inst-list[name='t1-main']"
+                        }
+                    },
+                    {
+                        "id": "vlan1",
+                        "adminSt": "down"
+                    },
+                    {
+                        "id": "vlan40",
+                        "adminSt": "up",
+                        "rtvrfMbr-items": {
+                            "tDn": "/System/inst-items/Inst-list[name='t1-main']"
+                        }
+                    }
+                ]
+            },
+            "phys-items": {
+                "PhysIf-list": [
+                    {
+                        "id": "eth1/3",
+                        "descr": "Server server2 [eth1] (single-homed)",
+                        "mode": "trunk",
+                        "trunkVlans": "30",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/1",
+                        "descr": "Link to spine1 [eth1/2]",
+                        "adminSt": "up",
+                        "mtu": 9000,
+                        "layer": "Layer3",
+                        "userCfgdFlags": "admin_layer,admin_mtu,admin_state"
+                    },
+                    {
+                        "id": "eth1/2",
+                        "adminSt": "up",
+                        "mtu": 9000,
+                        "layer": "Layer3",
+                        "userCfgdFlags": "admin_layer,admin_mtu,admin_state",
+                        "descr": "Link to spine2 [ge-0/0/1]"
+                    },
+                    {
+                        "id": "eth1/4",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": "",
+                        "descr": "Server dbserver2 [eth1] (single-homed)",
+                        "mode": "trunk",
+                        "trunkVlans": "40"
+                    },
+                    {
+                        "id": "eth1/5",
+                        "adminSt": "up",
+                        "mtu": 9000,
+                        "layer": "Layer3",
+                        "userCfgdFlags": "admin_layer,admin_mtu,admin_state",
+                        "descr": "Link to spine3 [Ethernet2]"
+                    },
+                    {
+                        "id": "eth1/6",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/7",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/8",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/9",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/10",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/11",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/12",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/13",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/14",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/15",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/16",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/17",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/18",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/19",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/20",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/21",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/22",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/23",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/24",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/25",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/26",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/27",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/28",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/29",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/30",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/31",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/32",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/33",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/34",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/35",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/36",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/37",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/38",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/39",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/40",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/41",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/42",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/43",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/44",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/45",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/46",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/47",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/48",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/49",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/50",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/51",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/52",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/53",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/54",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/55",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/56",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/57",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/58",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/59",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/60",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/61",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/62",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/63",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    },
+                    {
+                        "id": "eth1/64",
+                        "adminSt": "up",
+                        "mtu": 1500,
+                        "layer": "Layer2",
+                        "userCfgdFlags": ""
+                    }
+                ]
+            },
+            "lb-items": {
+                "LbRtdIf-list": [
+                    {
+                        "id": "lo0",
+                        "adminSt": "up"
+                    }
+                ]
+            }
+        },
+        "ipv4-items": {
+            "inst-items": {
+                "dom-items": {
+                    "Dom-list": [
+                        {
+                            "name": "t1-main",
+                            "if-items": {
+                                "If-list": [
+                                    {
+                                        "id": "vlan30",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.10.10.1/24"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "id": "vlan506",
+                                        "forward": "enabled"
+                                    },
+                                    {
+                                        "id": "vlan40",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.20.20.1/24"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "name": "default",
+                            "if-items": {
+                                "If-list": [
+                                    {
+                                        "id": "eth1/1",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.100.1.2/31"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "id": "lo0",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.0.0.2/32"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "id": "eth1/5",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.100.1.10/31"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "id": "eth1/2",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.100.1.4/31"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "name": "management",
+                            "if-items": {
+                                "If-list": [
+                                    {
+                                        "id": "mgmt0",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "172.31.43.12/24"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "eps-items": {
+            "epId-items": {
+                "Ep-list": [
+                    {
+                        "epId": 1,
+                        "nws-items": {
+                            "vni-items": {
+                                "Nw-list": [
+                                    {
+                                        "vni": 15906,
+                                        "IngRepl-items": {
+                                            "proto": "bgp"
+                                        }
+                                    },
+                                    {
+                                        "vni": 1226145,
+                                        "associateVrfFlag": true
+                                    },
+                                    {
+                                        "vni": 268182,
+                                        "IngRepl-items": {
+                                            "proto": "bgp"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "adminSt": "enabled",
+                        "sourceInterface": "lo0",
+                        "hostReach": "bgp"
+                    }
+                ]
+            }
+        },
+        "inst-items": {
+            "Inst-list": [
+                {
+                    "name": "t1-main",
+                    "encap": "vxlan-1226145",
+                    "dom-items": {
+                        "Dom-list": [
+                            {
+                                "name": "t1-main",
+                                "rd": "rd:ipv4-nn2:10.0.0.2:46516",
+                                "af-items": {
+                                    "DomAf-list": [
+                                        {
+                                            "type": "ipv4-ucast",
+                                            "ctrl-items": {
+                                                "AfCtrl-list": [
+                                                    {
+                                                        "type": "l2vpn-evpn",
+                                                        "rttp-items": {
+                                                            "RttP-list": [
+                                                                {
+                                                                    "type": "import",
+                                                                    "ent-items": {
+                                                                        "RttEntry-list": [
+                                                                            {
+                                                                                "rtt": "route-target:as2-nn4:45278:1226145"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "export",
+                                                                    "ent-items": {
+                                                                        "RttEntry-list": [
+                                                                            {
+                                                                                "rtt": "route-target:as2-nn4:45278:1226145"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "default",
+                    "dom-items": {
+                        "Dom-list": [
+                            {
+                                "name": "default"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "management",
+                    "dom-items": {
+                        "Dom-list": [
+                            {
+                                "name": "management"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "egress-loadbalance-resolution-",
+                    "dom-items": {
+                        "Dom-list": [
+                            {
+                                "name": "egress-loadbalance-resolution-"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "stp-items": {
+            "inst-items": {
+                "if-items": {
+                    "If-list": [
+                        {
+                            "id": "eth1/3",
+                            "mode": "trunk"
+                        },
+                        {
+                            "id": "eth1/4",
+                            "mode": "trunk"
+                        },
+                        {
+                            "id": "eth1/6"
+                        },
+                        {
+                            "id": "eth1/7"
+                        },
+                        {
+                            "id": "eth1/8"
+                        },
+                        {
+                            "id": "eth1/9"
+                        },
+                        {
+                            "id": "eth1/10"
+                        },
+                        {
+                            "id": "eth1/11"
+                        },
+                        {
+                            "id": "eth1/12"
+                        },
+                        {
+                            "id": "eth1/13"
+                        },
+                        {
+                            "id": "eth1/14"
+                        },
+                        {
+                            "id": "eth1/15"
+                        },
+                        {
+                            "id": "eth1/16"
+                        },
+                        {
+                            "id": "eth1/17"
+                        },
+                        {
+                            "id": "eth1/18"
+                        },
+                        {
+                            "id": "eth1/19"
+                        },
+                        {
+                            "id": "eth1/20"
+                        },
+                        {
+                            "id": "eth1/21"
+                        },
+                        {
+                            "id": "eth1/22"
+                        },
+                        {
+                            "id": "eth1/23"
+                        },
+                        {
+                            "id": "eth1/24"
+                        },
+                        {
+                            "id": "eth1/25"
+                        },
+                        {
+                            "id": "eth1/26"
+                        },
+                        {
+                            "id": "eth1/27"
+                        },
+                        {
+                            "id": "eth1/28"
+                        },
+                        {
+                            "id": "eth1/29"
+                        },
+                        {
+                            "id": "eth1/30"
+                        },
+                        {
+                            "id": "eth1/31"
+                        },
+                        {
+                            "id": "eth1/32"
+                        },
+                        {
+                            "id": "eth1/33"
+                        },
+                        {
+                            "id": "eth1/34"
+                        },
+                        {
+                            "id": "eth1/35"
+                        },
+                        {
+                            "id": "eth1/36"
+                        },
+                        {
+                            "id": "eth1/37"
+                        },
+                        {
+                            "id": "eth1/38"
+                        },
+                        {
+                            "id": "eth1/39"
+                        },
+                        {
+                            "id": "eth1/40"
+                        },
+                        {
+                            "id": "eth1/41"
+                        },
+                        {
+                            "id": "eth1/42"
+                        },
+                        {
+                            "id": "eth1/43"
+                        },
+                        {
+                            "id": "eth1/44"
+                        },
+                        {
+                            "id": "eth1/45"
+                        },
+                        {
+                            "id": "eth1/46"
+                        },
+                        {
+                            "id": "eth1/47"
+                        },
+                        {
+                            "id": "eth1/48"
+                        },
+                        {
+                            "id": "eth1/49"
+                        },
+                        {
+                            "id": "eth1/50"
+                        },
+                        {
+                            "id": "eth1/51"
+                        },
+                        {
+                            "id": "eth1/52"
+                        },
+                        {
+                            "id": "eth1/53"
+                        },
+                        {
+                            "id": "eth1/54"
+                        },
+                        {
+                            "id": "eth1/55"
+                        },
+                        {
+                            "id": "eth1/56"
+                        },
+                        {
+                            "id": "eth1/57"
+                        },
+                        {
+                            "id": "eth1/58"
+                        },
+                        {
+                            "id": "eth1/59"
+                        },
+                        {
+                            "id": "eth1/60"
+                        },
+                        {
+                            "id": "eth1/61"
+                        },
+                        {
+                            "id": "eth1/62"
+                        },
+                        {
+                            "id": "eth1/63"
+                        },
+                        {
+                            "id": "eth1/64"
+                        }
+                    ]
+                }
+            }
+        },
+        "rpm-items": {
+            "rtmap-items": {
+                "Rule-list": [
+                    {
+                        "name": "export-loopbacks",
+                        "ent-items": {
+                            "Entry-list": [
+                                {
+                                    "order": 10,
+                                    "action": "permit",
+                                    "mrtdst-items": {
+                                        "rsrtDstAtt-items": {
+                                            "RsRtDstAtt-list": [
+                                                {
+                                                    "tDn": "/System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "accept-all",
+                        "ent-items": {
+                            "Entry-list": [
+                                {
+                                    "order": 10,
+                                    "action": "permit"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "pfxlistv4-items": {
+                "RuleV4-list": [
+                    {
+                        "name": "loopbacks",
+                        "ent-items": {
+                            "Entry-list": [
+                                {
+                                    "order": 5,
+                                    "pfx": "10.0.0.0/16",
+                                    "criteria": "inexact",
+                                    "fromPfxLen": 32,
+                                    "toPfxLen": 32,
+                                    "action": "permit"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}
