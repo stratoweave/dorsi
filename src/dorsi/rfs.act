@@ -899,6 +899,14 @@ _STALE_AFTER_NS = 20 * 1000000000
 # configuration of a switch, see FabricBaseConfigTransformActor
 _RESTORE_WAIT = 30
 
+# Seconds configuration may wait for a connected switch before it is checked
+# for not being applied. A switch that refuses a configuration keeps it
+# waiting in StratoWeave, and RESTCONF still answers 204 (StratoWeave #924). A
+# commit, even a first full configuration, takes far less.
+_NOT_APPLIED_AFTER = 90
+# Seconds between two such checks of a switch whose configuration still waits
+_NOT_APPLIED_RECHECK = 30
+
 
 def _srl_oper_status(root: srl25_oper_root) -> ?str:
     """The oper-state of the one interface subscribed to."""
@@ -2192,7 +2200,7 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
     StratoWeave keeps what to restore."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
-    _oper = base.FabricBaseConfig.new_state(path)
+    _oper: y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry = base.FabricBaseConfig.new_state(path)
     var _running = True
     var _interval = 0
     # Each new interval starts a new chain of checks; an older one stops
@@ -2205,6 +2213,18 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
     var _baseline: ?gdata.Node = None
     var _baseline_txid: ?str = None
     var _error_logged = False
+    # Since when configuration waits for the switch, monotonic seconds and
+    # UTC, None while nothing waits
+    var _queued_since: ?int = None
+    var _queued_since_utc: ?str = None
+    var _apply_started = False
+    # When the waiting configuration was last compared, and whether it
+    # differed from what the switch took last
+    var _compared_at: ?int = None
+    var _not_applied = False
+    # The status and count last published
+    var _published_status = ""
+    var _published_queued = -1
 
     def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
         # A failed poll leaves the interfaces as they were last seen
@@ -2219,6 +2239,67 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
                 print("FabricBaseConfigTransform {path}: EOS VLAN interfaces of its own: {found}", err=True)
                 _dynstate.eos_dynamic_vlan_interface = found
                 async update_dynstate(_dynstate)
+
+    def _waiting_differs() -> bool:
+        """Whether the newest configuration waiting for the switch differs
+        from the last one it took. When StratoWeave stops sending because the
+        switch keeps reporting what the diff removes, such as defaults of
+        NX-OS or what EOS adds of its own ("Reconciliation loop detected"),
+        the configuration waits as well but is the one the switch took."""
+        newest: ?gdata.Node = None
+        for _tid, item in dev.list_confq().items():
+            newest = item.conf
+        if newest is not None:
+            target: ?gdata.Node = dev.get_target_conf()
+            if target is not None:
+                return gdata.diff(target, newest) is not None
+            return True
+        return False
+
+    def _check_applied():
+        """Whether the switch has taken what dorsi sent it: publishes the
+        status of its configuration queue in StratoWeave, every
+        _POLL_PERIOD seconds."""
+        if not _running:
+            return
+        queued = int(dev.get_state().queue_length)
+        status = "applied"
+        if queued == 0:
+            _queued_since = None
+            _queued_since_utc = None
+            _compared_at = None
+            _not_applied = False
+        else:
+            now = time.monotonic_ns()
+            since = now
+            started = _queued_since
+            if started is not None:
+                since = started
+            else:
+                _queued_since = now
+                _queued_since_utc = utc_timestamp(time.get_realtime().0)
+            connected = len(dev.get_unconnected_adapters()) == 0
+            if not connected or now - since < _NOT_APPLIED_AFTER * 1000000000:
+                status = "pending"
+            else:
+                recheck = True
+                compared = _compared_at
+                if compared is not None:
+                    recheck = now - compared >= _NOT_APPLIED_RECHECK * 1000000000
+                if recheck:
+                    _compared_at = now
+                    _not_applied = _waiting_differs()
+                status = "not-applied" if _not_applied else "applied"
+        if status != _published_status or queued != _published_queued:
+            if status == "not-applied" and _published_status != "not-applied":
+                print("FabricBaseConfigTransform {path}: the switch has not taken its configuration for {_NOT_APPLIED_AFTER} s, {queued} waiting: see its device log", err=True)
+            _oper.state.config_apply.status = status
+            _oper.state.config_apply.queued = u64(queued)
+            _oper.state.config_apply.pending_since = _queued_since_utc
+            _published_status = status
+            _published_queued = queued
+            async update_oper(_oper)
+        after _POLL_PERIOD: _check_applied()
 
     def _schedule(generation: int):
         if _running and generation == _generation and _interval > 0:
@@ -2324,6 +2405,9 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
             eos_dst = eos436_oper.dst(eos_state_received)
             want.add(eos_dst.deliver({eos436_oper.subs.interfaces.interface.name.subscribe(period=_POLL_PERIOD)}))
         _subs.declare(want)
+        if not _apply_started:
+            _apply_started = True
+            _check_applied()
         interval = int(conf.config_check_interval)
         if interval != _interval:
             _interval = interval

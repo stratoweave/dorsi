@@ -170,6 +170,36 @@ module dorsi-rfs {
                         }
                     }
                 }
+                container config-apply {
+                    description
+                        "Whether the switch has taken the configuration that
+                         dorsi sent it.";
+                    leaf status {
+                        description
+                            "applied: the switch has the last configuration
+                             dorsi wants; pending: configuration is being
+                             sent, or waits for the switch to connect;
+                             not-applied: the switch is connected but has
+                             not taken the newest configuration for a while,
+                             usually because it refused it.";
+                        type enumeration {
+                            enum applied;
+                            enum pending;
+                            enum not-applied;
+                        }
+                    }
+                    leaf pending-since {
+                        description
+                            "Since when configuration waits, in UTC, such as
+                             2026-12-11T12:00:00Z. Absent when applied.";
+                        type string;
+                    }
+                    leaf queued {
+                        description
+                            "How many configurations wait to be sent.";
+                        type uint32;
+                    }
+                }
             }
         }
         list fabric-evpn {

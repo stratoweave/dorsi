@@ -10,6 +10,8 @@ from stratoweave.netconf.fixups.base import Fixup
 
 _NS_NC = "urn:ietf:params:xml:ns:netconf:base:1.0"
 _NS_NXOS = "http://cisco.com/ns/yang/cisco-nx-os-device"
+# The tag JunosCommitWarnings gives the warnings of a commit that was done
+COMMIT_WARNING = "commit-warning"
 
 
 class NxosGetConfigFilter(Fixup):
@@ -155,8 +157,10 @@ class JunosCommitWarnings(Fixup):
     <ok/> in the reply of a commit that succeeded. RFC 6241 allows warnings
     but sends <ok/> only when there were no errors or warnings (section 4.4),
     so Junos stretches the RFC; the reply still means that the commit was
-    done. The client takes any rpc-error as a failure. Drop the warnings of a
-    reply that has <ok/> and no error (StratoWeave #917)."""
+    done. The client takes any rpc-error as a failure. In a reply that has
+    <ok/> and no error, rename the warnings to commit-warning (StratoWeave
+    #917): the client no longer sees them, and dorsi's adapter logs them as
+    warnings of the device (commit_warnings), so that they are not lost."""
 
     def __init__(self):
         Fixup.__init__(self, "junos-commit-warnings")
@@ -176,8 +180,13 @@ class JunosCommitWarnings(Fixup):
                 warnings += 1
         if not ok or warnings == 0:
             return rpc_reply
-        rest = [c for c in rpc_reply.children if c.tag != "rpc-error"]
-        return xml.Node(rpc_reply.tag, rpc_reply.nsdefs, rpc_reply.prefix, rpc_reply.attributes, rest, rpc_reply.text, rpc_reply.tail)
+        kept: list[xml.Node] = []
+        for c in rpc_reply.children:
+            if c.tag == "rpc-error":
+                kept.append(xml.Node(COMMIT_WARNING, c.nsdefs, c.prefix, c.attributes, c.children, c.text, c.tail))
+            else:
+                kept.append(c)
+        return xml.Node(rpc_reply.tag, rpc_reply.nsdefs, rpc_reply.prefix, rpc_reply.attributes, kept, rpc_reply.text, rpc_reply.tail)
 
 
 def nxos_replace_bgp(diff: list[xml.Node], old: list[xml.Node], new: list[xml.Node]) -> list[xml.Node]:
@@ -323,6 +332,25 @@ def _is_junos(capabilities: list[str]) -> bool:
     return False
 
 
+def commit_warnings(rpc_reply: xml.Node) -> list[str]:
+    """The warnings that JunosCommitWarnings kept apart in a reply, each as
+    its path and message."""
+    res: list[str] = []
+    for c in rpc_reply.children:
+        if c.tag == COMMIT_WARNING:
+            message = ""
+            where = ""
+            for d in c.children:
+                text = d.text
+                if text is not None:
+                    if d.tag == "error-message":
+                        message = text.strip()
+                    elif d.tag == "error-path":
+                        where = text.strip()
+            res.append("{where}: {message}" if where != "" else message)
+    return res
+
+
 def _is_warning(err: xml.Node) -> bool:
     for c in err.children:
         if c.tag == "error-severity":
@@ -383,9 +411,12 @@ def _test_junos_commit_warnings():
     err = "<rpc-error><error-severity>error</error-severity></rpc-error>"
     def tags(text: str) -> list[str]:
         return [c.tag for c in fx.fix_response(xml.decode(text)).children]
-    testing.assertEqual(tags("<rpc-reply>" + warn + "<ok/></rpc-reply>"), ["ok"])
+    testing.assertEqual(tags("<rpc-reply>" + warn + "<ok/></rpc-reply>"), [COMMIT_WARNING, "ok"])
     testing.assertEqual(tags("<rpc-reply>" + warn + "</rpc-reply>"), ["rpc-error"])
     testing.assertEqual(tags("<rpc-reply>" + warn + err + "<ok/></rpc-reply>"), ["rpc-error", "rpc-error", "ok"])
+    licence = "<rpc-error><error-severity>warning</error-severity><error-path>[edit protocols]</error-path><error-message>\nrequires 'BGP' license\n</error-message></rpc-error>"
+    testing.assertEqual(commit_warnings(fx.fix_response(xml.decode("<rpc-reply>" + licence + "<ok/></rpc-reply>"))), ["[edit protocols]: requires 'BGP' license"])
+    testing.assertEqual(commit_warnings(xml.decode("<rpc-reply><ok/></rpc-reply>")), [])
 
 
 def _test_nxos_keep_vtep_container():
