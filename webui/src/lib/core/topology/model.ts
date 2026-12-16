@@ -51,6 +51,17 @@ export interface ConfigDrift {
   status: ConfigDriftStatus;
 }
 
+export type ConfigApplyStatus = 'applied' | 'pending' | 'not-applied';
+
+/** Whether a switch has taken the configuration DORSI sent it. */
+export interface ConfigApply {
+  status: ConfigApplyStatus;
+  /** Since when configuration waits, such as 2026-12-11T12:00:00Z; empty when applied. */
+  pendingSince: string;
+  /** How many configurations wait to be sent. */
+  queued: number;
+}
+
 export interface TopologySwitch {
   name: string;
   id: number | null;
@@ -63,6 +74,7 @@ export interface TopologySwitch {
   x: number;
   y: number;
   configDrift: ConfigDrift | null;
+  configApply: ConfigApply | null;
 }
 
 export interface TopologyPortLabel {
@@ -332,6 +344,12 @@ function toConfigDrift(raw: unknown): ConfigDrift | null {
   };
 }
 
+function toConfigApply(raw: unknown): ConfigApply | null {
+  const status = stringAt(raw, 'status');
+  if (status !== 'applied' && status !== 'pending' && status !== 'not-applied') return null;
+  return { status, pendingSince: stringAt(raw, 'pending-since'), queued: numberAt(raw, 'queued') ?? 0 };
+}
+
 /** The map of one fabric: its switches in tiers, the links between them and the servers below the leaves. */
 export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
   const fabric = stringAt(fabricApi, 'name');
@@ -357,7 +375,8 @@ export function buildFabricGraph(fabricApi: unknown): TopologyGraph {
       maintenance: booleanAt(entry, 'maintenance'),
       x: 0,
       y: 0,
-      configDrift: toConfigDrift(at(entry, 'state', 'config-drift'))
+      configDrift: toConfigDrift(at(entry, 'state', 'config-drift')),
+      configApply: toConfigApply(at(entry, 'state', 'config-apply'))
     };
     switches.set(name, node);
     byRole.set(role, [...(byRole.get(role) ?? []), node]);

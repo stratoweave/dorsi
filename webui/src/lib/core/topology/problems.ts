@@ -331,6 +331,30 @@ function configDriftProblem(fabric: string, node: TopologySwitch, now: number): 
   }];
 }
 
+/**
+ * A switch that is connected but has not taken its configuration for a while:
+ * usually it refused it. RESTCONF answered the change with 204 all the same,
+ * so this is where it shows.
+ */
+function configNotAppliedProblem(fabric: string, node: TopologySwitch): FoundProblem[] {
+  const apply = node.configApply;
+  if (!apply || apply.status !== 'not-applied') return [];
+  return [{
+    id: `${fabric}|${node.name}|config-not-applied`,
+    severity: 'danger',
+    fabric,
+    title: `${node.name} has not taken its configuration`,
+    detail: [
+      `${apply.queued} ${apply.queued === 1 ? 'configuration waits' : 'configurations wait'} to be sent to ${node.name}${apply.pendingSince ? ` since ${utcTime(apply.pendingSince)}` : ''}, although the switch is connected.`,
+      'The switch most likely refused it, so it keeps its earlier configuration. The change was still answered with success.'
+    ],
+    hint: `Read the reason in the device log of ${node.name}. Change the fabric so that the switch accepts it; until then later changes to ${node.name} wait too.`,
+    href: `/devices/${encodeURIComponent(node.name)}/log`,
+    target: { kind: 'switch', name: node.name },
+    view: 'underlay'
+  }];
+}
+
 /** Links whose interfaces or eBGP session keep going down and up: each change makes the fabric reconverge. */
 function flappingProblems(graph: TopologyGraph, now: number): FoundProblem[] {
   const problems: FoundProblem[] = [];
@@ -385,6 +409,7 @@ function graphProblems(graph: TopologyGraph, now: number): FabricProblem[] {
     ...links.flatMap((link) => linkProblems(graph, link)),
     ...flappingProblems(graph, now),
     ...graph.switches.flatMap((node) => configDriftProblem(graph.fabric, node, now)),
+    ...graph.switches.flatMap((node) => configNotAppliedProblem(graph.fabric, node)),
     ...graph.servers.flatMap((server) => serverProblems(graph.fabric, server, silent)),
     ...graph.overlay
       .filter((placement) => !silent.has(placement.switchName))

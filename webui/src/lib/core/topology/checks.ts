@@ -72,16 +72,17 @@ function switchesCheck(graphs: TopologyGraph[], several: boolean): FabricCheck {
   );
 }
 
-function devicesCheck(devices: DeviceSummary[], pendingApprovals: number): FabricCheck {
+function devicesCheck(devices: DeviceSummary[], pendingApprovals: number, notApplied: string[] = []): FabricCheck {
   const without = devices.filter((device) => device.hasRunningConfig === false).map((device) => `${device.name}: no running configuration`);
-  const details = [...without];
+  const refused = notApplied.map((name) => `${name}: has not taken its configuration, see its device log`);
+  const details = [...without, ...refused];
   if (pendingApprovals > 0) details.push(`${plural(pendingApprovals, 'change')} wait for approval in the config queue`);
   if (devices.length === 0) return check('devices', 'Devices configured', 'unknown', 'No devices listed');
   return check(
     'devices',
     'Devices configured',
-    without.length > 0 ? 'fail' : pendingApprovals > 0 ? 'warn' : 'pass',
-    without.length > 0 ? `${devices.length - without.length} of ${devices.length} have their configuration` : pendingApprovals > 0 ? `All ${devices.length} configured, ${plural(pendingApprovals, 'change')} pending` : `All ${devices.length} configured, nothing pending`,
+    without.length > 0 || refused.length > 0 ? 'fail' : pendingApprovals > 0 ? 'warn' : 'pass',
+    without.length > 0 ? `${devices.length - without.length} of ${devices.length} have their configuration` : refused.length > 0 ? `${refused.length} switch${refused.length === 1 ? '' : 'es'} did not take ${refused.length === 1 ? 'its' : 'their'} configuration` : pendingApprovals > 0 ? `All ${devices.length} configured, ${plural(pendingApprovals, 'change')} pending` : `All ${devices.length} configured, nothing pending`,
     details
   );
 }
@@ -218,7 +219,7 @@ export function runFabricChecks(graphs: TopologyGraph[], devices: DeviceSummary[
   const several = graphs.length > 1;
   const checks = [
     switchesCheck(graphs, several),
-    devicesCheck(devices, pendingApprovals),
+    devicesCheck(devices, pendingApprovals, graphs.flatMap((graph) => graph.switches.filter((node) => node.configApply?.status === 'not-applied').map((node) => named(graph, several, node.name)))),
     linkStatusCheck(graphs, several, 'interfaces', 'Fabric link interfaces', 'interfaces', (link) => link.linkStatus),
     linkStatusCheck(graphs, several, 'bgp', 'eBGP sessions', 'eBGP session', (link) => {
       if (link.bgpStatus !== 'down') return link.bgpStatus;

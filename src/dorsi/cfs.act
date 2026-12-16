@@ -204,12 +204,21 @@ actor FabricTransform(path: ttt.Path,
                 if r.name in switches:
                     for bc in r.fabric_base_config:
                         drift = bc.state.config_drift
-                        if drift.count is not None:
-                            sw_drift = fabric_state.switch.create(r.name).state.config_drift
-                            sw_drift.count = drift.count
-                            sw_drift.last_detected = drift.last_detected
-                            sw_drift.last_change = drift.last_change
-                            sw_drift.status = drift.status
+                        cfg_apply = bc.state.config_apply
+                        if drift.count is not None or cfg_apply.status is not None:
+                            sw_state = fabric_state.switch.create(r.name).state
+                            if drift.count is not None:
+                                sw_drift = sw_state.config_drift
+                                sw_drift.count = drift.count
+                                sw_drift.last_detected = drift.last_detected
+                                sw_drift.last_change = drift.last_change
+                                sw_drift.status = drift.status
+                            # Whether the switch took what dorsi sent it
+                            if cfg_apply.status is not None:
+                                sw_apply = sw_state.config_apply
+                                sw_apply.status = cfg_apply.status
+                                sw_apply.pending_since = cfg_apply.pending_since
+                                sw_apply.queued = cfg_apply.queued
         for lower, lower_port, upper, upper_port in links:
             lower_oper: ?str = None
             upper_oper: ?str = None

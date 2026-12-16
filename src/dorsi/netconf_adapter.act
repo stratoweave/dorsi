@@ -44,7 +44,7 @@ from stratoweave.adapters.adapter import \
     subscription_delay, merge_subscription_tree, \
     SubscriptionStatus, SUBSCRIPTION_YANG_PUSH, SUBSCRIPTION_POLL, SUBSCRIPTION_CONNECTING
 
-from dorsi.netconf_fixups import DORSI_FIXUPS, eos_replace_policies, nxos_replace_bgp  # Changed for dorsi
+from dorsi.netconf_fixups import DORSI_FIXUPS, commit_warnings, eos_replace_policies, nxos_replace_bgp  # Changed for dorsi
 
 MODULE_YANG_PUSH = "ietf-yang-push"
 MODULE_SUBSCRIBED_NOTIFICATIONS = "ietf-subscribed-notifications"
@@ -1663,13 +1663,29 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
             else:
                 if target_datastore() == "candidate":
                     _log.debug("Device.configure: committing to candidate")
-                    c.commit(committed)
+                    # Changed for dorsi: on Junos commit through rpc, for the
+                    # reply with the warnings that dorsi's Junos fixup kept
+                    # apart. With the prefix of the client (nc on Junos):
+                    # a default namespace on the operation makes Junos send
+                    # warnings that are not XML, like a prefix declared twice.
+                    if is_junos():
+                        c.rpc(xml.Node("commit", [("nc", NS_NC_1_0)], "nc"), commit_replied)
+                    else:
+                        c.commit(committed)
                 else:
                     _log.debug("Device.configure: edit-config complete (writable-running)")
                     complete(c)
 
         def discard_locked(c: netconf.Client, error: ?netconf.NetconfError):
             abort(LockedError("Datastore is locked"))
+
+        def commit_replied(c: netconf.Client, reply: ?xml.Node, error: ?netconf.NetconfError):
+            # Changed for dorsi: log the warnings of a commit that was done
+            if reply is not None:
+                warnings = commit_warnings(reply)
+                if len(warnings) > 0:
+                    _log.warning("Device.configure: the device committed with warnings", {"warnings": warnings})
+            committed(c, error)
 
         def committed(c: netconf.Client, error: ?netconf.NetconfError):
             if _is_stale(c, error):

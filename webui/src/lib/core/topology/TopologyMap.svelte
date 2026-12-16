@@ -301,7 +301,7 @@
               {#if ov}
                 <title>{ov.title}</title>
               {:else}
-                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})${drift ? `\nConfiguration changed outside DORSI${node.configDrift?.status === 'not-restored' ? ', not restored' : node.configDrift?.status === 'restored' ? ', restored' : ''}` : ''}${node.maintenance ? '\nIn maintenance: drained, traffic goes around it' : ''}`}</title>
+                <title>{`${node.name}: ${node.role}${node.id === null ? '' : `, id ${node.id}`}, ${vendor.label} (${node.type || 'no type'})${drift ? `\nConfiguration changed outside DORSI${node.configDrift?.status === 'not-restored' ? ', not restored' : node.configDrift?.status === 'restored' ? ', restored' : ''}` : ''}${node.configApply?.status === 'not-applied' ? '\nHas not taken its configuration' : ''}${node.maintenance ? '\nIn maintenance: drained, traffic goes around it' : ''}`}</title>
               {/if}
               <g
                 class={`topology__switch ${ov ? toneClass(ov.tone) : ''} ${byVendor ? `topology__vendor topology__vendor--${vendor.key}` : ''}`}

@@ -174,6 +174,43 @@ module ip-fabric {
               description "Whether the last change was undone.";
             }
           }
+          container config-apply {
+            description
+              "Whether the switch has taken the configuration that dorsi
+               sent it. A switch that refuses a configuration keeps it
+               waiting, and RESTCONF does not report the refusal.";
+            leaf status {
+              type enumeration {
+                enum applied {
+                  description
+                    "The switch has the last configuration dorsi wants.
+                     StratoWeave may still list it as waiting when the
+                     switch reports values that dorsi does not set.";
+                }
+                enum pending {
+                  description
+                    "Configuration is being sent, or waits for the switch
+                     to connect.";
+                }
+                enum not-applied {
+                  description
+                    "The switch is connected but has not taken the
+                     configuration for a while, usually because it refused
+                     it. Its device log has the reason.";
+                }
+              }
+            }
+            leaf pending-since {
+              type string;
+              description
+                "Since when configuration waits, in UTC, such as
+                 2026-12-11T12:00:00Z.";
+            }
+            leaf queued {
+              type uint32;
+              description "How many configurations wait to be sent.";
+            }
+          }
         }
       }
 
