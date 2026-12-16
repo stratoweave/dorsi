@@ -35,12 +35,14 @@ test-ldep:
 	$(MAKE) test DEP_OVERRIDES="--dep netconf=../netconf --dep stratoweave=../stratoweave --dep yang=../acton-yang --dep actmf=../actmf --dep http_router=../http-router"
 
 # The sha256 of the web UI sources: every file under webui/ that git tracks or
-# would track, but the build and the Markdown docs. The bundle differs between
+# would track, but the build, the Markdown docs and the demo (not in the
+# embedded UI). The bundle differs between
 # machines (the numbering of its pages, even with the same Bun), so CI cannot
 # compare webui/build with a fresh build; it compares this with what
 # gen-webui wrote.
 webui_source_sha256 = git ls-files -z --cached --others --exclude-standard -- webui \
 		':!webui/build' ':!webui/build.source-sha256' ':!webui/*.md' \
+		':!webui/src/lib/demo' ':!webui/scripts/capture-demo-data.sh' ':!webui/scripts/patch-demo-fallback.mjs' \
 	| LC_ALL=C sort -z | LC_ALL=C xargs -0 shasum -a 256 | LC_ALL=C shasum -a 256 | cut -d ' ' -f 1
 
 # Rebuild the web UI into webui/build (committed), which the dorsi build

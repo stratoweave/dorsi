@@ -1,0 +1,462 @@
+Container({
+  Id('http://yang.juniper.net/junos/conf/root', 'configuration'): Container({
+    Id('http://yang.juniper.net/junos/conf/system', 'system'): Container({
+      Id('http://yang.juniper.net/junos/conf/system', 'host-name'): Leaf('leaf3')
+    }, ns='http://yang.juniper.net/junos/conf/system', module='junos-conf-system'),
+    Id('http://yang.juniper.net/junos/conf/routing-options', 'routing-options'): Container({
+      Id('http://yang.juniper.net/junos/conf/routing-options', 'router-id'): Leaf('10.0.0.3'),
+      Id('http://yang.juniper.net/junos/conf/routing-options', 'autonomous-system'): Container({
+        Id('http://yang.juniper.net/junos/conf/routing-options', 'as-number'): Leaf('4200000003')
+      }),
+      Id('http://yang.juniper.net/junos/conf/routing-options', 'forwarding-table'): Container({
+        Id('http://yang.juniper.net/junos/conf/routing-options', 'export'): LeafList([LeafListEntryMerge('ecmp')], user_order=True)
+      })
+    }, ns='http://yang.juniper.net/junos/conf/routing-options', module='junos-conf-routing-options'),
+    Id('http://yang.juniper.net/junos/conf/routing-instances', 'routing-instances'): Container({
+      Id('http://yang.juniper.net/junos/conf/routing-instances', 'instance'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+        Container({
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('mgmt_junos'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'routing-options'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'static'): Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'route'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+                Container({
+                  Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('0.0.0.0/0'),
+                  Id('http://yang.juniper.net/junos/conf/routing-instances', 'next-hop'): LeafList([LeafListEntryMerge('172.31.43.1')], user_order=True)
+                })
+              ])
+            })
+          })
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('t1-db'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'instance-type'): Leaf('mac-vrf'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'protocols'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'evpn'): Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'encapsulation'): Leaf('vxlan'),
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'default-gateway'): Leaf('do-not-advertise')
+            }, presence=True)
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vtep-source-interface'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface-name'): Leaf('lo0.0')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'service-type'): Leaf('vlan-based'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('ge-0/0/3.40')
+            })
+          ]),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'route-distinguisher'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'rd-type'): Leaf('10.0.0.3:6043')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vrf-target'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'community'): Leaf('target:45278:268182')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlans'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlan'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+              Container({
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('t1-db'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlan-id'): Leaf('268'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+                  Container({
+                    Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('ge-0/0/3.40')
+                  })
+                ]),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'l3-interface'): Leaf('irb.268'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vxlan'): Container({
+                  Id('http://yang.juniper.net/junos/conf/routing-instances', 'vni'): Leaf(u64(268182))
+                })
+              })
+            ])
+          })
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('t1-main'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'instance-type'): Leaf('vrf'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'protocols'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'evpn'): Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'irb-symmetric-routing'): Container({
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vni'): Leaf(u64(1226145))
+              }, presence=True),
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'ip-prefix-routes'): Container({
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'advertise'): Leaf('direct-nexthop'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'encapsulation'): Leaf('vxlan'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vni'): Leaf(u64(1226145))
+              }, presence=True)
+            }, presence=True)
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('irb.268')
+            }),
+            Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('irb.768')
+            })
+          ]),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'route-distinguisher'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'rd-type'): Leaf('10.0.0.3:46516')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vrf-target'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'community'): Leaf('target:45278:1226145')
+          })
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('t1-web'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'instance-type'): Leaf('mac-vrf'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'protocols'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'evpn'): Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'encapsulation'): Leaf('vxlan'),
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'default-gateway'): Leaf('do-not-advertise')
+            }, presence=True)
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vtep-source-interface'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface-name'): Leaf('lo0.0')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'service-type'): Leaf('vlan-based'),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('ge-0/0/2.30')
+            })
+          ]),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'route-distinguisher'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'rd-type'): Leaf('10.0.0.3:15907')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vrf-target'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'community'): Leaf('target:45278:15906')
+          }),
+          Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlans'): Container({
+            Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlan'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+              Container({
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('t1-web'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vlan-id'): Leaf('768'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'interface'): List([Id('http://yang.juniper.net/junos/conf/routing-instances', 'name')], elements=[
+                  Container({
+                    Id('http://yang.juniper.net/junos/conf/routing-instances', 'name'): Leaf('ge-0/0/2.30')
+                  })
+                ]),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'l3-interface'): Leaf('irb.768'),
+                Id('http://yang.juniper.net/junos/conf/routing-instances', 'vxlan'): Container({
+                  Id('http://yang.juniper.net/junos/conf/routing-instances', 'vni'): Leaf(u64(15906))
+                })
+              })
+            ])
+          })
+        })
+      ])
+    }, ns='http://yang.juniper.net/junos/conf/routing-instances', module='junos-conf-routing-instances'),
+    Id('http://yang.juniper.net/junos/conf/protocols', 'protocols'): Container({
+      Id('http://yang.juniper.net/junos/conf/protocols', 'bgp'): Container({
+        Id('http://yang.juniper.net/junos/conf/protocols', 'group'): List([Id('http://yang.juniper.net/junos/conf/protocols', 'name')], elements=[
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('fabric'),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'type'): Leaf('external'),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'import'): LeafList([LeafListEntryMerge('accept-all')], user_order=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'export'): LeafList([LeafListEntryMerge('export-loopbacks')], user_order=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'multipath'): Container({
+              Id('http://yang.juniper.net/junos/conf/protocols', 'multiple-as'): Leaf(Present())
+            }, presence=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'neighbor'): List([Id('http://yang.juniper.net/junos/conf/protocols', 'name')], elements=[
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.100.1.227'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Link to spine2 [ge-0/0/2]'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'bfd-liveness-detection'): Container({
+                  Id('http://yang.juniper.net/junos/conf/protocols', 'minimum-interval'): Leaf(u64(1000)),
+                  Id('http://yang.juniper.net/junos/conf/protocols', 'multiplier'): Leaf(u64(3))
+                })
+              }),
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.100.1.225'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Link to spine1 [eth1/3]'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101')
+              }),
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.100.1.137'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Link to spine3 [Ethernet3]'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'bfd-liveness-detection'): Container({
+                  Id('http://yang.juniper.net/junos/conf/protocols', 'minimum-interval'): Leaf(u64(1000)),
+                  Id('http://yang.juniper.net/junos/conf/protocols', 'multiplier'): Leaf(u64(3))
+                })
+              })
+            ])
+          }),
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('overlay'),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'type'): Leaf('external'),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'multihop'): Container({
+              Id('http://yang.juniper.net/junos/conf/protocols', 'no-nexthop-change'): Leaf(Present())
+            }, presence=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'accept-remote-nexthop'): Leaf(Present()),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'local-address'): Leaf('10.0.0.3'),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'import'): LeafList([LeafListEntryMerge('accept-all')], user_order=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'family'): Container({
+              Id('http://yang.juniper.net/junos/conf/protocols', 'evpn'): Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'signaling'): Container(presence=True)
+              })
+            }),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'export'): LeafList([LeafListEntryMerge('export-loopbacks')], user_order=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'multipath'): Container({
+              Id('http://yang.juniper.net/junos/conf/protocols', 'multiple-as'): Leaf(Present())
+            }, presence=True),
+            Id('http://yang.juniper.net/junos/conf/protocols', 'neighbor'): List([Id('http://yang.juniper.net/junos/conf/protocols', 'name')], elements=[
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.0.0.11'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Overlay to spine1'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101')
+              }),
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.0.0.12'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Overlay to spine2'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101')
+              }),
+              Container({
+                Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('10.0.0.13'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'description'): Leaf('Overlay to spine3'),
+                Id('http://yang.juniper.net/junos/conf/protocols', 'peer-as'): Leaf('4200100101')
+              })
+            ])
+          })
+        ])
+      }),
+      Id('http://yang.juniper.net/junos/conf/protocols', 'lldp'): Container({
+        Id('http://yang.juniper.net/junos/conf/protocols', 'port-id-subtype'): Leaf('interface-name'),
+        Id('http://yang.juniper.net/junos/conf/protocols', 'interface'): List([Id('http://yang.juniper.net/junos/conf/protocols', 'name')], elements=[
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('ge-0/0/49')
+          }),
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('ge-0/0/48')
+          }),
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('ge-0/0/3')
+          }),
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('ge-0/0/2')
+          }),
+          Container({
+            Id('http://yang.juniper.net/junos/conf/protocols', 'name'): Leaf('ge-0/0/4')
+          })
+        ])
+      })
+    }, ns='http://yang.juniper.net/junos/conf/protocols', module='junos-conf-protocols'),
+    Id('http://yang.juniper.net/junos/conf/policy-options', 'policy-options'): Container({
+      Id('http://yang.juniper.net/junos/conf/policy-options', 'policy-statement'): List([Id('http://yang.juniper.net/junos/conf/policy-options', 'name')], elements=[
+        Container({
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('accept-all'),
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'term'): List([Id('http://yang.juniper.net/junos/conf/policy-options', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('all'),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'then'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'accept'): Leaf(Present())
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('ecmp'),
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'term'): List([Id('http://yang.juniper.net/junos/conf/policy-options', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('all'),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'then'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'load-balance'): Container({
+                  Id('http://yang.juniper.net/junos/conf/policy-options', 'per-packet'): Leaf(Present())
+                })
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('export-loopbacks'),
+          Id('http://yang.juniper.net/junos/conf/policy-options', 'term'): List([Id('http://yang.juniper.net/junos/conf/policy-options', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('loopbacks'),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'from'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'route-filter'): OList([Id('http://yang.juniper.net/junos/conf/policy-options', 'address'), Id('http://yang.juniper.net/junos/conf/policy-options', 'choice-ident'), Id('http://yang.juniper.net/junos/conf/policy-options', 'choice-value')], elements=[
+                  Container({
+                    Id('http://yang.juniper.net/junos/conf/policy-options', 'address'): Leaf('10.0.0.0/16'),
+                    Id('http://yang.juniper.net/junos/conf/policy-options', 'choice-ident'): Leaf('prefix-length-range'),
+                    Id('http://yang.juniper.net/junos/conf/policy-options', 'choice-value'): Leaf('/32-/32')
+                  })
+                ])
+              }),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'then'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'accept'): Leaf(Present())
+              })
+            }),
+            Container({
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'name'): Leaf('evpn'),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'from'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'family'): Leaf('evpn')
+              }),
+              Id('http://yang.juniper.net/junos/conf/policy-options', 'then'): Container({
+                Id('http://yang.juniper.net/junos/conf/policy-options', 'accept'): Leaf(Present())
+              })
+            })
+          ])
+        })
+      ])
+    }, ns='http://yang.juniper.net/junos/conf/policy-options', module='junos-conf-policy-options'),
+    Id('http://yang.juniper.net/junos/conf/interfaces', 'interfaces'): Container({
+      Id('http://yang.juniper.net/junos/conf/interfaces', 'interface'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('ge-0/0/2'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Server server3 [eth1] (single-homed)'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'flexible-vlan-tagging'): Leaf(Present()),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'encapsulation'): Leaf('flexible-ethernet-services'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('30'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'encapsulation'): Leaf('vlan-bridge'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'vlan-id'): Leaf('30')
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('ge-0/0/3'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Server dbserver3 [eth1] (single-homed)'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'flexible-vlan-tagging'): Leaf(Present()),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'encapsulation'): Leaf('flexible-ethernet-services'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('40'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'encapsulation'): Leaf('vlan-bridge'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'vlan-id'): Leaf('40')
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('ge-0/0/4'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine3 [Ethernet3]'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'mtu'): Leaf(u64(9014)),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('0'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine3 [Ethernet3]'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.100.1.136/31')
+                    })
+                  ])
+                }, presence=True)
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('ge-0/0/48'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine1 [eth1/3]'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'mtu'): Leaf(u64(9014)),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('0'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine1 [eth1/3]'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.100.1.224/31')
+                    })
+                  ])
+                }, presence=True)
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('ge-0/0/49'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine2 [ge-0/0/2]'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'mtu'): Leaf(u64(9014)),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('0'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'description'): Leaf('Link to spine2 [ge-0/0/2]'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.100.1.226/31')
+                    })
+                  ])
+                }, presence=True)
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('fxp0'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('0'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('172.31.43.13/24')
+                    })
+                  ])
+                }, presence=True)
+              })
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('irb'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('268'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.20.20.1/24')
+                    })
+                  ])
+                }, presence=True)
+              }),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'mac'): Leaf('02:dc:00:00:00:01')
+            }),
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('768'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.10.10.1/24')
+                    })
+                  ])
+                }, presence=True)
+              }),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'mac'): Leaf('02:dc:00:00:00:01')
+            })
+          ])
+        }),
+        Container({
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('lo0'),
+          Id('http://yang.juniper.net/junos/conf/interfaces', 'unit'): List([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+            Container({
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('0'),
+              Id('http://yang.juniper.net/junos/conf/interfaces', 'family'): Container({
+                Id('http://yang.juniper.net/junos/conf/interfaces', 'inet'): Container({
+                  Id('http://yang.juniper.net/junos/conf/interfaces', 'address'): OList([Id('http://yang.juniper.net/junos/conf/interfaces', 'name')], elements=[
+                    Container({
+                      Id('http://yang.juniper.net/junos/conf/interfaces', 'name'): Leaf('10.0.0.3/32')
+                    })
+                  ])
+                }, presence=True)
+              })
+            })
+          ])
+        })
+      ])
+    }, ns='http://yang.juniper.net/junos/conf/interfaces', module='junos-conf-interfaces'),
+    Id('http://yang.juniper.net/junos/conf/chassis', 'chassis'): Container({
+      Id('http://yang.juniper.net/junos/conf/chassis', 'aggregated-devices'): Container({
+        Id('http://yang.juniper.net/junos/conf/chassis', 'ethernet'): Container({
+          Id('http://yang.juniper.net/junos/conf/chassis', 'device-count'): Leaf(u64(128))
+        })
+      })
+    }, ns='http://yang.juniper.net/junos/conf/chassis', module='junos-conf-chassis')
+  }, ns='http://yang.juniper.net/junos/conf/root', module='junos-conf-root')
+})

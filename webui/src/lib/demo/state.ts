@@ -1,130 +1,106 @@
-import type { NetinfraBackboneLinkApi, NetinfraRouterApi } from '$lib/demo/netinfra-types';
+// The demo state: what a DORSI lab answered (fixtures/lab, written by
+// scripts/capture-demo-data.sh), loaded on first use and then changed in
+// memory by the requests of the UI. Reset drops the changes.
 
-import { makeDeviceStaticInfo, type DemoDeviceStaticInfo } from '$lib/demo/fixtures/devices';
-import {
-  NETINFRA_BACKBONE_LINKS,
-  NETINFRA_GLOBAL_SETTINGS,
-  NETINFRA_ROUTERS
-} from '$lib/demo/fixtures/netinfra';
-import { INITIAL_LOG, INITIAL_QUEUE } from '$lib/demo/fixtures/seed';
+const LAB = import.meta.glob('./fixtures/lab/**/*', {
+  query: '?raw',
+  import: 'default'
+}) as Record<string, () => Promise<string>>;
 
-interface DemoQueueItem {
-  queueId: string;
-  tid: string;
-  deviceTxid: string;
-  diffXml: string;
+/** A captured file as text, or null when the lab did not answer it. */
+export async function labFile(path: string): Promise<string | null> {
+  const load = LAB[`./fixtures/lab/${path}`];
+  return load ? load() : null;
 }
 
-interface DemoLogEntry {
+async function labJson<T>(path: string): Promise<T> {
+  const text = await labFile(path);
+  if (text === null) throw new Error(`demo: no captured ${path}`);
+  return JSON.parse(text) as T;
+}
+
+export interface DemoLogEntry {
   event: string;
   timestamp: string;
   conf_diff?: string;
 }
 
-export interface DemoDeviceState {
-  staticInfo: DemoDeviceStaticInfo;
-  hasRunningConfig: boolean;
-  hasTargetConfig: boolean;
-  queue: DemoQueueItem[];
+export interface DemoDevice {
+  info: Record<string, unknown>;
   log: DemoLogEntry[];
 }
 
 export interface DemoState {
-  globalSettings: Record<string, unknown>;
-  routers: NetinfraRouterApi[];
-  backboneLinks: NetinfraBackboneLinkApi[];
-  devices: Record<string, DemoDeviceState>;
-  counters: { queueId: number; tid: number };
+  /** The body of GET /restconf/data/ip-fabric:ip-fabric, without the wrapper. */
+  ipFabric: { fabric: Record<string, any>[] };
+  devices: Record<string, DemoDevice>;
 }
 
-let state: DemoState | null = null;
+const ISO_TIME = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z$/;
 
-function materialize(): DemoState {
-  const next: DemoState = {
-    globalSettings: structuredClone(NETINFRA_GLOBAL_SETTINGS),
-    routers: structuredClone(NETINFRA_ROUTERS),
-    backboneLinks: structuredClone(NETINFRA_BACKBONE_LINKS),
-    devices: {},
-    counters: { queueId: 240, tid: 195 }
-  };
-
-  const nowSeconds = Math.floor(Date.now() / 1000);
-
-  for (const router of NETINFRA_ROUTERS) {
-    const name = String(router.name);
-    next.devices[name] = {
-      staticInfo: makeDeviceStaticInfo(name, router.id ?? 0),
-      hasRunningConfig: true,
-      hasTargetConfig: true,
-      queue: [],
-      log: (INITIAL_LOG[name] ?? []).map((seed) => ({
-        event: seed.event,
-        timestamp: String(nowSeconds - seed.ageSeconds),
-        ...(seed.conf_diff ? { conf_diff: seed.conf_diff } : {})
-      }))
-    };
+function collectTimes(value: unknown, into: number[]): void {
+  if (typeof value === 'string') {
+    const match = ISO_TIME.exec(value);
+    if (match) into.push(Date.parse(`${match[1]}Z`));
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectTimes(item, into);
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectTimes(item, into);
   }
-
-  for (const [name, seeds] of Object.entries(INITIAL_QUEUE)) {
-    const device = next.devices[name];
-    if (!device) continue;
-    for (const seed of seeds) {
-      device.queue.push(makeQueueItem(next, seed.diffXml));
-    }
-  }
-
-  return next;
 }
 
-export function getState(): DemoState {
-  if (!state) {
-    state = materialize();
+function shiftTimes<T>(value: T, offsetMs: number): T {
+  if (typeof value === 'string') {
+    const match = ISO_TIME.exec(value);
+    if (!match) return value;
+    const shifted = new Date(Date.parse(`${match[1]}Z`) + offsetMs).toISOString().slice(0, 19);
+    return `${shifted}${match[2] ?? ''}Z` as T;
   }
+  if (Array.isArray(value)) return value.map((item) => shiftTimes(item, offsetMs)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, shiftTimes(item, offsetMs)])
+    ) as T;
+  }
+  return value;
+}
+
+/** The captured lab is days old: move its clock so the newest event was a few minutes ago. */
+const NEWEST_EVENT_AGE_MS = 7 * 60 * 1000;
+
+async function load(): Promise<DemoState> {
+  const tree = await labJson<{ 'ip-fabric:ip-fabric': DemoState['ipFabric'] }>('ip-fabric.json');
+  const { devices: names = [] } = await labJson<{ devices?: string[] }>('devices.json');
+
+  const devices: Record<string, DemoDevice> = {};
+  for (const name of names) {
+    const info = await labJson<Record<string, unknown>>(`device/${name}/info.json`);
+    const { log = [] } = await labJson<{ log?: DemoLogEntry[] }>(`device/${name}/log.json`);
+    // EOS and NX-OS report defaults DORSI does not render, so StratoWeave
+    // keeps a reconciliation entry queued for them forever; it means nothing.
+    devices[name] = { info: { ...info, queue_length: 0, pending_approvals: 0 }, log };
+  }
+
+  const captured: DemoState = { ipFabric: tree['ip-fabric:ip-fabric'], devices };
+  const times: number[] = [];
+  collectTimes(captured, times);
+  const offset = times.length ? Date.now() - NEWEST_EVENT_AGE_MS - Math.max(...times) : 0;
+  return shiftTimes(captured, offset);
+}
+
+let state: Promise<DemoState> | null = null;
+
+export function getState(): Promise<DemoState> {
+  state ??= load();
   return state;
 }
 
-/** Drop all runtime edits and re-materialize the fixtures. */
+/** Drop all changes and load the captured lab again. */
 export function resetDemoState(): void {
   state = null;
 }
 
-function makeQueueItem(target: DemoState, diffXml: string): DemoQueueItem {
-  const queueId = String(++target.counters.queueId);
-  const tid = String(++target.counters.tid);
-  return { queueId, tid, deviceTxid: `d-${tid}`, diffXml };
-}
-
-/** Append a pending config change to a managed device's queue. */
-export function enqueue(deviceId: string, diffXml: string): void {
-  const device = getState().devices[deviceId];
-  if (!device) return;
-  device.queue.push(makeQueueItem(getState(), diffXml));
-}
-
-/** Append a config-log entry (log is served newest-first). */
-export function appendLog(deviceId: string, event: string, confDiff?: string): void {
-  const device = getState().devices[deviceId];
-  if (!device) return;
-  device.log.unshift({
-    event,
-    timestamp: String(Math.floor(Date.now() / 1000)),
-    ...(confDiff ? { conf_diff: confDiff } : {})
-  });
-}
-
-/** Register a router created at runtime as a managed device. */
-export function addDevice(name: string, id: number, initialDiffXml: string): void {
-  const current = getState();
-  if (current.devices[name]) return;
-  current.devices[name] = {
-    staticInfo: makeDeviceStaticInfo(name, id),
-    hasRunningConfig: false,
-    hasTargetConfig: true,
-    queue: [makeQueueItem(current, initialDiffXml)],
-    log: []
-  };
-}
-
-export function removeDevice(name: string): void {
-  delete getState().devices[name];
+/** Add an entry to the log of a switch (served newest first). */
+export function appendLog(device: DemoDevice, event: string): void {
+  device.log.unshift({ event, timestamp: new Date().toISOString() });
 }

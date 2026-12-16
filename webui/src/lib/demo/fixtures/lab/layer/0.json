@@ -1,0 +1,349 @@
+{
+    "ietf-netconf-acm:nacm": {
+        "write-default": "permit"
+    },
+    "stratoweave-users:users": {
+        "user": [
+            {
+                "name": "admin",
+                "password": "********"
+            }
+        ]
+    },
+    "stratoweave-tmf:tmf-store": {
+        "tmf640": {
+            "service": []
+        }
+    },
+    "ip-fabric:ip-fabric": {
+        "fabric": [
+            {
+                "name": "dc1",
+                "switch": [
+                    {
+                        "name": "leaf1",
+                        "id": 1,
+                        "type": "NokiaSRLinux_25_3_2",
+                        "management-address": "172.31.43.11/24",
+                        "role": "leaf"
+                    },
+                    {
+                        "name": "leaf2",
+                        "id": 2,
+                        "type": "CiscoNXOS_10_6_4M",
+                        "management-address": "172.31.43.12/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "leaf"
+                    },
+                    {
+                        "name": "leaf3",
+                        "id": 3,
+                        "type": "JuniperVJunosSwitch_24_4R2_23",
+                        "management-address": "172.31.43.13/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "leaf"
+                    },
+                    {
+                        "name": "leaf4",
+                        "id": 4,
+                        "type": "AristaEOS_4_36_3_2M",
+                        "management-address": "172.31.43.14/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "leaf"
+                    },
+                    {
+                        "name": "spine1",
+                        "id": 11,
+                        "type": "CiscoNXOS_10_6_4M",
+                        "management-address": "172.31.43.21/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "spine"
+                    },
+                    {
+                        "name": "spine2",
+                        "id": 12,
+                        "type": "JuniperVJunosSwitch_24_4R2_23",
+                        "management-address": "172.31.43.22/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "spine"
+                    },
+                    {
+                        "name": "spine3",
+                        "id": 13,
+                        "type": "AristaEOS_4_36_3_2M",
+                        "management-address": "172.31.43.23/24",
+                        "management-gateway": "172.31.43.1",
+                        "role": "spine",
+                        "maintenance": false
+                    }
+                ],
+                "fabric-link": [
+                    {
+                        "lower-switch": "leaf1",
+                        "lower-port": "ethernet-1/49",
+                        "upper-switch": "spine1",
+                        "upper-port": "eth1/1"
+                    },
+                    {
+                        "lower-switch": "leaf1",
+                        "lower-port": "ethernet-1/50",
+                        "upper-switch": "spine2",
+                        "upper-port": "ge-0/0/0"
+                    },
+                    {
+                        "lower-switch": "leaf2",
+                        "lower-port": "eth1/1",
+                        "upper-switch": "spine1",
+                        "upper-port": "eth1/2"
+                    },
+                    {
+                        "lower-switch": "leaf2",
+                        "lower-port": "eth1/2",
+                        "upper-switch": "spine2",
+                        "upper-port": "ge-0/0/1"
+                    },
+                    {
+                        "lower-switch": "leaf3",
+                        "lower-port": "ge-0/0/48",
+                        "upper-switch": "spine1",
+                        "upper-port": "eth1/3"
+                    },
+                    {
+                        "lower-switch": "leaf3",
+                        "lower-port": "ge-0/0/49",
+                        "upper-switch": "spine2",
+                        "upper-port": "ge-0/0/2"
+                    },
+                    {
+                        "lower-switch": "leaf1",
+                        "lower-port": "ethernet-1/51",
+                        "upper-switch": "spine3",
+                        "upper-port": "Ethernet1"
+                    },
+                    {
+                        "lower-switch": "leaf2",
+                        "lower-port": "eth1/5",
+                        "upper-switch": "spine3",
+                        "upper-port": "Ethernet2"
+                    },
+                    {
+                        "lower-switch": "leaf3",
+                        "lower-port": "ge-0/0/4",
+                        "upper-switch": "spine3",
+                        "upper-port": "Ethernet3"
+                    },
+                    {
+                        "lower-switch": "leaf4",
+                        "lower-port": "Ethernet49",
+                        "upper-switch": "spine1",
+                        "upper-port": "eth1/4"
+                    },
+                    {
+                        "lower-switch": "leaf4",
+                        "lower-port": "Ethernet50",
+                        "upper-switch": "spine2",
+                        "upper-port": "ge-0/0/3"
+                    },
+                    {
+                        "lower-switch": "leaf4",
+                        "lower-port": "Ethernet51",
+                        "upper-switch": "spine3",
+                        "upper-port": "Ethernet4"
+                    }
+                ],
+                "tenant": [
+                    {
+                        "name": "t1",
+                        "vrf": [
+                            {
+                                "name": "main"
+                            }
+                        ],
+                        "network": [
+                            {
+                                "name": "web",
+                                "vrf": "main",
+                                "gateway": "10.10.10.1/24"
+                            },
+                            {
+                                "name": "db",
+                                "vrf": "main",
+                                "gateway": "10.20.20.1/24"
+                            }
+                        ]
+                    }
+                ],
+                "server": [
+                    {
+                        "name": "server1",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "web",
+                                "vlan": 30,
+                                "ipv4-address": "10.10.10.11/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf1",
+                                    "switch-port": "ethernet-1/1",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "dbserver1",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "db",
+                                "vlan": 40,
+                                "ipv4-address": "10.20.20.11/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf1",
+                                    "switch-port": "ethernet-1/2",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "server2",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "web",
+                                "vlan": 30,
+                                "ipv4-address": "10.10.10.12/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf2",
+                                    "switch-port": "eth1/3",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "dbserver2",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "db",
+                                "vlan": 40,
+                                "ipv4-address": "10.20.20.12/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf2",
+                                    "switch-port": "eth1/4",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "server3",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "web",
+                                "vlan": 30,
+                                "ipv4-address": "10.10.10.13/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf3",
+                                    "switch-port": "ge-0/0/2",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "dbserver3",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "db",
+                                "vlan": 40,
+                                "ipv4-address": "10.20.20.13/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf3",
+                                    "switch-port": "ge-0/0/3",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "server4",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "web",
+                                "vlan": 30,
+                                "ipv4-address": "10.10.10.14/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf4",
+                                    "switch-port": "Ethernet1",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "dbserver4",
+                        "attachment": [
+                            {
+                                "tenant": "t1",
+                                "network": "db",
+                                "vlan": 40,
+                                "ipv4-address": "10.20.20.14/24"
+                            }
+                        ],
+                        "connectivity": {
+                            "profile": "single-homed",
+                            "link": [
+                                {
+                                    "switch": "leaf4",
+                                    "switch-port": "Ethernet2",
+                                    "server-port": "eth1"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

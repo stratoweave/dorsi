@@ -1,0 +1,586 @@
+# YANG module (prefix) and namespace:
+#   dorsi-rfs (dorsi-rfs)     http://example.com/dorsi-rfs
+#   stratoweave-rfs (sw-rfs)  http://stratoweave.org/yang/stratoweave-rfs
+# Top node: /
+ad = root()
+
+# List /device (stratoweave-rfs) element: 'leaf4'
+device_element = ad.device.create('leaf4', type='AristaEOS_4_36_3_2M')
+
+# List /device[name='leaf4']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.14')
+
+# Container: /device[name='leaf4']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='leaf4']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'spine3'
+device_element = ad.device.create('spine3', type='AristaEOS_4_36_3_2M')
+
+# List /device[name='spine3']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.23')
+
+# Container: /device[name='spine3']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='spine3']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'leaf1'
+device_element = ad.device.create('leaf1', type='NokiaSRLinux_25_3_2')
+
+# List /device[name='leaf1']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.11')
+
+# Container: /device[name='leaf1']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='leaf1']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'leaf2'
+device_element = ad.device.create('leaf2', type='CiscoNXOS_10_6_4M')
+
+# List /device[name='leaf2']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.12')
+
+# Container: /device[name='leaf2']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='leaf2']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'spine2'
+device_element = ad.device.create('spine2', type='JuniperVJunosSwitch_24_4R2_23')
+
+# List /device[name='spine2']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.22')
+
+# Container: /device[name='spine2']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='spine2']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'spine1'
+device_element = ad.device.create('spine1', type='CiscoNXOS_10_6_4M')
+
+# List /device[name='spine1']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.21')
+
+# Container: /device[name='spine1']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='spine1']/mock
+device_element.mock.enabled = False
+
+# List /device (stratoweave-rfs) element: 'leaf3'
+device_element = ad.device.create('leaf3', type='JuniperVJunosSwitch_24_4R2_23')
+
+# List /device[name='leaf3']/address element: 'oob'
+address_element = device_element.address.create('oob', address='172.31.43.13')
+
+# Container: /device[name='leaf3']/credentials
+device_element.credentials.username = 'clab'
+device_element.credentials.password = '********'
+
+# Container: /device[name='leaf3']/mock
+device_element.mock.enabled = False
+
+# List /rfs (stratoweave-rfs) element: 'leaf4'
+rfs_element = ad.rfs.create('leaf4')
+
+# List /rfs[name='leaf4']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200000004), role='leaf', ipv4_address='10.0.0.4', management_address='172.31.43.14/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['Ethernet49', 'Ethernet50', 'Ethernet51']
+
+# List /rfs[name='leaf4']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='leaf', ipv4_address='10.0.0.4')
+
+# List /rfs[name='leaf4']/mac-vrf (dorsi-rfs) element: 't1-db'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-db', vni=u64(268182), evi=u64(6043), route_distinguisher='10.0.0.4:6043', route_target='target:45278:268182', vlan=u64(268))
+
+# P-container: /rfs[name='leaf4']/mac-vrf[name='t1-db']/irb
+irb = mac_vrf_element.create_irb(index=u64(6044), gateway='10.20.20.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf4']/mac-vrf[name='t1-db']/interface element: 'Ethernet2'
+interface_element = mac_vrf_element.interface.create('Ethernet2', vlan=u64(40))
+
+# List /rfs[name='leaf4']/mac-vrf (dorsi-rfs) element: 't1-web'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-web', vni=u64(15906), evi=u64(15907), route_distinguisher='10.0.0.4:15907', route_target='target:45278:15906', vlan=u64(768))
+
+# P-container: /rfs[name='leaf4']/mac-vrf[name='t1-web']/irb
+irb = mac_vrf_element.create_irb(index=u64(5909), gateway='10.10.10.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf4']/mac-vrf[name='t1-web']/interface element: 'Ethernet1'
+interface_element = mac_vrf_element.interface.create('Ethernet1', vlan=u64(30))
+
+# List /rfs[name='leaf4']/ip-vrf (dorsi-rfs) element: 't1-main'
+ip_vrf_element = rfs_element.ip_vrf.create('t1-main', vni=u64(1226145), evi=u64(46516), route_distinguisher='10.0.0.4:46516', route_target='target:45278:1226145')
+ip_vrf_element.irb_interface = ['Vlan768', 'Vlan268']
+
+# List /rfs[name='leaf4']/fabric-interface (dorsi-rfs) element: 'Ethernet49'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet49', ipv4_address='10.100.2.98')
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet49']/remote
+fabric_interface_element.remote.device = 'spine1'
+fabric_interface_element.remote.interface = 'eth1/4'
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet49']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.99'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf4']/fabric-interface (dorsi-rfs) element: 'Ethernet51'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet51', ipv4_address='10.100.2.102')
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet51']/remote
+fabric_interface_element.remote.device = 'spine3'
+fabric_interface_element.remote.interface = 'Ethernet4'
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet51']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.103'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf4']/fabric-interface (dorsi-rfs) element: 'Ethernet50'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet50', ipv4_address='10.100.2.100')
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet50']/remote
+fabric_interface_element.remote.device = 'spine2'
+fabric_interface_element.remote.interface = 'ge-0/0/3'
+
+# Container: /rfs[name='leaf4']/fabric-interface[name='Ethernet50']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.101'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf4']/server-port (dorsi-rfs) element: 'Ethernet1'
+server_port_element = rfs_element.server_port.create('Ethernet1', server='server4', server_port='eth1', profile='single-homed', shutdown=False)
+
+# List /rfs[name='leaf4']/server-port (dorsi-rfs) element: 'Ethernet2'
+server_port_element = rfs_element.server_port.create('Ethernet2', server='dbserver4', server_port='eth1', profile='single-homed', shutdown=False)
+
+# List /rfs (stratoweave-rfs) element: 'spine3'
+rfs_element = ad.rfs.create('spine3')
+
+# List /rfs[name='spine3']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200100101), role='spine', ipv4_address='10.0.0.13', management_address='172.31.43.23/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['Ethernet1', 'Ethernet2', 'Ethernet3', 'Ethernet4']
+
+# List /rfs[name='spine3']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='spine', ipv4_address='10.0.0.13')
+
+# List /rfs[name='spine3']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.3'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.3', asn=u64(4200000003), device='leaf3')
+
+# List /rfs[name='spine3']/fabric-interface (dorsi-rfs) element: 'Ethernet3'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet3', ipv4_address='10.100.1.137')
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet3']/remote
+fabric_interface_element.remote.device = 'leaf3'
+fabric_interface_element.remote.interface = 'ge-0/0/4'
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet3']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.136'
+fabric_interface_element.bgp.peer_asn = u64(4200000003)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='spine3']/fabric-interface (dorsi-rfs) element: 'Ethernet1'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet1', ipv4_address='10.100.0.231')
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet1']/remote
+fabric_interface_element.remote.device = 'leaf1'
+fabric_interface_element.remote.interface = 'ethernet-1/51'
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet1']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.230'
+fabric_interface_element.bgp.peer_asn = u64(4200000001)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='spine3']/fabric-interface (dorsi-rfs) element: 'Ethernet2'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet2', ipv4_address='10.100.1.11')
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet2']/remote
+fabric_interface_element.remote.device = 'leaf2'
+fabric_interface_element.remote.interface = 'eth1/5'
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet2']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.10'
+fabric_interface_element.bgp.peer_asn = u64(4200000002)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='spine3']/fabric-interface (dorsi-rfs) element: 'Ethernet4'
+fabric_interface_element = rfs_element.fabric_interface.create('Ethernet4', ipv4_address='10.100.2.103')
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet4']/remote
+fabric_interface_element.remote.device = 'leaf4'
+fabric_interface_element.remote.interface = 'Ethernet51'
+
+# Container: /rfs[name='spine3']/fabric-interface[name='Ethernet4']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.102'
+fabric_interface_element.bgp.peer_asn = u64(4200000004)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs (stratoweave-rfs) element: 'leaf1'
+rfs_element = ad.rfs.create('leaf1')
+
+# List /rfs[name='leaf1']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200000001), role='leaf', ipv4_address='10.0.0.1', management_address='172.31.43.11/24', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['ethernet-1/49', 'ethernet-1/50', 'ethernet-1/51']
+
+# List /rfs[name='leaf1']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='leaf', ipv4_address='10.0.0.1')
+
+# List /rfs[name='leaf1']/mac-vrf (dorsi-rfs) element: 't1-db'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-db', vni=u64(268182), evi=u64(6043), route_distinguisher='10.0.0.1:6043', route_target='target:45278:268182', vlan=u64(268))
+
+# P-container: /rfs[name='leaf1']/mac-vrf[name='t1-db']/irb
+irb = mac_vrf_element.create_irb(index=u64(6044), gateway='10.20.20.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf1']/mac-vrf[name='t1-db']/interface element: 'ethernet-1/2'
+interface_element = mac_vrf_element.interface.create('ethernet-1/2', vlan=u64(40))
+
+# List /rfs[name='leaf1']/mac-vrf (dorsi-rfs) element: 't1-web'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-web', vni=u64(15906), evi=u64(15907), route_distinguisher='10.0.0.1:15907', route_target='target:45278:15906', vlan=u64(768))
+
+# P-container: /rfs[name='leaf1']/mac-vrf[name='t1-web']/irb
+irb = mac_vrf_element.create_irb(index=u64(5909), gateway='10.10.10.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf1']/mac-vrf[name='t1-web']/interface element: 'ethernet-1/1'
+interface_element = mac_vrf_element.interface.create('ethernet-1/1', vlan=u64(30))
+
+# List /rfs[name='leaf1']/ip-vrf (dorsi-rfs) element: 't1-main'
+ip_vrf_element = rfs_element.ip_vrf.create('t1-main', vni=u64(1226145), evi=u64(46516), route_distinguisher='10.0.0.1:46516', route_target='target:45278:1226145')
+ip_vrf_element.irb_interface = ['irb0.5909', 'irb0.6044']
+
+# List /rfs[name='leaf1']/fabric-interface (dorsi-rfs) element: 'ethernet-1/51'
+fabric_interface_element = rfs_element.fabric_interface.create('ethernet-1/51', ipv4_address='10.100.0.230')
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/51']/remote
+fabric_interface_element.remote.device = 'spine3'
+fabric_interface_element.remote.interface = 'Ethernet1'
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/51']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.231'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf1']/fabric-interface (dorsi-rfs) element: 'ethernet-1/49'
+fabric_interface_element = rfs_element.fabric_interface.create('ethernet-1/49', ipv4_address='10.100.0.226')
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/49']/remote
+fabric_interface_element.remote.device = 'spine1'
+fabric_interface_element.remote.interface = 'eth1/1'
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/49']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.227'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf1']/fabric-interface (dorsi-rfs) element: 'ethernet-1/50'
+fabric_interface_element = rfs_element.fabric_interface.create('ethernet-1/50', ipv4_address='10.100.0.228')
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/50']/remote
+fabric_interface_element.remote.device = 'spine2'
+fabric_interface_element.remote.interface = 'ge-0/0/0'
+
+# Container: /rfs[name='leaf1']/fabric-interface[name='ethernet-1/50']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.229'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf1']/server-port (dorsi-rfs) element: 'ethernet-1/2'
+server_port_element = rfs_element.server_port.create('ethernet-1/2', server='dbserver1', server_port='eth1', profile='single-homed', shutdown=False)
+
+# List /rfs[name='leaf1']/server-port (dorsi-rfs) element: 'ethernet-1/1'
+server_port_element = rfs_element.server_port.create('ethernet-1/1', server='server1', server_port='eth1', profile='single-homed', shutdown=False)
+
+# List /rfs (stratoweave-rfs) element: 'leaf2'
+rfs_element = ad.rfs.create('leaf2')
+
+# List /rfs[name='leaf2']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200000002), role='leaf', ipv4_address='10.0.0.2', management_address='172.31.43.12/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['eth1/1', 'eth1/2', 'eth1/5']
+
+# List /rfs[name='leaf2']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='leaf', ipv4_address='10.0.0.2')
+
+# List /rfs[name='leaf2']/mac-vrf (dorsi-rfs) element: 't1-db'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-db', vni=u64(268182), evi=u64(6043), route_distinguisher='10.0.0.2:6043', route_target='target:45278:268182', vlan=u64(40))
+
+# P-container: /rfs[name='leaf2']/mac-vrf[name='t1-db']/irb
+irb = mac_vrf_element.create_irb(index=u64(6044), gateway='10.20.20.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf2']/mac-vrf[name='t1-db']/interface element: 'eth1/4'
+interface_element = mac_vrf_element.interface.create('eth1/4', vlan=u64(40))
+
+# List /rfs[name='leaf2']/mac-vrf (dorsi-rfs) element: 't1-web'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-web', vni=u64(15906), evi=u64(15907), route_distinguisher='10.0.0.2:15907', route_target='target:45278:15906', vlan=u64(30))
+
+# P-container: /rfs[name='leaf2']/mac-vrf[name='t1-web']/irb
+irb = mac_vrf_element.create_irb(index=u64(5909), gateway='10.10.10.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf2']/mac-vrf[name='t1-web']/interface element: 'eth1/3'
+interface_element = mac_vrf_element.interface.create('eth1/3', vlan=u64(30))
+
+# List /rfs[name='leaf2']/ip-vrf (dorsi-rfs) element: 't1-main'
+ip_vrf_element = rfs_element.ip_vrf.create('t1-main', vni=u64(1226145), evi=u64(46516), route_distinguisher='10.0.0.2:46516', route_target='target:45278:1226145', vlan=u64(506))
+ip_vrf_element.irb_interface = ['vlan30', 'vlan40']
+
+# List /rfs[name='leaf2']/fabric-interface (dorsi-rfs) element: 'eth1/1'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/1', ipv4_address='10.100.1.2')
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/1']/remote
+fabric_interface_element.remote.device = 'spine1'
+fabric_interface_element.remote.interface = 'eth1/2'
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/1']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.3'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf2']/fabric-interface (dorsi-rfs) element: 'eth1/2'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/2', ipv4_address='10.100.1.4')
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/2']/remote
+fabric_interface_element.remote.device = 'spine2'
+fabric_interface_element.remote.interface = 'ge-0/0/1'
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/2']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.5'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf2']/fabric-interface (dorsi-rfs) element: 'eth1/5'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/5', ipv4_address='10.100.1.10')
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/5']/remote
+fabric_interface_element.remote.device = 'spine3'
+fabric_interface_element.remote.interface = 'Ethernet2'
+
+# Container: /rfs[name='leaf2']/fabric-interface[name='eth1/5']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.11'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf2']/server-port (dorsi-rfs) element: 'eth1/4'
+server_port_element = rfs_element.server_port.create('eth1/4', server='dbserver2', server_port='eth1', profile='single-homed', shutdown=False)
+server_port_element.trunk_vlan = [u64(40)]
+
+# List /rfs[name='leaf2']/server-port (dorsi-rfs) element: 'eth1/3'
+server_port_element = rfs_element.server_port.create('eth1/3', server='server2', server_port='eth1', profile='single-homed', shutdown=False)
+server_port_element.trunk_vlan = [u64(30)]
+
+# List /rfs (stratoweave-rfs) element: 'spine2'
+rfs_element = ad.rfs.create('spine2')
+
+# List /rfs[name='spine2']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200100101), role='spine', ipv4_address='10.0.0.12', management_address='172.31.43.22/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['ge-0/0/0', 'ge-0/0/1', 'ge-0/0/2', 'ge-0/0/3']
+
+# List /rfs[name='spine2']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='spine', ipv4_address='10.0.0.12')
+
+# List /rfs[name='spine2']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.3'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.3', asn=u64(4200000003), device='leaf3')
+
+# List /rfs[name='spine2']/fabric-interface (dorsi-rfs) element: 'ge-0/0/3'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/3', ipv4_address='10.100.2.101')
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/3']/remote
+fabric_interface_element.remote.device = 'leaf4'
+fabric_interface_element.remote.interface = 'Ethernet50'
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/3']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.100'
+fabric_interface_element.bgp.peer_asn = u64(4200000004)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='spine2']/fabric-interface (dorsi-rfs) element: 'ge-0/0/1'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/1', ipv4_address='10.100.1.5')
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/1']/remote
+fabric_interface_element.remote.device = 'leaf2'
+fabric_interface_element.remote.interface = 'eth1/2'
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/1']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.4'
+fabric_interface_element.bgp.peer_asn = u64(4200000002)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='spine2']/fabric-interface (dorsi-rfs) element: 'ge-0/0/0'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/0', ipv4_address='10.100.0.229')
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/0']/remote
+fabric_interface_element.remote.device = 'leaf1'
+fabric_interface_element.remote.interface = 'ethernet-1/50'
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/0']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.228'
+fabric_interface_element.bgp.peer_asn = u64(4200000001)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='spine2']/fabric-interface (dorsi-rfs) element: 'ge-0/0/2'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/2', ipv4_address='10.100.1.227')
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/2']/remote
+fabric_interface_element.remote.device = 'leaf3'
+fabric_interface_element.remote.interface = 'ge-0/0/49'
+
+# Container: /rfs[name='spine2']/fabric-interface[name='ge-0/0/2']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.226'
+fabric_interface_element.bgp.peer_asn = u64(4200000003)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs (stratoweave-rfs) element: 'spine1'
+rfs_element = ad.rfs.create('spine1')
+
+# List /rfs[name='spine1']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200100101), role='spine', ipv4_address='10.0.0.11', management_address='172.31.43.21/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['eth1/1', 'eth1/2', 'eth1/3', 'eth1/4']
+
+# List /rfs[name='spine1']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='spine', ipv4_address='10.0.0.11')
+
+# List /rfs[name='spine1']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.3'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.3', asn=u64(4200000003), device='leaf3')
+
+# List /rfs[name='spine1']/fabric-interface (dorsi-rfs) element: 'eth1/1'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/1', ipv4_address='10.100.0.227')
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/1']/remote
+fabric_interface_element.remote.device = 'leaf1'
+fabric_interface_element.remote.interface = 'ethernet-1/49'
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/1']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.0.226'
+fabric_interface_element.bgp.peer_asn = u64(4200000001)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='spine1']/fabric-interface (dorsi-rfs) element: 'eth1/2'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/2', ipv4_address='10.100.1.3')
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/2']/remote
+fabric_interface_element.remote.device = 'leaf2'
+fabric_interface_element.remote.interface = 'eth1/1'
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/2']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.2'
+fabric_interface_element.bgp.peer_asn = u64(4200000002)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='spine1']/fabric-interface (dorsi-rfs) element: 'eth1/4'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/4', ipv4_address='10.100.2.99')
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/4']/remote
+fabric_interface_element.remote.device = 'leaf4'
+fabric_interface_element.remote.interface = 'Ethernet49'
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/4']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.2.98'
+fabric_interface_element.bgp.peer_asn = u64(4200000004)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='spine1']/fabric-interface (dorsi-rfs) element: 'eth1/3'
+fabric_interface_element = rfs_element.fabric_interface.create('eth1/3', ipv4_address='10.100.1.225')
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/3']/remote
+fabric_interface_element.remote.device = 'leaf3'
+fabric_interface_element.remote.interface = 'ge-0/0/48'
+
+# Container: /rfs[name='spine1']/fabric-interface[name='eth1/3']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.224'
+fabric_interface_element.bgp.peer_asn = u64(4200000003)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs (stratoweave-rfs) element: 'leaf3'
+rfs_element = ad.rfs.create('leaf3')
+
+# List /rfs[name='leaf3']/fabric-base-config (dorsi-rfs) element: 'base'
+fabric_base_config_element = rfs_element.fabric_base_config.create('base', asn=u64(4200000003), role='leaf', ipv4_address='10.0.0.3', management_address='172.31.43.13/24', management_gateway='172.31.43.1', drain=False, config_check_interval=u64(60))
+fabric_base_config_element.fabric_port = ['ge-0/0/48', 'ge-0/0/49', 'ge-0/0/4']
+
+# List /rfs[name='leaf3']/fabric-evpn (dorsi-rfs) element: 'evpn'
+fabric_evpn_element = rfs_element.fabric_evpn.create('evpn', role='leaf', ipv4_address='10.0.0.3')
+
+# List /rfs[name='leaf3']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.11'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.11', asn=u64(4200100101), device='spine1')
+
+# List /rfs[name='leaf3']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.12'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.12', asn=u64(4200100101), device='spine2')
+
+# List /rfs[name='leaf3']/fabric-evpn[name='evpn']/overlay-peer element: '10.0.0.13'
+overlay_peer_element = fabric_evpn_element.overlay_peer.create('10.0.0.13', asn=u64(4200100101), device='spine3')
+
+# List /rfs[name='leaf3']/mac-vrf (dorsi-rfs) element: 't1-db'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-db', vni=u64(268182), evi=u64(6043), route_distinguisher='10.0.0.3:6043', route_target='target:45278:268182', vlan=u64(268))
+
+# P-container: /rfs[name='leaf3']/mac-vrf[name='t1-db']/irb
+irb = mac_vrf_element.create_irb(index=u64(6044), gateway='10.20.20.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf3']/mac-vrf[name='t1-db']/interface element: 'ge-0/0/3'
+interface_element = mac_vrf_element.interface.create('ge-0/0/3', vlan=u64(40))
+
+# List /rfs[name='leaf3']/mac-vrf (dorsi-rfs) element: 't1-web'
+mac_vrf_element = rfs_element.mac_vrf.create('t1-web', vni=u64(15906), evi=u64(15907), route_distinguisher='10.0.0.3:15907', route_target='target:45278:15906', vlan=u64(768))
+
+# P-container: /rfs[name='leaf3']/mac-vrf[name='t1-web']/irb
+irb = mac_vrf_element.create_irb(index=u64(5909), gateway='10.10.10.1/24', vrf='t1-main')
+
+# List /rfs[name='leaf3']/mac-vrf[name='t1-web']/interface element: 'ge-0/0/2'
+interface_element = mac_vrf_element.interface.create('ge-0/0/2', vlan=u64(30))
+
+# List /rfs[name='leaf3']/ip-vrf (dorsi-rfs) element: 't1-main'
+ip_vrf_element = rfs_element.ip_vrf.create('t1-main', vni=u64(1226145), evi=u64(46516), route_distinguisher='10.0.0.3:46516', route_target='target:45278:1226145')
+ip_vrf_element.irb_interface = ['irb.768', 'irb.268']
+
+# List /rfs[name='leaf3']/fabric-interface (dorsi-rfs) element: 'ge-0/0/48'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/48', ipv4_address='10.100.1.224')
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/48']/remote
+fabric_interface_element.remote.device = 'spine1'
+fabric_interface_element.remote.interface = 'eth1/3'
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/48']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.225'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = False
+
+# List /rfs[name='leaf3']/fabric-interface (dorsi-rfs) element: 'ge-0/0/4'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/4', ipv4_address='10.100.1.136')
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/4']/remote
+fabric_interface_element.remote.device = 'spine3'
+fabric_interface_element.remote.interface = 'Ethernet3'
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/4']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.137'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf3']/fabric-interface (dorsi-rfs) element: 'ge-0/0/49'
+fabric_interface_element = rfs_element.fabric_interface.create('ge-0/0/49', ipv4_address='10.100.1.226')
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/49']/remote
+fabric_interface_element.remote.device = 'spine2'
+fabric_interface_element.remote.interface = 'ge-0/0/2'
+
+# Container: /rfs[name='leaf3']/fabric-interface[name='ge-0/0/49']/bgp
+fabric_interface_element.bgp.peer_address = '10.100.1.227'
+fabric_interface_element.bgp.peer_asn = u64(4200100101)
+fabric_interface_element.bgp.bfd = True
+
+# List /rfs[name='leaf3']/server-port (dorsi-rfs) element: 'ge-0/0/3'
+server_port_element = rfs_element.server_port.create('ge-0/0/3', server='dbserver3', server_port='eth1', profile='single-homed', shutdown=False)
+
+# List /rfs[name='leaf3']/server-port (dorsi-rfs) element: 'ge-0/0/2'
+server_port_element = rfs_element.server_port.create('ge-0/0/2', server='server3', server_port='eth1', profile='single-homed', shutdown=False)

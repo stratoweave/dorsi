@@ -1,0 +1,578 @@
+{
+    "srl_nokia-system:system": {
+        "srl_nokia-system-name:name": {
+            "host-name": "leaf1"
+        },
+        "srl_nokia-lldp:lldp": {
+            "admin-state": "enable",
+            "interface": [
+                {
+                    "name": "ethernet-1/1",
+                    "admin-state": "enable"
+                },
+                {
+                    "name": "ethernet-1/2",
+                    "admin-state": "enable"
+                },
+                {
+                    "name": "ethernet-1/49",
+                    "admin-state": "enable"
+                },
+                {
+                    "name": "ethernet-1/50",
+                    "admin-state": "enable"
+                },
+                {
+                    "name": "ethernet-1/51",
+                    "admin-state": "enable"
+                },
+                {
+                    "name": "mgmt0",
+                    "admin-state": "enable"
+                }
+            ]
+        }
+    },
+    "srl_nokia-interfaces:interface": [
+        {
+            "name": "ethernet-1/1",
+            "description": "Server server1 [eth1] (single-homed)",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 30,
+                    "type": "srl_nokia-interfaces:bridged",
+                    "admin-state": "enable",
+                    "srl_nokia-interfaces-vlans:vlan": {
+                        "encap": {
+                            "single-tagged": {
+                                "vlan-id": 30
+                            }
+                        }
+                    }
+                }
+            ],
+            "srl_nokia-interfaces-vlans:vlan-tagging": true
+        },
+        {
+            "name": "ethernet-1/2",
+            "description": "Server dbserver1 [eth1] (single-homed)",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 40,
+                    "type": "srl_nokia-interfaces:bridged",
+                    "admin-state": "enable",
+                    "srl_nokia-interfaces-vlans:vlan": {
+                        "encap": {
+                            "single-tagged": {
+                                "vlan-id": 40
+                            }
+                        }
+                    }
+                }
+            ],
+            "srl_nokia-interfaces-vlans:vlan-tagging": true
+        },
+        {
+            "name": "ethernet-1/49",
+            "description": "Link to spine1 [eth1/1]",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 0,
+                    "description": "Link to spine1 [eth1/1]",
+                    "admin-state": "enable",
+                    "ip-mtu": 9000,
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.100.0.226/31"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ethernet-1/50",
+            "description": "Link to spine2 [ge-0/0/0]",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 0,
+                    "description": "Link to spine2 [ge-0/0/0]",
+                    "admin-state": "enable",
+                    "ip-mtu": 9000,
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.100.0.228/31"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ethernet-1/51",
+            "description": "Link to spine3 [Ethernet1]",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 0,
+                    "description": "Link to spine3 [Ethernet1]",
+                    "admin-state": "enable",
+                    "ip-mtu": 9000,
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.100.0.230/31"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "irb0",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 5909,
+                    "admin-state": "enable",
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.10.10.1/24",
+                                "anycast-gw": true
+                            }
+                        ],
+                        "srl_nokia-interfaces-nbr:arp": {
+                            "learn-unsolicited": true,
+                            "host-route": {
+                                "populate": [
+                                    {
+                                        "route-type": "dynamic"
+                                    }
+                                ]
+                            },
+                            "srl_nokia-interfaces-nbr-evpn:evpn": {
+                                "advertise": [
+                                    {
+                                        "route-type": "dynamic"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "anycast-gw": {
+                        "virtual-router-id": 1,
+                        "anycast-gw-mac": "02:dc:00:00:00:01"
+                    }
+                },
+                {
+                    "index": 6044,
+                    "admin-state": "enable",
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.20.20.1/24",
+                                "anycast-gw": true
+                            }
+                        ],
+                        "srl_nokia-interfaces-nbr:arp": {
+                            "learn-unsolicited": true,
+                            "host-route": {
+                                "populate": [
+                                    {
+                                        "route-type": "dynamic"
+                                    }
+                                ]
+                            },
+                            "srl_nokia-interfaces-nbr-evpn:evpn": {
+                                "advertise": [
+                                    {
+                                        "route-type": "dynamic"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "anycast-gw": {
+                        "virtual-router-id": 1,
+                        "anycast-gw-mac": "02:dc:00:00:00:01"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "mgmt0",
+            "admin-state": "enable",
+            "subinterface": [
+                {
+                    "index": 0,
+                    "admin-state": "enable",
+                    "ipv4": {
+                        "admin-state": "enable"
+                    },
+                    "ipv6": {
+                        "admin-state": "enable"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "system0",
+            "subinterface": [
+                {
+                    "index": 0,
+                    "ipv4": {
+                        "admin-state": "enable",
+                        "address": [
+                            {
+                                "ip-prefix": "10.0.0.1/32"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    "srl_nokia-network-instance:network-instance": [
+        {
+            "name": "default",
+            "interface": [
+                {
+                    "name": "ethernet-1/49.0"
+                },
+                {
+                    "name": "ethernet-1/50.0"
+                },
+                {
+                    "name": "ethernet-1/51.0"
+                },
+                {
+                    "name": "system0.0"
+                }
+            ],
+            "protocols": {
+                "srl_nokia-bgp:bgp": {
+                    "autonomous-system": 4200000001,
+                    "router-id": "10.0.0.1",
+                    "afi-safi": [
+                        {
+                            "afi-safi-name": "srl_nokia-common:evpn",
+                            "admin-state": "enable",
+                            "evpn": {
+                                "rapid-update": true
+                            }
+                        },
+                        {
+                            "afi-safi-name": "srl_nokia-common:ipv4-unicast",
+                            "admin-state": "enable",
+                            "multipath": {
+                                "ebgp": {
+                                    "maximum-paths": 64
+                                }
+                            }
+                        }
+                    ],
+                    "group": [
+                        {
+                            "group-name": "fabric",
+                            "export-policy": [
+                                "export-loopbacks"
+                            ],
+                            "import-policy": [
+                                "accept-all"
+                            ]
+                        }
+                    ],
+                    "neighbor": [
+                        {
+                            "peer-address": "10.100.0.227",
+                            "admin-state": "enable",
+                            "description": "Link to spine1 [eth1/1]",
+                            "peer-as": 4200100101,
+                            "peer-group": "fabric"
+                        },
+                        {
+                            "peer-address": "10.100.0.229",
+                            "admin-state": "enable",
+                            "description": "Link to spine2 [ge-0/0/0]",
+                            "peer-as": 4200100101,
+                            "peer-group": "fabric",
+                            "failure-detection": {
+                                "enable-bfd": true
+                            }
+                        },
+                        {
+                            "peer-address": "10.100.0.231",
+                            "admin-state": "enable",
+                            "description": "Link to spine3 [Ethernet1]",
+                            "peer-as": 4200100101,
+                            "peer-group": "fabric",
+                            "failure-detection": {
+                                "enable-bfd": true
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "mgmt",
+            "type": "srl_nokia-network-instance:ip-vrf",
+            "admin-state": "enable",
+            "description": "Management network instance",
+            "interface": [
+                {
+                    "name": "mgmt0.0"
+                }
+            ]
+        },
+        {
+            "name": "t1-db",
+            "type": "srl_nokia-network-instance:mac-vrf",
+            "admin-state": "enable",
+            "description": "Overlay network VNI 268182",
+            "interface": [
+                {
+                    "name": "ethernet-1/2.40"
+                },
+                {
+                    "name": "irb0.6044"
+                }
+            ],
+            "vxlan-interface": [
+                {
+                    "name": "vxlan1.6043"
+                }
+            ],
+            "protocols": {
+                "bgp-evpn": {
+                    "srl_nokia-bgp-evpn:bgp-instance": [
+                        {
+                            "id": 1,
+                            "admin-state": "enable",
+                            "vxlan-interface": "vxlan1.6043",
+                            "evi": 6043,
+                            "ecmp": 8
+                        }
+                    ]
+                },
+                "srl_nokia-bgp-vpn:bgp-vpn": {
+                    "bgp-instance": [
+                        {
+                            "id": 1,
+                            "route-distinguisher": {
+                                "rd": "10.0.0.1:6043"
+                            },
+                            "route-target": {
+                                "export-rt": "target:45278:268182",
+                                "import-rt": "target:45278:268182"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "t1-main",
+            "type": "srl_nokia-network-instance:ip-vrf",
+            "admin-state": "enable",
+            "description": "Overlay VRF VNI 1226145",
+            "interface": [
+                {
+                    "name": "irb0.5909"
+                },
+                {
+                    "name": "irb0.6044"
+                }
+            ],
+            "vxlan-interface": [
+                {
+                    "name": "vxlan1.46516"
+                }
+            ],
+            "protocols": {
+                "bgp-evpn": {
+                    "srl_nokia-bgp-evpn:bgp-instance": [
+                        {
+                            "id": 1,
+                            "admin-state": "enable",
+                            "vxlan-interface": "vxlan1.46516",
+                            "evi": 46516,
+                            "ecmp": 8
+                        }
+                    ]
+                },
+                "srl_nokia-bgp-vpn:bgp-vpn": {
+                    "bgp-instance": [
+                        {
+                            "id": 1,
+                            "route-distinguisher": {
+                                "rd": "10.0.0.1:46516"
+                            },
+                            "route-target": {
+                                "export-rt": "target:45278:1226145",
+                                "import-rt": "target:45278:1226145"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "t1-web",
+            "type": "srl_nokia-network-instance:mac-vrf",
+            "admin-state": "enable",
+            "description": "Overlay network VNI 15906",
+            "interface": [
+                {
+                    "name": "ethernet-1/1.30"
+                },
+                {
+                    "name": "irb0.5909"
+                }
+            ],
+            "vxlan-interface": [
+                {
+                    "name": "vxlan1.15907"
+                }
+            ],
+            "protocols": {
+                "bgp-evpn": {
+                    "srl_nokia-bgp-evpn:bgp-instance": [
+                        {
+                            "id": 1,
+                            "admin-state": "enable",
+                            "vxlan-interface": "vxlan1.15907",
+                            "evi": 15907,
+                            "ecmp": 8
+                        }
+                    ]
+                },
+                "srl_nokia-bgp-vpn:bgp-vpn": {
+                    "bgp-instance": [
+                        {
+                            "id": 1,
+                            "route-distinguisher": {
+                                "rd": "10.0.0.1:15907"
+                            },
+                            "route-target": {
+                                "export-rt": "target:45278:15906",
+                                "import-rt": "target:45278:15906"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "srl_nokia-tunnel-interfaces:tunnel-interface": [
+        {
+            "name": "vxlan1",
+            "vxlan-interface": [
+                {
+                    "index": 6043,
+                    "type": "srl_nokia-interfaces:bridged",
+                    "ingress": {
+                        "vni": 268182
+                    }
+                },
+                {
+                    "index": 15907,
+                    "type": "srl_nokia-interfaces:bridged",
+                    "ingress": {
+                        "vni": 15906
+                    }
+                },
+                {
+                    "index": 46516,
+                    "type": "srl_nokia-interfaces:routed",
+                    "ingress": {
+                        "vni": 1226145
+                    }
+                }
+            ]
+        }
+    ],
+    "srl_nokia-routing-policy:routing-policy": {
+        "prefix-set": [
+            {
+                "name": "loopbacks",
+                "prefix": [
+                    {
+                        "ip-prefix": "10.0.0.0/16",
+                        "mask-length-range": "32..32"
+                    }
+                ]
+            }
+        ],
+        "policy": [
+            {
+                "name": "accept-all",
+                "statement": [
+                    {
+                        "name": "10",
+                        "action": {
+                            "policy-result": "accept"
+                        }
+                    }
+                ]
+            },
+            {
+                "name": "export-loopbacks",
+                "statement": [
+                    {
+                        "name": "10",
+                        "match": {
+                            "prefix": {
+                                "prefix-set": "loopbacks"
+                            }
+                        },
+                        "action": {
+                            "policy-result": "accept"
+                        }
+                    },
+                    {
+                        "name": "20",
+                        "match": {
+                            "family": [
+                                "srl_nokia-common:evpn"
+                            ]
+                        },
+                        "action": {
+                            "policy-result": "accept"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "srl_nokia-bfd:bfd": {
+        "subinterface": [
+            {
+                "id": "ethernet-1/50.0",
+                "admin-state": "enable",
+                "desired-minimum-transmit-interval": 1000000,
+                "required-minimum-receive": 1000000,
+                "detection-multiplier": 3
+            },
+            {
+                "id": "ethernet-1/51.0",
+                "admin-state": "enable",
+                "desired-minimum-transmit-interval": 1000000,
+                "required-minimum-receive": 1000000,
+                "detection-multiplier": 3
+            }
+        ]
+    }
+}

@@ -1,0 +1,544 @@
+# YANG module (prefix) and namespace:
+#   Cisco-NX-OS-device (top)  http://cisco.com/ns/yang/cisco-nx-os-device
+# Top node: /
+ad = root()
+
+# Container: /System (Cisco-NX-OS-device)
+ad.System.name = 'spine1'
+
+# Container: /System/bgp-items/inst-items
+ad.System.bgp_items.inst_items.asn = '4200100101'
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list element: 'default'
+Dom_list_element = ad.System.bgp_items.inst_items.dom_items.Dom_list.create('default', rtrId='10.0.0.11')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list element: 'fabric'
+PeerCont_list_element = Dom_list_element.peercont_items.PeerCont_list.create('fabric', kaIntvl=u64(3), holdIntvl=u64(9))
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list element: 'l2vpn-evpn'
+PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('l2vpn-evpn', sendComExt='enabled')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='l2vpn-evpn']/rtctrl-items/RtCtrlP-list element: 'out'
+RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out', rtMap='evpn-next-hop-unchanged')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list element: 'ipv4-ucast'
+PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('ipv4-ucast')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='ipv4-ucast']/rtctrl-items/RtCtrlP-list element: 'out'
+RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out', rtMap='export-loopbacks')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='ipv4-ucast']/rtctrl-items/RtCtrlP-list element: 'in'
+RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('in', rtMap='accept-all')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list element: 'overlay'
+PeerCont_list_element = Dom_list_element.peercont_items.PeerCont_list.create('overlay', srcIf='lo0', ttl=u64(2))
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='overlay']/af-items/PeerAf-list element: 'l2vpn-evpn'
+PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('l2vpn-evpn', sendComExt='enabled')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='overlay']/af-items/PeerAf-list[type='l2vpn-evpn']/rtctrl-items/RtCtrlP-list element: 'out'
+RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out', rtMap='evpn-next-hop-unchanged')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list element: 'l2vpn-evpn'
+DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn', retainRttAll='enabled')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list element: 'ipv4-ucast'
+DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast', maxExtEcmp=u64(64))
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list[type='ipv4-ucast']/interleak-items/InterLeakP-list element: 'direct', 'none'
+InterLeakP_list_element = DomAf_list_element.interleak_items.InterLeakP_list.create((proto='direct', inst='none'), rtMap='export-loopbacks', asn='none')
+
+# Container: /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/gr-items
+Dom_list_element.gr_items.ctrl = ''
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.2'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', name='Link to leaf2 [eth1/1]', asn='4200000002', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.224'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.224', name='Link to leaf3 [ge-0/0/48]', asn='4200000003', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.2.98'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.2.98', name='Link to leaf4 [Ethernet49]', asn='4200000004', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.0.226'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.0.226', name='Link to leaf1 [ethernet-1/49]', asn='4200000001', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.0.0.3'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.0.0.3', name='Overlay to leaf3', asn='4200000003', peerImp='overlay')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
+Dom_list_element = ad.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='egress-loadbalance-resolution-']/af-items/DomAf-list element: 'ipv4-ucast'
+DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/5'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/5')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/6'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/6')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/7'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/7')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/8'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/8')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/9'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/9')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/10'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/10')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/11'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/11')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/12'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/12')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/13'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/13')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/14'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/14')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/15'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/15')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/16'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/16')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/17'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/17')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/18'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/18')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/19'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/19')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/20'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/20')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/21'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/21')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/22'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/22')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/23'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/23')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/24'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/24')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/25'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/25')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/26'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/26')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/27'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/27')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/28'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/28')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/29'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/29')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/30'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/30')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/31'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/31')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/32'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/32')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/33'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/33')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/34'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/34')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/35'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/35')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/36'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/36')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/37'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/37')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/38'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/38')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/39'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/39')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/40'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/40')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/41'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/41')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/42'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/42')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/43'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/43')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/44'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/44')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/45'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/45')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/46'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/46')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/47'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/47')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/48'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/48')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/49'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/49')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/50'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/50')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/51'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/51')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/52'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/52')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/53'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/53')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/54'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/54')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/55'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/55')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/56'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/56')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/57'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/57')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/58'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/58')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/59'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/59')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/60'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/60')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/61'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/61')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/62'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/62')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/63'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/63')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/64'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/64')
+
+# List /System/bd-items/bd-items/BD-list element: 'vlan-1'
+BD_list_element = ad.System.bd_items.bd_items.BD_list.create('vlan-1')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/2'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/2', descr='Link to leaf2 [eth1/1]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/3'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/3', descr='Link to leaf3 [ge-0/0/48]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/4'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/4', descr='Link to leaf4 [Ethernet49]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/1'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/1', descr='Link to leaf1 [ethernet-1/49]', adminSt='up', mtu=u64(9000), layer='Layer3', userCfgdFlags='admin_layer,admin_mtu,admin_state')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/5'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/5', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/6'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/6', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/7'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/7', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/8'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/8', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/9'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/9', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/10'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/10', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/11'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/11', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/12'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/12', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/13'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/13', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/14'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/14', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/15'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/15', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/16'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/16', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/17'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/17', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/18'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/18', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/19'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/19', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/20'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/20', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/21'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/21', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/22'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/22', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/23'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/23', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/24'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/24', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/25'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/25', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/26'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/26', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/27'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/27', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/28'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/28', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/29'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/29', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/30'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/30', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/31'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/31', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/32'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/32', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/33'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/33', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/34'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/34', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/35'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/35', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/36'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/36', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/37'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/37', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/38'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/38', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/39'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/39', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/40'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/40', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/41'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/41', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/42'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/42', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/43'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/43', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/44'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/44', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/45'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/45', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/46'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/46', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/47'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/47', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/48'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/48', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/49'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/49', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/50'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/50', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/51'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/51', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/52'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/52', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/53'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/53', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/54'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/54', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/55'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/55', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/56'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/56', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/57'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/57', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/58'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/58', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/59'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/59', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/60'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/60', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/61'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/61', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/62'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/62', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/63'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/63', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/phys-items/PhysIf-list element: 'eth1/64'
+PhysIf_list_element = ad.System.intf_items.phys_items.PhysIf_list.create('eth1/64', adminSt='up', mtu=u64(1500), layer='Layer2', userCfgdFlags='')
+
+# List /System/intf-items/lb-items/LbRtdIf-list element: 'lo0'
+LbRtdIf_list_element = ad.System.intf_items.lb_items.LbRtdIf_list.create('lo0', adminSt='up')
+
+# List /System/intf-items/svi-items/If-list element: 'vlan1'
+If_list_element_2 = ad.System.intf_items.svi_items.If_list.create('vlan1', adminSt='down')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list element: 'default'
+Dom_list_element_2 = ad.System.ipv4_items.inst_items.dom_items.Dom_list.create('default')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/2'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/2')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/2']/addr-items/Addr-list element: '10.100.1.3/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.3/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/3'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/3')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/3']/addr-items/Addr-list element: '10.100.1.225/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.225/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/4'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/4')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/4']/addr-items/Addr-list element: '10.100.2.99/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.2.99/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/1'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/1')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/1']/addr-items/Addr-list element: '10.100.0.227/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.0.227/31')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'lo0'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('lo0')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='lo0']/addr-items/Addr-list element: '10.0.0.11/32'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.0.0.11/32')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list element: 'management'
+Dom_list_element_2 = ad.System.ipv4_items.inst_items.dom_items.Dom_list.create('management')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='management']/if-items/If-list element: 'mgmt0'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('mgmt0')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='management']/if-items/If-list[id='mgmt0']/addr-items/Addr-list element: '172.31.43.21/24'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('172.31.43.21/24')
+
+# List /System/inst-items/Inst-list element: 'default'
+Inst_list_element = ad.System.inst_items.Inst_list.create('default')
+
+# List /System/inst-items/Inst-list[name='default']/dom-items/Dom-list element: 'default'
+Dom_list_element_3 = Inst_list_element.dom_items.Dom_list.create('default')
+
+# List /System/inst-items/Inst-list element: 'management'
+Inst_list_element = ad.System.inst_items.Inst_list.create('management')
+
+# List /System/inst-items/Inst-list[name='management']/dom-items/Dom-list element: 'management'
+Dom_list_element_3 = Inst_list_element.dom_items.Dom_list.create('management')
+
+# List /System/inst-items/Inst-list element: 'egress-loadbalance-resolution-'
+Inst_list_element = ad.System.inst_items.Inst_list.create('egress-loadbalance-resolution-')
+
+# List /System/inst-items/Inst-list[name='egress-loadbalance-resolution-']/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
+Dom_list_element_3 = Inst_list_element.dom_items.Dom_list.create('egress-loadbalance-resolution-')
+
+# List /System/rpm-items/rtmap-items/Rule-list element: 'evpn-next-hop-unchanged'
+Rule_list_element = ad.System.rpm_items.rtmap_items.Rule_list.create('evpn-next-hop-unchanged')
+
+# List /System/rpm-items/rtmap-items/Rule-list[name='evpn-next-hop-unchanged']/ent-items/Entry-list element: 10
+Entry_list_element = Rule_list_element.ent_items.Entry_list.create(u64(10), action_='permit')
+
+# Container: /System/rpm-items/rtmap-items/Rule-list[name='evpn-next-hop-unchanged']/ent-items/Entry-list[order='10']/nhpa-items
+Entry_list_element.nhpa_items.v4Unchange = 'enabled'
+
+# List /System/rpm-items/rtmap-items/Rule-list element: 'export-loopbacks'
+Rule_list_element = ad.System.rpm_items.rtmap_items.Rule_list.create('export-loopbacks')
+
+# List /System/rpm-items/rtmap-items/Rule-list[name='export-loopbacks']/ent-items/Entry-list element: 10
+Entry_list_element = Rule_list_element.ent_items.Entry_list.create(u64(10), action_='permit')
+
+# List /System/rpm-items/rtmap-items/Rule-list[name='export-loopbacks']/ent-items/Entry-list[order='10']/mrtdst-items/rsrtDstAtt-items/RsRtDstAtt-list element: "/System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']"
+RsRtDstAtt_list_element = Entry_list_element.mrtdst_items.rsrtDstAtt_items.RsRtDstAtt_list.create("/System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']")
+
+# List /System/rpm-items/rtmap-items/Rule-list element: 'accept-all'
+Rule_list_element = ad.System.rpm_items.rtmap_items.Rule_list.create('accept-all')
+
+# List /System/rpm-items/rtmap-items/Rule-list[name='accept-all']/ent-items/Entry-list element: 10
+Entry_list_element = Rule_list_element.ent_items.Entry_list.create(u64(10), action_='permit')
+
+# List /System/rpm-items/pfxlistv4-items/RuleV4-list element: 'loopbacks'
+RuleV4_list_element = ad.System.rpm_items.pfxlistv4_items.RuleV4_list.create('loopbacks')
+
+# List /System/rpm-items/pfxlistv4-items/RuleV4-list[name='loopbacks']/ent-items/Entry-list element: 5
+Entry_list_element_2 = RuleV4_list_element.ent_items.Entry_list.create(u64(5), pfx='10.0.0.0/16', criteria='inexact', fromPfxLen=u64(32), toPfxLen=u64(32), action_='permit')

@@ -1,0 +1,572 @@
+Container({
+  Id('urn:nokia.com:srlinux:general:system', 'system'): Container({
+    Id('urn:nokia.com:srlinux:chassis:system-name', 'name'): Container({
+      Id('urn:nokia.com:srlinux:chassis:system-name', 'host-name'): Leaf('leaf1')
+    }, ns='urn:nokia.com:srlinux:chassis:system-name', module='srl_nokia-system-name'),
+    Id('urn:nokia.com:srlinux:lldp:lldp', 'lldp'): Container({
+      Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:lldp:lldp', 'interface'): List([Id('urn:nokia.com:srlinux:lldp:lldp', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('ethernet-1/1'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('ethernet-1/2'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('ethernet-1/49'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('ethernet-1/50'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('ethernet-1/51'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'name'): Leaf('mgmt0'),
+          Id('urn:nokia.com:srlinux:lldp:lldp', 'admin-state'): Leaf('enable')
+        })
+      ])
+    }, presence=True, ns='urn:nokia.com:srlinux:lldp:lldp', module='srl_nokia-lldp')
+  }, ns='urn:nokia.com:srlinux:general:system', module='srl_nokia-system'),
+  Id('urn:nokia.com:srlinux:chassis:interfaces', 'interface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'name')], ns='urn:nokia.com:srlinux:chassis:interfaces', module='srl_nokia-interfaces', elements=[
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('ethernet-1/1'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Server server1 [eth1] (single-homed)'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(30)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'type'): Leaf(Identityref('bridged', ns='urn:nokia.com:srlinux:chassis:interfaces', mod='srl_nokia-interfaces', pfx='srl_nokia-if')),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'encap'): Container({
+              Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'single-tagged'): Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan-id'): Leaf(u64(30))
+              }, presence=True)
+            })
+          }, ns='urn:nokia.com:srlinux:chassis:interfaces-vlans', module='srl_nokia-interfaces-vlans')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan-tagging'): Leaf(True, ns='urn:nokia.com:srlinux:chassis:interfaces-vlans', module='srl_nokia-interfaces-vlans')
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('ethernet-1/2'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Server dbserver1 [eth1] (single-homed)'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(40)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'type'): Leaf(Identityref('bridged', ns='urn:nokia.com:srlinux:chassis:interfaces', mod='srl_nokia-interfaces', pfx='srl_nokia-if')),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'encap'): Container({
+              Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'single-tagged'): Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan-id'): Leaf(u64(40))
+              }, presence=True)
+            })
+          }, ns='urn:nokia.com:srlinux:chassis:interfaces-vlans', module='srl_nokia-interfaces-vlans')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:chassis:interfaces-vlans', 'vlan-tagging'): Leaf(True, ns='urn:nokia.com:srlinux:chassis:interfaces-vlans', module='srl_nokia-interfaces-vlans')
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('ethernet-1/49'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine1 [eth1/1]'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(0)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine1 [eth1/1]'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-mtu'): Leaf(u64(9000)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.100.0.226/31')
+              })
+            ])
+          })
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('ethernet-1/50'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine2 [ge-0/0/0]'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(0)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine2 [ge-0/0/0]'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-mtu'): Leaf(u64(9000)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.100.0.228/31')
+              })
+            ])
+          })
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('ethernet-1/51'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine3 [Ethernet1]'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(0)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'description'): Leaf('Link to spine3 [Ethernet1]'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-mtu'): Leaf(u64(9000)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.100.0.230/31')
+              })
+            ])
+          })
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('irb0'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(5909)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.10.10.1/24'),
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw'): Leaf(True)
+              })
+            ]),
+            Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'arp'): Container({
+              Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'learn-unsolicited'): Leaf(True),
+              Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'host-route'): Container({
+                Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'populate'): List([Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'route-type')], elements=[
+                  Container({
+                    Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'route-type'): Leaf('dynamic')
+                  })
+                ])
+              }),
+              Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'evpn'): Container({
+                Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'advertise'): List([Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'route-type')], elements=[
+                  Container({
+                    Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'route-type'): Leaf('dynamic')
+                  })
+                ])
+              }, presence=True, ns='urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', module='srl_nokia-interfaces-nbr-evpn')
+            }, ns='urn:nokia.com:srlinux:arp-nd:interfaces-nbr', module='srl_nokia-interfaces-nbr')
+          }),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'virtual-router-id'): Leaf(u64(1)),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw-mac'): Leaf('02:dc:00:00:00:01')
+          }, presence=True)
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(6044)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.20.20.1/24'),
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw'): Leaf(True)
+              })
+            ]),
+            Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'arp'): Container({
+              Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'learn-unsolicited'): Leaf(True),
+              Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'host-route'): Container({
+                Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'populate'): List([Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'route-type')], elements=[
+                  Container({
+                    Id('urn:nokia.com:srlinux:arp-nd:interfaces-nbr', 'route-type'): Leaf('dynamic')
+                  })
+                ])
+              }),
+              Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'evpn'): Container({
+                Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'advertise'): List([Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'route-type')], elements=[
+                  Container({
+                    Id('urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', 'route-type'): Leaf('dynamic')
+                  })
+                ])
+              }, presence=True, ns='urn:nokia.com:srlinux:evpn:interfaces-nbr-evpn', module='srl_nokia-interfaces-nbr-evpn')
+            }, ns='urn:nokia.com:srlinux:arp-nd:interfaces-nbr', module='srl_nokia-interfaces-nbr')
+          }),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'virtual-router-id'): Leaf(u64(1)),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'anycast-gw-mac'): Leaf('02:dc:00:00:00:01')
+          }, presence=True)
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('mgmt0'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(0)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable')
+          }),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv6'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable')
+          })
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'name'): Leaf('system0'),
+      Id('urn:nokia.com:srlinux:chassis:interfaces', 'subinterface'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'index'): Leaf(u64(0)),
+          Id('urn:nokia.com:srlinux:chassis:interfaces', 'ipv4'): Container({
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'admin-state'): Leaf('enable'),
+            Id('urn:nokia.com:srlinux:chassis:interfaces', 'address'): List([Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix')], elements=[
+              Container({
+                Id('urn:nokia.com:srlinux:chassis:interfaces', 'ip-prefix'): Leaf('10.0.0.1/32')
+              })
+            ])
+          })
+        })
+      ])
+    })
+  ]),
+  Id('urn:nokia.com:srlinux:net-inst:network-instance', 'network-instance'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], ns='urn:nokia.com:srlinux:net-inst:network-instance', module='srl_nokia-network-instance', elements=[
+    Container({
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('default'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('ethernet-1/49.0')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('ethernet-1/50.0')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('ethernet-1/51.0')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('system0.0')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'protocols'): Container({
+        Id('urn:nokia.com:srlinux:bgp:bgp', 'bgp'): Container({
+          Id('urn:nokia.com:srlinux:bgp:bgp', 'autonomous-system'): Leaf(u64(4200000001)),
+          Id('urn:nokia.com:srlinux:bgp:bgp', 'router-id'): Leaf('10.0.0.1'),
+          Id('urn:nokia.com:srlinux:bgp:bgp', 'afi-safi'): List([Id('urn:nokia.com:srlinux:bgp:bgp', 'afi-safi-name')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'afi-safi-name'): Leaf(Identityref('evpn', ns='urn:nokia.com:srlinux:general:common', mod='srl_nokia-common', pfx='srl_nokia-comm')),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'evpn'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp', 'rapid-update'): Leaf(True)
+              })
+            }),
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'afi-safi-name'): Leaf(Identityref('ipv4-unicast', ns='urn:nokia.com:srlinux:general:common', mod='srl_nokia-common', pfx='srl_nokia-comm')),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'multipath'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp', 'ebgp'): Container({
+                  Id('urn:nokia.com:srlinux:bgp:bgp', 'maximum-paths'): Leaf(u64(64))
+                })
+              })
+            })
+          ]),
+          Id('urn:nokia.com:srlinux:bgp:bgp', 'group'): List([Id('urn:nokia.com:srlinux:bgp:bgp', 'group-name')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'group-name'): Leaf('fabric'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'export-policy'): LeafList([LeafListEntryMerge('export-loopbacks')], user_order=True),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'import-policy'): LeafList([LeafListEntryMerge('accept-all')], user_order=True)
+            })
+          ]),
+          Id('urn:nokia.com:srlinux:bgp:bgp', 'neighbor'): List([Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-address')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-address'): Leaf('10.100.0.227'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'description'): Leaf('Link to spine1 [eth1/1]'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-as'): Leaf(u64(4200100101)),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-group'): Leaf('fabric')
+            }),
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-address'): Leaf('10.100.0.229'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'description'): Leaf('Link to spine2 [ge-0/0/0]'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-as'): Leaf(u64(4200100101)),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-group'): Leaf('fabric'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'failure-detection'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp', 'enable-bfd'): Leaf(True)
+              })
+            }),
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-address'): Leaf('10.100.0.231'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'description'): Leaf('Link to spine3 [Ethernet1]'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-as'): Leaf(u64(4200100101)),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'peer-group'): Leaf('fabric'),
+              Id('urn:nokia.com:srlinux:bgp:bgp', 'failure-detection'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp', 'enable-bfd'): Leaf(True)
+              })
+            })
+          ])
+        }, presence=True, ns='urn:nokia.com:srlinux:bgp:bgp', module='srl_nokia-bgp')
+      })
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('mgmt'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'type'): Leaf(Identityref('ip-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst')),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'description'): Leaf('Management network instance'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('mgmt0.0')
+        })
+      ])
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('t1-db'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'type'): Leaf(Identityref('mac-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst')),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'description'): Leaf('Overlay network VNI 268182'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('ethernet-1/2.40')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('irb0.6044')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'vxlan-interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('vxlan1.6043')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'protocols'): Container({
+        Id('urn:nokia.com:srlinux:net-inst:network-instance', 'bgp-evpn'): Container({
+          Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id')], ns='urn:nokia.com:srlinux:net-inst:bgp-evpn', module='srl_nokia-bgp-evpn', elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'vxlan-interface'): Leaf('vxlan1.6043'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'evi'): Leaf(u64(6043)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'ecmp'): Leaf(u64(8))
+            })
+          ])
+        }, presence=True),
+        Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-vpn'): Container({
+          Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-distinguisher'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'rd'): Leaf('10.0.0.1:6043')
+              }),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-target'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'export-rt'): Leaf('target:45278:268182'),
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'import-rt'): Leaf('target:45278:268182')
+              })
+            })
+          ])
+        }, presence=True, ns='urn:nokia.com:srlinux:bgp:bgp-vpn', module='srl_nokia-bgp-vpn')
+      })
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('t1-main'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'type'): Leaf(Identityref('ip-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst')),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'description'): Leaf('Overlay VRF VNI 1226145'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('irb0.5909')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('irb0.6044')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'vxlan-interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('vxlan1.46516')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'protocols'): Container({
+        Id('urn:nokia.com:srlinux:net-inst:network-instance', 'bgp-evpn'): Container({
+          Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id')], ns='urn:nokia.com:srlinux:net-inst:bgp-evpn', module='srl_nokia-bgp-evpn', elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'vxlan-interface'): Leaf('vxlan1.46516'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'evi'): Leaf(u64(46516)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'ecmp'): Leaf(u64(8))
+            })
+          ])
+        }, presence=True),
+        Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-vpn'): Container({
+          Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-distinguisher'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'rd'): Leaf('10.0.0.1:46516')
+              }),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-target'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'export-rt'): Leaf('target:45278:1226145'),
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'import-rt'): Leaf('target:45278:1226145')
+              })
+            })
+          ])
+        }, presence=True, ns='urn:nokia.com:srlinux:bgp:bgp-vpn', module='srl_nokia-bgp-vpn')
+      })
+    }),
+    Container({
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('t1-web'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'type'): Leaf(Identityref('mac-vrf', ns='urn:nokia.com:srlinux:net-inst:network-instance', mod='srl_nokia-network-instance', pfx='srl_nokia-netinst')),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'admin-state'): Leaf('enable'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'description'): Leaf('Overlay network VNI 15906'),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('ethernet-1/1.30')
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('irb0.5909')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'vxlan-interface'): List([Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:net-inst:network-instance', 'name'): Leaf('vxlan1.15907')
+        })
+      ]),
+      Id('urn:nokia.com:srlinux:net-inst:network-instance', 'protocols'): Container({
+        Id('urn:nokia.com:srlinux:net-inst:network-instance', 'bgp-evpn'): Container({
+          Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id')], ns='urn:nokia.com:srlinux:net-inst:bgp-evpn', module='srl_nokia-bgp-evpn', elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'admin-state'): Leaf('enable'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'vxlan-interface'): Leaf('vxlan1.15907'),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'evi'): Leaf(u64(15907)),
+              Id('urn:nokia.com:srlinux:net-inst:bgp-evpn', 'ecmp'): Leaf(u64(8))
+            })
+          ])
+        }, presence=True),
+        Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-vpn'): Container({
+          Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'bgp-instance'): List([Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id')], elements=[
+            Container({
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'id'): Leaf(u64(1)),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-distinguisher'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'rd'): Leaf('10.0.0.1:15907')
+              }),
+              Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'route-target'): Container({
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'export-rt'): Leaf('target:45278:15906'),
+                Id('urn:nokia.com:srlinux:bgp:bgp-vpn', 'import-rt'): Leaf('target:45278:15906')
+              })
+            })
+          ])
+        }, presence=True, ns='urn:nokia.com:srlinux:bgp:bgp-vpn', module='srl_nokia-bgp-vpn')
+      })
+    })
+  ]),
+  Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'tunnel-interface'): List([Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'name')], ns='urn:nokia.com:srlinux:vxlan:tunnel-interfaces', module='srl_nokia-tunnel-interfaces', elements=[
+    Container({
+      Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'name'): Leaf('vxlan1'),
+      Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'vxlan-interface'): List([Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'index')], elements=[
+        Container({
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'index'): Leaf(u64(6043)),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'type'): Leaf(Identityref('bridged', ns='urn:nokia.com:srlinux:chassis:interfaces', mod='srl_nokia-interfaces', pfx='srl_nokia-if')),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'ingress'): Container({
+            Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'vni'): Leaf(u64(268182))
+          })
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'index'): Leaf(u64(15907)),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'type'): Leaf(Identityref('bridged', ns='urn:nokia.com:srlinux:chassis:interfaces', mod='srl_nokia-interfaces', pfx='srl_nokia-if')),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'ingress'): Container({
+            Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'vni'): Leaf(u64(15906))
+          })
+        }),
+        Container({
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'index'): Leaf(u64(46516)),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'type'): Leaf(Identityref('routed', ns='urn:nokia.com:srlinux:chassis:interfaces', mod='srl_nokia-interfaces', pfx='srl_nokia-if')),
+          Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'ingress'): Container({
+            Id('urn:nokia.com:srlinux:vxlan:tunnel-interfaces', 'vni'): Leaf(u64(1226145))
+          })
+        })
+      ])
+    })
+  ]),
+  Id('urn:nokia.com:srlinux:plcy:routing-policy', 'routing-policy'): Container({
+    Id('urn:nokia.com:srlinux:plcy:routing-policy', 'prefix-set'): List([Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name')], elements=[
+      Container({
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('loopbacks'),
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'prefix'): List([Id('urn:nokia.com:srlinux:plcy:routing-policy', 'ip-prefix'), Id('urn:nokia.com:srlinux:plcy:routing-policy', 'mask-length-range')], elements=[
+          Container({
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'ip-prefix'): Leaf('10.0.0.0/16'),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'mask-length-range'): Leaf('32..32')
+          })
+        ])
+      })
+    ]),
+    Id('urn:nokia.com:srlinux:plcy:routing-policy', 'policy'): List([Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name')], elements=[
+      Container({
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('accept-all'),
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'statement'): OList([Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name')], elements=[
+          Container({
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('10'),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'action'): Container({
+              Id('urn:nokia.com:srlinux:plcy:routing-policy', 'policy-result'): Leaf('accept')
+            })
+          })
+        ])
+      }),
+      Container({
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('export-loopbacks'),
+        Id('urn:nokia.com:srlinux:plcy:routing-policy', 'statement'): OList([Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name')], elements=[
+          Container({
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('10'),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'match'): Container({
+              Id('urn:nokia.com:srlinux:plcy:routing-policy', 'prefix'): Container({
+                Id('urn:nokia.com:srlinux:plcy:routing-policy', 'prefix-set'): Leaf('loopbacks')
+              })
+            }),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'action'): Container({
+              Id('urn:nokia.com:srlinux:plcy:routing-policy', 'policy-result'): Leaf('accept')
+            })
+          }),
+          Container({
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'name'): Leaf('20'),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'match'): Container({
+              Id('urn:nokia.com:srlinux:plcy:routing-policy', 'family'): LeafList([LeafListEntryMerge(Identityref('evpn', ns='urn:nokia.com:srlinux:general:common', mod='srl_nokia-common', pfx='srl_nokia-comm'))])
+            }),
+            Id('urn:nokia.com:srlinux:plcy:routing-policy', 'action'): Container({
+              Id('urn:nokia.com:srlinux:plcy:routing-policy', 'policy-result'): Leaf('accept')
+            })
+          })
+        ])
+      })
+    ])
+  }, ns='urn:nokia.com:srlinux:plcy:routing-policy', module='srl_nokia-routing-policy'),
+  Id('urn:nokia.com:srlinux:bfd:bfd', 'bfd'): Container({
+    Id('urn:nokia.com:srlinux:bfd:bfd', 'subinterface'): List([Id('urn:nokia.com:srlinux:bfd:bfd', 'id')], elements=[
+      Container({
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'id'): Leaf('ethernet-1/50.0'),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'admin-state'): Leaf('enable'),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'desired-minimum-transmit-interval'): Leaf(u64(1000000)),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'required-minimum-receive'): Leaf(u64(1000000)),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'detection-multiplier'): Leaf(u64(3))
+      }),
+      Container({
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'id'): Leaf('ethernet-1/51.0'),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'admin-state'): Leaf('enable'),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'desired-minimum-transmit-interval'): Leaf(u64(1000000)),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'required-minimum-receive'): Leaf(u64(1000000)),
+        Id('urn:nokia.com:srlinux:bfd:bfd', 'detection-multiplier'): Leaf(u64(3))
+      })
+    ])
+  }, presence=True, ns='urn:nokia.com:srlinux:bfd:bfd', module='srl_nokia-bfd')
+})

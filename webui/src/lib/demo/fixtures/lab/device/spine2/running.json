@@ -1,0 +1,350 @@
+{
+    "junos-conf-root:configuration": {
+        "junos-conf-system:system": {
+            "host-name": "spine2"
+        },
+        "junos-conf-routing-options:routing-options": {
+            "router-id": "10.0.0.12",
+            "autonomous-system": {
+                "as-number": "4200100101"
+            },
+            "forwarding-table": {
+                "export": [
+                    "ecmp"
+                ]
+            }
+        },
+        "junos-conf-routing-instances:routing-instances": {
+            "instance": [
+                {
+                    "name": "mgmt_junos",
+                    "routing-options": {
+                        "static": {
+                            "route": [
+                                {
+                                    "name": "0.0.0.0/0",
+                                    "next-hop": [
+                                        "172.31.43.1"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "junos-conf-protocols:protocols": {
+            "bgp": {
+                "group": [
+                    {
+                        "name": "fabric",
+                        "type": "external",
+                        "multihop": {
+                            "ttl": 1,
+                            "no-nexthop-change": [
+                                null
+                            ]
+                        },
+                        "accept-remote-nexthop": [
+                            null
+                        ],
+                        "import": [
+                            "accept-all"
+                        ],
+                        "family": {
+                            "inet": {
+                                "unicast": {}
+                            },
+                            "evpn": {
+                                "signaling": {}
+                            }
+                        },
+                        "export": [
+                            "export-loopbacks"
+                        ],
+                        "multipath": {
+                            "multiple-as": [
+                                null
+                            ]
+                        },
+                        "neighbor": [
+                            {
+                                "name": "10.100.1.226",
+                                "description": "Link to leaf3 [ge-0/0/49]",
+                                "peer-as": "4200000003",
+                                "bfd-liveness-detection": {
+                                    "minimum-interval": 1000,
+                                    "multiplier": 3
+                                }
+                            },
+                            {
+                                "name": "10.100.2.100",
+                                "description": "Link to leaf4 [Ethernet50]",
+                                "peer-as": "4200000004",
+                                "bfd-liveness-detection": {
+                                    "minimum-interval": 1000,
+                                    "multiplier": 3
+                                }
+                            },
+                            {
+                                "name": "10.100.0.228",
+                                "description": "Link to leaf1 [ethernet-1/50]",
+                                "peer-as": "4200000001",
+                                "bfd-liveness-detection": {
+                                    "minimum-interval": 1000,
+                                    "multiplier": 3
+                                }
+                            },
+                            {
+                                "name": "10.100.1.4",
+                                "description": "Link to leaf2 [eth1/2]",
+                                "peer-as": "4200000002"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "overlay",
+                        "type": "external",
+                        "multihop": {
+                            "no-nexthop-change": [
+                                null
+                            ]
+                        },
+                        "accept-remote-nexthop": [
+                            null
+                        ],
+                        "local-address": "10.0.0.12",
+                        "import": [
+                            "accept-all"
+                        ],
+                        "family": {
+                            "evpn": {
+                                "signaling": {}
+                            }
+                        },
+                        "export": [
+                            "export-loopbacks"
+                        ],
+                        "multipath": {
+                            "multiple-as": [
+                                null
+                            ]
+                        },
+                        "neighbor": [
+                            {
+                                "name": "10.0.0.3",
+                                "description": "Overlay to leaf3",
+                                "peer-as": "4200000003"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "lldp": {
+                "port-id-subtype": "interface-name",
+                "interface": [
+                    {
+                        "name": "ge-0/0/2"
+                    },
+                    {
+                        "name": "ge-0/0/3"
+                    },
+                    {
+                        "name": "ge-0/0/0"
+                    },
+                    {
+                        "name": "ge-0/0/1"
+                    }
+                ]
+            }
+        },
+        "junos-conf-policy-options:policy-options": {
+            "policy-statement": [
+                {
+                    "name": "accept-all",
+                    "term": [
+                        {
+                            "name": "all",
+                            "then": {
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ecmp",
+                    "term": [
+                        {
+                            "name": "all",
+                            "then": {
+                                "load-balance": {
+                                    "per-packet": [
+                                        null
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "export-loopbacks",
+                    "term": [
+                        {
+                            "name": "loopbacks",
+                            "from": {
+                                "route-filter": [
+                                    {
+                                        "address": "10.0.0.0/16",
+                                        "choice-ident": "prefix-length-range",
+                                        "choice-value": "/32-/32"
+                                    }
+                                ]
+                            },
+                            "then": {
+                                "next-hop": {
+                                    "self": [
+                                        null
+                                    ]
+                                },
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        },
+                        {
+                            "name": "evpn",
+                            "from": {
+                                "family": "evpn"
+                            },
+                            "then": {
+                                "accept": [
+                                    null
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "junos-conf-interfaces:interfaces": {
+            "interface": [
+                {
+                    "name": "ge-0/0/0",
+                    "description": "Link to leaf1 [ethernet-1/50]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to leaf1 [ethernet-1/50]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.0.229/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/1",
+                    "description": "Link to leaf2 [eth1/2]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to leaf2 [eth1/2]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.1.5/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/2",
+                    "description": "Link to leaf3 [ge-0/0/49]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to leaf3 [ge-0/0/49]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.1.227/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ge-0/0/3",
+                    "description": "Link to leaf4 [Ethernet50]",
+                    "mtu": 9014,
+                    "unit": [
+                        {
+                            "name": "0",
+                            "description": "Link to leaf4 [Ethernet50]",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.100.2.101/31"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "fxp0",
+                    "unit": [
+                        {
+                            "name": "0",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "172.31.43.22/24"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "lo0",
+                    "unit": [
+                        {
+                            "name": "0",
+                            "family": {
+                                "inet": {
+                                    "address": [
+                                        {
+                                            "name": "10.0.0.12/32"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

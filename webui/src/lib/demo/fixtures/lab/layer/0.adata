@@ -1,0 +1,178 @@
+# YANG module (prefix) and namespace:
+#   ietf-netconf-acm (nacm)  urn:ietf:params:xml:ns:yang:ietf-netconf-acm
+# Top node: /
+ad = root()
+
+# Container: /nacm (ietf-netconf-acm)
+ad.nacm.write_default = 'permit'
+
+# List /users/user element: 'admin'
+user_element = ad.users.user.create('admin', password='********')
+
+# List /ip-fabric/fabric element: 'dc1'
+fabric_element = ad.ip_fabric.fabric.create('dc1')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'leaf1'
+switch_element = fabric_element.switch.create('leaf1', id=u64(1), type='NokiaSRLinux_25_3_2', management_address='172.31.43.11/24', role='leaf')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'leaf2'
+switch_element = fabric_element.switch.create('leaf2', id=u64(2), type='CiscoNXOS_10_6_4M', management_address='172.31.43.12/24', management_gateway='172.31.43.1', role='leaf')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'leaf3'
+switch_element = fabric_element.switch.create('leaf3', id=u64(3), type='JuniperVJunosSwitch_24_4R2_23', management_address='172.31.43.13/24', management_gateway='172.31.43.1', role='leaf')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'leaf4'
+switch_element = fabric_element.switch.create('leaf4', id=u64(4), type='AristaEOS_4_36_3_2M', management_address='172.31.43.14/24', management_gateway='172.31.43.1', role='leaf')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'spine1'
+switch_element = fabric_element.switch.create('spine1', id=u64(11), type='CiscoNXOS_10_6_4M', management_address='172.31.43.21/24', management_gateway='172.31.43.1', role='spine')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'spine2'
+switch_element = fabric_element.switch.create('spine2', id=u64(12), type='JuniperVJunosSwitch_24_4R2_23', management_address='172.31.43.22/24', management_gateway='172.31.43.1', role='spine')
+
+# List /ip-fabric/fabric[name='dc1']/switch element: 'spine3'
+switch_element = fabric_element.switch.create('spine3', id=u64(13), type='AristaEOS_4_36_3_2M', management_address='172.31.43.23/24', management_gateway='172.31.43.1', maintenance=False, role='spine')
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf1', 'ethernet-1/49', 'spine1', 'eth1/1'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf1', lower_port='ethernet-1/49', upper_switch='spine1', upper_port='eth1/1'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf1', 'ethernet-1/50', 'spine2', 'ge-0/0/0'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf1', lower_port='ethernet-1/50', upper_switch='spine2', upper_port='ge-0/0/0'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf2', 'eth1/1', 'spine1', 'eth1/2'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf2', lower_port='eth1/1', upper_switch='spine1', upper_port='eth1/2'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf2', 'eth1/2', 'spine2', 'ge-0/0/1'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf2', lower_port='eth1/2', upper_switch='spine2', upper_port='ge-0/0/1'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf3', 'ge-0/0/48', 'spine1', 'eth1/3'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf3', lower_port='ge-0/0/48', upper_switch='spine1', upper_port='eth1/3'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf3', 'ge-0/0/49', 'spine2', 'ge-0/0/2'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf3', lower_port='ge-0/0/49', upper_switch='spine2', upper_port='ge-0/0/2'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf1', 'ethernet-1/51', 'spine3', 'Ethernet1'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf1', lower_port='ethernet-1/51', upper_switch='spine3', upper_port='Ethernet1'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf2', 'eth1/5', 'spine3', 'Ethernet2'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf2', lower_port='eth1/5', upper_switch='spine3', upper_port='Ethernet2'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf3', 'ge-0/0/4', 'spine3', 'Ethernet3'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf3', lower_port='ge-0/0/4', upper_switch='spine3', upper_port='Ethernet3'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf4', 'Ethernet49', 'spine1', 'eth1/4'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf4', lower_port='Ethernet49', upper_switch='spine1', upper_port='eth1/4'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf4', 'Ethernet50', 'spine2', 'ge-0/0/3'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf4', lower_port='Ethernet50', upper_switch='spine2', upper_port='ge-0/0/3'))
+
+# List /ip-fabric/fabric[name='dc1']/fabric-link element: 'leaf4', 'Ethernet51', 'spine3', 'Ethernet4'
+fabric_link_element = fabric_element.fabric_link.create((lower_switch='leaf4', lower_port='Ethernet51', upper_switch='spine3', upper_port='Ethernet4'))
+
+# List /ip-fabric/fabric[name='dc1']/tenant element: 't1'
+tenant_element = fabric_element.tenant.create('t1')
+
+# List /ip-fabric/fabric[name='dc1']/tenant[name='t1']/vrf element: 'main'
+vrf_element = tenant_element.vrf.create('main')
+
+# List /ip-fabric/fabric[name='dc1']/tenant[name='t1']/network element: 'web'
+network_element = tenant_element.network.create('web', vrf='main', gateway='10.10.10.1/24')
+
+# List /ip-fabric/fabric[name='dc1']/tenant[name='t1']/network element: 'db'
+network_element = tenant_element.network.create('db', vrf='main', gateway='10.20.20.1/24')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'server1'
+server_element = fabric_element.server.create('server1')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server1']/attachment element: 't1', 'web'
+attachment_element = server_element.attachment.create((tenant='t1', network='web'), vlan=u64(30), ipv4_address='10.10.10.11/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='server1']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server1']/connectivity/link element: 'leaf1', 'ethernet-1/1'
+link_element = server_element.connectivity.link.create((switch='leaf1', switch_port='ethernet-1/1'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'dbserver1'
+server_element = fabric_element.server.create('dbserver1')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver1']/attachment element: 't1', 'db'
+attachment_element = server_element.attachment.create((tenant='t1', network='db'), vlan=u64(40), ipv4_address='10.20.20.11/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='dbserver1']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver1']/connectivity/link element: 'leaf1', 'ethernet-1/2'
+link_element = server_element.connectivity.link.create((switch='leaf1', switch_port='ethernet-1/2'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'server2'
+server_element = fabric_element.server.create('server2')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server2']/attachment element: 't1', 'web'
+attachment_element = server_element.attachment.create((tenant='t1', network='web'), vlan=u64(30), ipv4_address='10.10.10.12/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='server2']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server2']/connectivity/link element: 'leaf2', 'eth1/3'
+link_element = server_element.connectivity.link.create((switch='leaf2', switch_port='eth1/3'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'dbserver2'
+server_element = fabric_element.server.create('dbserver2')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver2']/attachment element: 't1', 'db'
+attachment_element = server_element.attachment.create((tenant='t1', network='db'), vlan=u64(40), ipv4_address='10.20.20.12/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='dbserver2']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver2']/connectivity/link element: 'leaf2', 'eth1/4'
+link_element = server_element.connectivity.link.create((switch='leaf2', switch_port='eth1/4'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'server3'
+server_element = fabric_element.server.create('server3')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server3']/attachment element: 't1', 'web'
+attachment_element = server_element.attachment.create((tenant='t1', network='web'), vlan=u64(30), ipv4_address='10.10.10.13/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='server3']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server3']/connectivity/link element: 'leaf3', 'ge-0/0/2'
+link_element = server_element.connectivity.link.create((switch='leaf3', switch_port='ge-0/0/2'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'dbserver3'
+server_element = fabric_element.server.create('dbserver3')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver3']/attachment element: 't1', 'db'
+attachment_element = server_element.attachment.create((tenant='t1', network='db'), vlan=u64(40), ipv4_address='10.20.20.13/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='dbserver3']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver3']/connectivity/link element: 'leaf3', 'ge-0/0/3'
+link_element = server_element.connectivity.link.create((switch='leaf3', switch_port='ge-0/0/3'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'server4'
+server_element = fabric_element.server.create('server4')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server4']/attachment element: 't1', 'web'
+attachment_element = server_element.attachment.create((tenant='t1', network='web'), vlan=u64(30), ipv4_address='10.10.10.14/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='server4']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='server4']/connectivity/link element: 'leaf4', 'Ethernet1'
+link_element = server_element.connectivity.link.create((switch='leaf4', switch_port='Ethernet1'), server_port='eth1')
+
+# List /ip-fabric/fabric[name='dc1']/server element: 'dbserver4'
+server_element = fabric_element.server.create('dbserver4')
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver4']/attachment element: 't1', 'db'
+attachment_element = server_element.attachment.create((tenant='t1', network='db'), vlan=u64(40), ipv4_address='10.20.20.14/24')
+
+# Container: /ip-fabric/fabric[name='dc1']/server[name='dbserver4']/connectivity
+server_element.connectivity.profile = 'single-homed'
+
+# List /ip-fabric/fabric[name='dc1']/server[name='dbserver4']/connectivity/link element: 'leaf4', 'Ethernet2'
+link_element = server_element.connectivity.link.create((switch='leaf4', switch_port='Ethernet2'), server_port='eth1')

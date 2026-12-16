@@ -1,0 +1,303 @@
+# YANG module (prefix) and namespace:
+#   junos-conf-routing-options (jc-routing-options)  http://yang.juniper.net/junos/conf/routing-options
+#   junos-conf-system (jc-system)                    http://yang.juniper.net/junos/conf/system
+# Top node: /
+ad = root()
+
+# Container: /configuration/system (junos-conf-system)
+ad.configuration.system.host_name = 'leaf3'
+
+# Container: /configuration/routing-options (junos-conf-routing-options)
+ad.configuration.routing_options.router_id = '10.0.0.3'
+
+# Container: /configuration/routing-options/autonomous-system
+ad.configuration.routing_options.autonomous_system.as_number = '4200000003'
+
+# Container: /configuration/routing-options/forwarding-table
+ad.configuration.routing_options.forwarding_table.export = ['ecmp']
+
+# List /configuration/routing-instances/instance element: 'mgmt_junos'
+instance_element = ad.configuration.routing_instances.instance.create('mgmt_junos')
+
+# List /configuration/routing-instances/instance[name='mgmt_junos']/routing-options/static/route element: '0.0.0.0/0'
+route_element = instance_element.routing_options.static.route.create('0.0.0.0/0')
+route_element.next_hop = ['172.31.43.1']
+
+# List /configuration/routing-instances/instance element: 't1-db'
+instance_element = ad.configuration.routing_instances.instance.create('t1-db', instance_type='mac-vrf', service_type='vlan-based')
+
+# P-container: /configuration/routing-instances/instance[name='t1-db']/protocols/evpn
+evpn = instance_element.protocols.create_evpn(encapsulation='vxlan', default_gateway='do-not-advertise')
+
+# Container: /configuration/routing-instances/instance[name='t1-db']/vtep-source-interface
+instance_element.vtep_source_interface.interface_name = 'lo0.0'
+
+# List /configuration/routing-instances/instance[name='t1-db']/interface element: 'ge-0/0/3.40'
+interface_element = instance_element.interface.create('ge-0/0/3.40')
+
+# Container: /configuration/routing-instances/instance[name='t1-db']/route-distinguisher
+instance_element.route_distinguisher.rd_type = '10.0.0.3:6043'
+
+# Container: /configuration/routing-instances/instance[name='t1-db']/vrf-target
+instance_element.vrf_target.community = 'target:45278:268182'
+
+# List /configuration/routing-instances/instance[name='t1-db']/vlans/vlan element: 't1-db'
+vlan_element = instance_element.vlans.vlan.create('t1-db', vlan_id='268', l3_interface='irb.268')
+
+# List /configuration/routing-instances/instance[name='t1-db']/vlans/vlan[name='t1-db']/interface element: 'ge-0/0/3.40'
+interface_element_2 = vlan_element.interface.create('ge-0/0/3.40')
+
+# Container: /configuration/routing-instances/instance[name='t1-db']/vlans/vlan[name='t1-db']/vxlan
+vlan_element.vxlan.vni = u64(268182)
+
+# List /configuration/routing-instances/instance element: 't1-main'
+instance_element = ad.configuration.routing_instances.instance.create('t1-main', instance_type='vrf')
+
+# P-container: /configuration/routing-instances/instance[name='t1-main']/protocols/evpn
+evpn = instance_element.protocols.create_evpn()
+
+# P-container: /configuration/routing-instances/instance[name='t1-main']/protocols/evpn/irb-symmetric-routing
+irb_symmetric_routing = evpn.create_irb_symmetric_routing(vni=u64(1226145))
+
+# P-container: /configuration/routing-instances/instance[name='t1-main']/protocols/evpn/ip-prefix-routes
+ip_prefix_routes = evpn.create_ip_prefix_routes(advertise='direct-nexthop', encapsulation='vxlan', vni=u64(1226145))
+
+# List /configuration/routing-instances/instance[name='t1-main']/interface element: 'irb.268'
+interface_element = instance_element.interface.create('irb.268')
+
+# List /configuration/routing-instances/instance[name='t1-main']/interface element: 'irb.768'
+interface_element = instance_element.interface.create('irb.768')
+
+# Container: /configuration/routing-instances/instance[name='t1-main']/route-distinguisher
+instance_element.route_distinguisher.rd_type = '10.0.0.3:46516'
+
+# Container: /configuration/routing-instances/instance[name='t1-main']/vrf-target
+instance_element.vrf_target.community = 'target:45278:1226145'
+
+# List /configuration/routing-instances/instance element: 't1-web'
+instance_element = ad.configuration.routing_instances.instance.create('t1-web', instance_type='mac-vrf', service_type='vlan-based')
+
+# P-container: /configuration/routing-instances/instance[name='t1-web']/protocols/evpn
+evpn = instance_element.protocols.create_evpn(encapsulation='vxlan', default_gateway='do-not-advertise')
+
+# Container: /configuration/routing-instances/instance[name='t1-web']/vtep-source-interface
+instance_element.vtep_source_interface.interface_name = 'lo0.0'
+
+# List /configuration/routing-instances/instance[name='t1-web']/interface element: 'ge-0/0/2.30'
+interface_element = instance_element.interface.create('ge-0/0/2.30')
+
+# Container: /configuration/routing-instances/instance[name='t1-web']/route-distinguisher
+instance_element.route_distinguisher.rd_type = '10.0.0.3:15907'
+
+# Container: /configuration/routing-instances/instance[name='t1-web']/vrf-target
+instance_element.vrf_target.community = 'target:45278:15906'
+
+# List /configuration/routing-instances/instance[name='t1-web']/vlans/vlan element: 't1-web'
+vlan_element = instance_element.vlans.vlan.create('t1-web', vlan_id='768', l3_interface='irb.768')
+
+# List /configuration/routing-instances/instance[name='t1-web']/vlans/vlan[name='t1-web']/interface element: 'ge-0/0/2.30'
+interface_element_2 = vlan_element.interface.create('ge-0/0/2.30')
+
+# Container: /configuration/routing-instances/instance[name='t1-web']/vlans/vlan[name='t1-web']/vxlan
+vlan_element.vxlan.vni = u64(15906)
+
+# List /configuration/protocols/bgp/group element: 'fabric'
+group_element = ad.configuration.protocols.bgp.group.create('fabric', type='external')
+group_element.import = ['accept-all']
+group_element.export = ['export-loopbacks']
+
+# P-container: /configuration/protocols/bgp/group[name='fabric']/multipath
+multipath = group_element.create_multipath(multiple_as=True)
+
+# List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.227'
+neighbor_element = group_element.neighbor.create('10.100.1.227', description='Link to spine2 [ge-0/0/2]', peer_as='4200100101')
+
+# Container: /configuration/protocols/bgp/group[name='fabric']/neighbor[name='10.100.1.227']/bfd-liveness-detection
+neighbor_element.bfd_liveness_detection.minimum_interval = u64(1000)
+neighbor_element.bfd_liveness_detection.multiplier = u64(3)
+
+# List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.225'
+neighbor_element = group_element.neighbor.create('10.100.1.225', description='Link to spine1 [eth1/3]', peer_as='4200100101')
+
+# List /configuration/protocols/bgp/group[name='fabric']/neighbor element: '10.100.1.137'
+neighbor_element = group_element.neighbor.create('10.100.1.137', description='Link to spine3 [Ethernet3]', peer_as='4200100101')
+
+# Container: /configuration/protocols/bgp/group[name='fabric']/neighbor[name='10.100.1.137']/bfd-liveness-detection
+neighbor_element.bfd_liveness_detection.minimum_interval = u64(1000)
+neighbor_element.bfd_liveness_detection.multiplier = u64(3)
+
+# List /configuration/protocols/bgp/group element: 'overlay'
+group_element = ad.configuration.protocols.bgp.group.create('overlay', type='external', accept_remote_nexthop=True, local_address='10.0.0.3')
+group_element.import = ['accept-all']
+group_element.export = ['export-loopbacks']
+
+# P-container: /configuration/protocols/bgp/group[name='overlay']/multihop
+multihop = group_element.create_multihop(no_nexthop_change=True)
+
+# P-container: /configuration/protocols/bgp/group[name='overlay']/family/evpn/signaling
+signaling = group_element.family.evpn.create_signaling()
+
+# P-container: /configuration/protocols/bgp/group[name='overlay']/multipath
+multipath = group_element.create_multipath(multiple_as=True)
+
+# List /configuration/protocols/bgp/group[name='overlay']/neighbor element: '10.0.0.11'
+neighbor_element = group_element.neighbor.create('10.0.0.11', description='Overlay to spine1', peer_as='4200100101')
+
+# List /configuration/protocols/bgp/group[name='overlay']/neighbor element: '10.0.0.12'
+neighbor_element = group_element.neighbor.create('10.0.0.12', description='Overlay to spine2', peer_as='4200100101')
+
+# List /configuration/protocols/bgp/group[name='overlay']/neighbor element: '10.0.0.13'
+neighbor_element = group_element.neighbor.create('10.0.0.13', description='Overlay to spine3', peer_as='4200100101')
+
+# Container: /configuration/protocols/lldp
+ad.configuration.protocols.lldp.port_id_subtype = 'interface-name'
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/49'
+interface_element_3 = ad.configuration.protocols.lldp.interface.create('ge-0/0/49')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/48'
+interface_element_3 = ad.configuration.protocols.lldp.interface.create('ge-0/0/48')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/3'
+interface_element_3 = ad.configuration.protocols.lldp.interface.create('ge-0/0/3')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/2'
+interface_element_3 = ad.configuration.protocols.lldp.interface.create('ge-0/0/2')
+
+# List /configuration/protocols/lldp/interface element: 'ge-0/0/4'
+interface_element_3 = ad.configuration.protocols.lldp.interface.create('ge-0/0/4')
+
+# List /configuration/policy-options/policy-statement element: 'accept-all'
+policy_statement_element = ad.configuration.policy_options.policy_statement.create('accept-all')
+
+# List /configuration/policy-options/policy-statement[name='accept-all']/term element: 'all'
+term_element = policy_statement_element.term.create('all')
+
+# Container: /configuration/policy-options/policy-statement[name='accept-all']/term[name='all']/then
+term_element.then.accept = True
+
+# List /configuration/policy-options/policy-statement element: 'ecmp'
+policy_statement_element = ad.configuration.policy_options.policy_statement.create('ecmp')
+
+# List /configuration/policy-options/policy-statement[name='ecmp']/term element: 'all'
+term_element = policy_statement_element.term.create('all')
+
+# Container: /configuration/policy-options/policy-statement[name='ecmp']/term[name='all']/then/load-balance
+term_element.then.load_balance.per_packet = True
+
+# List /configuration/policy-options/policy-statement element: 'export-loopbacks'
+policy_statement_element = ad.configuration.policy_options.policy_statement.create('export-loopbacks')
+
+# List /configuration/policy-options/policy-statement[name='export-loopbacks']/term element: 'loopbacks'
+term_element = policy_statement_element.term.create('loopbacks')
+
+# List /configuration/policy-options/policy-statement[name='export-loopbacks']/term[name='loopbacks']/from/route-filter element: '10.0.0.0/16', 'prefix-length-range', '/32-/32'
+route_filter_element = term_element.from.route_filter.create((address='10.0.0.0/16', choice_ident='prefix-length-range', choice_value='/32-/32'))
+
+# Container: /configuration/policy-options/policy-statement[name='export-loopbacks']/term[name='loopbacks']/then
+term_element.then.accept = True
+
+# List /configuration/policy-options/policy-statement[name='export-loopbacks']/term element: 'evpn'
+term_element = policy_statement_element.term.create('evpn')
+
+# Container: /configuration/policy-options/policy-statement[name='export-loopbacks']/term[name='evpn']/from
+term_element.from.family = 'evpn'
+
+# Container: /configuration/policy-options/policy-statement[name='export-loopbacks']/term[name='evpn']/then
+term_element.then.accept = True
+
+# List /configuration/interfaces/interface element: 'ge-0/0/2'
+interface_element_4 = ad.configuration.interfaces.interface.create('ge-0/0/2', description='Server server3 [eth1] (single-homed)', flexible_vlan_tagging=True, encapsulation='flexible-ethernet-services')
+
+# List /configuration/interfaces/interface[name='ge-0/0/2']/unit element: '30'
+unit_element = interface_element_4.unit.create('30', encapsulation='vlan-bridge', vlan_id='30')
+
+# List /configuration/interfaces/interface element: 'ge-0/0/3'
+interface_element_4 = ad.configuration.interfaces.interface.create('ge-0/0/3', description='Server dbserver3 [eth1] (single-homed)', flexible_vlan_tagging=True, encapsulation='flexible-ethernet-services')
+
+# List /configuration/interfaces/interface[name='ge-0/0/3']/unit element: '40'
+unit_element = interface_element_4.unit.create('40', encapsulation='vlan-bridge', vlan_id='40')
+
+# List /configuration/interfaces/interface element: 'ge-0/0/4'
+interface_element_4 = ad.configuration.interfaces.interface.create('ge-0/0/4', description='Link to spine3 [Ethernet3]', mtu=u64(9014))
+
+# List /configuration/interfaces/interface[name='ge-0/0/4']/unit element: '0'
+unit_element = interface_element_4.unit.create('0', description='Link to spine3 [Ethernet3]')
+
+# P-container: /configuration/interfaces/interface[name='ge-0/0/4']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='ge-0/0/4']/unit[name='0']/family/inet/address element: '10.100.1.136/31'
+address_element = inet.address.create('10.100.1.136/31')
+
+# List /configuration/interfaces/interface element: 'ge-0/0/48'
+interface_element_4 = ad.configuration.interfaces.interface.create('ge-0/0/48', description='Link to spine1 [eth1/3]', mtu=u64(9014))
+
+# List /configuration/interfaces/interface[name='ge-0/0/48']/unit element: '0'
+unit_element = interface_element_4.unit.create('0', description='Link to spine1 [eth1/3]')
+
+# P-container: /configuration/interfaces/interface[name='ge-0/0/48']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='ge-0/0/48']/unit[name='0']/family/inet/address element: '10.100.1.224/31'
+address_element = inet.address.create('10.100.1.224/31')
+
+# List /configuration/interfaces/interface element: 'ge-0/0/49'
+interface_element_4 = ad.configuration.interfaces.interface.create('ge-0/0/49', description='Link to spine2 [ge-0/0/2]', mtu=u64(9014))
+
+# List /configuration/interfaces/interface[name='ge-0/0/49']/unit element: '0'
+unit_element = interface_element_4.unit.create('0', description='Link to spine2 [ge-0/0/2]')
+
+# P-container: /configuration/interfaces/interface[name='ge-0/0/49']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='ge-0/0/49']/unit[name='0']/family/inet/address element: '10.100.1.226/31'
+address_element = inet.address.create('10.100.1.226/31')
+
+# List /configuration/interfaces/interface element: 'fxp0'
+interface_element_4 = ad.configuration.interfaces.interface.create('fxp0')
+
+# List /configuration/interfaces/interface[name='fxp0']/unit element: '0'
+unit_element = interface_element_4.unit.create('0')
+
+# P-container: /configuration/interfaces/interface[name='fxp0']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='fxp0']/unit[name='0']/family/inet/address element: '172.31.43.13/24'
+address_element = inet.address.create('172.31.43.13/24')
+
+# List /configuration/interfaces/interface element: 'irb'
+interface_element_4 = ad.configuration.interfaces.interface.create('irb')
+
+# List /configuration/interfaces/interface[name='irb']/unit element: '268'
+unit_element = interface_element_4.unit.create('268', mac='02:dc:00:00:00:01')
+
+# P-container: /configuration/interfaces/interface[name='irb']/unit[name='268']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='irb']/unit[name='268']/family/inet/address element: '10.20.20.1/24'
+address_element = inet.address.create('10.20.20.1/24')
+
+# List /configuration/interfaces/interface[name='irb']/unit element: '768'
+unit_element = interface_element_4.unit.create('768', mac='02:dc:00:00:00:01')
+
+# P-container: /configuration/interfaces/interface[name='irb']/unit[name='768']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='irb']/unit[name='768']/family/inet/address element: '10.10.10.1/24'
+address_element = inet.address.create('10.10.10.1/24')
+
+# List /configuration/interfaces/interface element: 'lo0'
+interface_element_4 = ad.configuration.interfaces.interface.create('lo0')
+
+# List /configuration/interfaces/interface[name='lo0']/unit element: '0'
+unit_element = interface_element_4.unit.create('0')
+
+# P-container: /configuration/interfaces/interface[name='lo0']/unit[name='0']/family/inet
+inet = unit_element.family.create_inet()
+
+# List /configuration/interfaces/interface[name='lo0']/unit[name='0']/family/inet/address element: '10.0.0.3/32'
+address_element = inet.address.create('10.0.0.3/32')
+
+# Container: /configuration/chassis/aggregated-devices/ethernet
+ad.configuration.chassis.aggregated_devices.ethernet.device_count = u64(128)

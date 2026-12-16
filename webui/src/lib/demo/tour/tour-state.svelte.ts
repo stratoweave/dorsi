@@ -3,7 +3,7 @@ import { goto } from '$app/navigation';
 import { appHref } from '$lib/core/util/nav';
 import { TOUR_STEPS } from '$lib/demo/tour/steps';
 
-const DONE_KEY = 'sw-demo-tour-done';
+const DONE_KEY = 'dorsi-demo-tour-done';
 
 export const tour = $state({ active: false, index: 0 });
 
