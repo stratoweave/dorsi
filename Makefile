@@ -34,12 +34,34 @@ test:
 test-ldep:
 	$(MAKE) test DEP_OVERRIDES="--dep netconf=../netconf --dep stratoweave=../stratoweave --dep yang=../acton-yang --dep actmf=../actmf --dep http_router=../http-router"
 
+# The sha256 of the web UI sources: every file under webui/ that git tracks or
+# would track, but the build and the Markdown docs. The bundle differs between
+# machines (the numbering of its pages, even with the same Bun), so CI cannot
+# compare webui/build with a fresh build; it compares this with what
+# gen-webui wrote.
+webui_source_sha256 = git ls-files -z --cached --others --exclude-standard -- webui \
+		':!webui/build' ':!webui/build.source-sha256' ':!webui/*.md' \
+	| LC_ALL=C sort -z | LC_ALL=C xargs -0 shasum -a 256 | LC_ALL=C shasum -a 256 | cut -d ' ' -f 1
+
 # Rebuild the web UI into webui/build (committed), which the dorsi build
-# embeds as the derived module dorsi.webui_assets. Requires bun.
+# embeds as the derived module dorsi.webui_assets, and write the sha256 of
+# its sources to webui/build.source-sha256 (committed too). Requires bun.
 .PHONY: gen-webui
 gen-webui:
 	rm -rf webui/build
 	cd webui && bun install --frozen-lockfile && bun run check && bun run build
+	$(webui_source_sha256) > webui/build.source-sha256
+
+# Fails when webui/ has changed since gen-webui built webui/build
+.PHONY: check-webui-source
+check-webui-source:
+	@want=$$($(webui_source_sha256)); have=$$(cat webui/build.source-sha256 2> /dev/null); \
+	if [ "$$want" != "$$have" ]; then \
+		echo "webui/build is not built from the current webui/ sources:"; \
+		echo "run make gen-webui and commit webui/build and webui/build.source-sha256"; \
+		exit 1; \
+	fi; \
+	echo "webui/build is built from the current webui/ sources"
 
 .PHONY: pkg-upgrade
 pkg-upgrade:
