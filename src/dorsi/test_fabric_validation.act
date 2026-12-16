@@ -406,3 +406,30 @@ def _test_port_of_another_type_rejected():
     f = _fabric(fabrics.three_stage_mixed_vjunos())
     fabrics.add_link(f, "leaf2", "Ethernet7", "spine1", "ge-0/0/9")
     _single_error(f, "Ethernet7 is not a port of leaf2 (JuniperVJunosSwitch_24_4R2_23), which are named like ge-0/0/0")
+
+
+# --- Credentials ----------------------------------------------------------------
+
+def _test_real_switch_needs_credentials():
+    f = _fabric(fabrics.three_stage())
+    leaf1 = f.switch.get("leaf1")!
+    leaf1.mock = False
+    _single_error(f, "switch leaf1: dorsi needs a username and a password to log in to it, set the credentials of the fabric or of the switch")
+    f.credentials.username = "admin"
+    _single_error(f, "switch leaf1: dorsi needs a username and a password")
+    f.credentials.password = "secret"
+    testing.assertEqual(cfs.validate_fabric(f), [])
+
+def _test_switch_credentials_override_the_fabric():
+    f = _fabric(fabrics.three_stage())
+    f.credentials.username = "admin"
+    f.credentials.password = "secret"
+    leaf2_sw = f.switch.get("leaf2")!
+    leaf2_sw.credentials.password = "other"
+    o = cfs.build_fabric(f)
+    leaf1 = o.device.get("leaf1")!
+    leaf2 = o.device.get("leaf2")!
+    testing.assertEqual(leaf1.credentials.username, "admin")
+    testing.assertEqual(leaf1.credentials.password, "secret")
+    testing.assertEqual(leaf2.credentials.username, "admin")
+    testing.assertEqual(leaf2.credentials.password, "other")

@@ -39,6 +39,21 @@ module ip-fabric {
            the check off.";
       }
 
+      container credentials {
+        description
+          "The NETCONF login of the switches of the fabric. A switch can
+           have a login of its own, which takes the place of these. Every
+           switch that is not a mock needs a username and a password, here
+           or of its own. The password is plain text in the configuration:
+           whoever may read the fabric reads it.";
+        leaf username {
+          type string;
+        }
+        leaf password {
+          type string;
+        }
+      }
+
       list switch {
         key name;
         unique id;
@@ -86,6 +101,18 @@ module ip-fabric {
              management address from DHCP gets its gateway there too. On
              Cisco NX-OS dorsi does not manage routes: it leaves the default
              route of the management VRF as the switch has it.";
+        }
+        container credentials {
+          description
+            "The NETCONF login of this switch, in place of the credentials
+             of the fabric. A leaf left out is taken from those of the
+             fabric.";
+          leaf username {
+            type string;
+          }
+          leaf password {
+            type string;
+          }
         }
         leaf maintenance {
           type boolean;
