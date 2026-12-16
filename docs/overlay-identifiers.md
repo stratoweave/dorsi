@@ -20,7 +20,8 @@ makes an overlay identifier, so the allocator can replace that module alone.
   identifier that must be unique is checked when the fabric is validated
   (`dorsi.overlay.validate_overlay`), and a clash rejects the whole fabric
   with the reason. A network or VRF can then be given its own `vni`, from
-  which its other identifiers follow.
+  which its other identifiers follow, or its own `vlan`; a dual-homed server
+  its own `esi`.
 
 ## The identifiers
 
@@ -31,9 +32,9 @@ makes an overlay identifier, so the allocator can replace that module alone.
 | EVI | `VNI % 65535 + 1`, also the vxlan-interface index on SR Linux | fabric | yes |
 | Route target | `target:<h(fabric) % 65535 + 1>:<VNI>`, shared by the leaves of a network or VRF | network or VRF | through the VNI |
 | Route distinguisher | `<VTEP of the leaf>:<EVI>` (type 1) | leaf and network or VRF | through the EVI |
-| Internal VLAN | `200 + h(vlan/<VNI>) % 800`, on EOS and vJunos, and for the L3 VNI on NX-OS | leaf | yes |
+| Internal VLAN | `200 + h(vlan/<VNI>) % 800`, on EOS and vJunos, and for the L3 VNI on NX-OS, or the `vlan` of the network or VRF | leaf | yes |
 | IRB index | `EVI % 9999 + 1`, `irb0.<index>` on SR Linux | leaf | yes |
-| ESI | type 0, `00:<8 hash bytes of fabric/server>:01` | fabric | yes |
+| ESI | type 0, `00:<8 hash bytes of fabric/server>:01`, or the `esi` of the server's `connectivity` | fabric | yes |
 | LACP system ID | `02:<5 hash bytes of lacp/fabric/server>`, shared by both leaves of a server | server | no |
 | LACP admin key | `h(fabric/server) % 65535 + 1` | server | no |
 | LAG | `lag<n>` (`Port-Channel<n>`, `ae<n>`, `po<n>`), n the lowest port number of the server on the leaf | leaf | yes |
@@ -52,9 +53,13 @@ the underlay.
 
 * **A clash is found late.** It shows only when the network or server that
   causes it is added, and the user has to resolve it by hand.
-* **Resolving a clash renumbers a service.** Setting the `vni` of a network
-  changes its VNI, EVI, route target, route distinguishers, internal VLAN and
-  IRB index, which interrupts it on every leaf.
+* **Resolving a clash by VNI renumbers a service.** Setting the `vni` of a
+  network changes its VNI, EVI, route target, route distinguishers, internal
+  VLAN and IRB index, which interrupts it on every leaf. A clash of internal
+  VLANs is resolved without that by setting the `vlan` of the network or VRF
+  (2 to 1000), which changes the VLAN only, and only on the switches that
+  bridge in it. A clash of ESIs, or an ESI to keep from an earlier system, is
+  set with the `esi` of a dual-homed server.
 * **The internal VLANs are few.** 800 values per leaf make a clash likely
   once a leaf has a few dozen networks: about 1 in 3 with 25 networks on one
   leaf. A VLAN only has to be unique on its leaf, but the hash cannot know

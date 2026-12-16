@@ -406,3 +406,58 @@ def _test_port_of_another_type_rejected():
     f = _fabric(fabrics.three_stage_mixed_vjunos())
     fabrics.add_link(f, "leaf2", "Ethernet7", "spine1", "ge-0/0/9")
     _single_error(f, "Ethernet7 is not a port of leaf2 (JuniperVJunosSwitch_24_4R2_23), which are named like ge-0/0/0")
+
+
+# --- Identifiers set by hand ------------------------------------------------------
+
+def _test_overlay_vlan_set_resolves_internal_vlan_clash():
+    # The clash of _test_overlay_internal_vlan_clash_on_eos, resolved with the
+    # vlan of the network instead of another VNI
+    f = _fabric(fabrics.three_stage_mixed_overlay())
+    web_vni = ids.overlay_vni("dc1", "t1", "web")
+    db_vni = _vni_with_the_vlan_of(web_vni)
+    db = f.tenant.get("t1")!.network.create("db", vni=u64(db_vni))
+    f.server.get("server3")!.attachment.create(("t1", "db"), vlan=40)
+    vlan = 200
+    while vlan == ids.overlay_vlan(web_vni) or vlan == 40 or vlan == 30:
+        vlan += 1
+    db.vlan = u64(vlan)
+    testing.assertEqual(cfs.validate_fabric(f), [])
+
+def _test_overlay_vlan_set_clashes():
+    f = _fabric(fabrics.three_stage_mixed_overlay())
+    web_vlan = ids.overlay_vlan(ids.overlay_vni("dc1", "t1", "web"))
+    f.tenant.get("t1")!.network.create("db", vlan=u64(web_vlan))
+    f.server.get("server3")!.attachment.create(("t1", "db"), vlan=40)
+    _single_error(f, "network t1/db: its internal VLAN {web_vlan} on leaf3, set on the network, is also that of network t1/web, set another vlan or vni on one of them")
+
+def _test_vrf_vlan_set_clashes_on_nxos():
+    # The VLAN set on a VRF takes the place of the derived one of
+    # _test_overlay_nxos_l3_vlan_of_a_network_rejected
+    f = _fabric(fabrics.three_stage_mixed_n9kv_routed())
+    vrf = f.tenant.get("t1")!.vrf.get("main")!
+    tags = overlay.nxos_network_vlans(f, "leaf3", "t1", "web")
+    testing.assertTrue(len(tags) > 0, "network t1/web has no tagged server on leaf3")
+    vrf.vlan = u64(tags[0])
+    _has_error(f, "VRF t1/main: the VLAN {tags[0]} of its layer 3 VNI on leaf3 ({platform.NXOS}) is also that of network t1/web, set another vlan or vni on one of them")
+
+def _test_esi_set_on_single_homed_server():
+    f = _fabric(fabrics.three_stage_overlay())
+    for server in f.server:
+        if server.connectivity.profile == "single-homed":
+            server.connectivity.esi = "00:11:22:33:44:55:66:77:88:01"
+            _single_error(f, "server {server.name}: an esi is for a dual-homed server only")
+            return
+    testing.assertTrue(False, "no single-homed server in the fabric")
+
+def _test_esi_set_clashes():
+    f = _fabric(fabrics.three_stage_overlay())
+    dual: list[str] = []
+    for server in f.server:
+        if server.connectivity.profile == "dual-homed" and len(server.attachment) > 0:
+            dual.append(server.name)
+    testing.assertTrue(len(dual) >= 2, "fewer than two attached dual-homed servers")
+    esi = ids.server_esi("dc1", dual[0])
+    other = f.server.get(dual[1])!
+    other.connectivity.esi = esi.upper()
+    _single_error(f, "server {dual[1]}: its ESI {esi}, set on the server, is also that of server {dual[0]}, set another esi on one of them")
