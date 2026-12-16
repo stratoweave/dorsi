@@ -130,9 +130,9 @@ stop-dev-webui:
 stop:
 	$(CLAB_BIN) destroy --topo $(TESTENV:dorsi-%=%).clab.yml --log-level debug
 
-.PHONY: wait $(addprefix wait-,$(ROUTERS_XR))
+.PHONY: wait
 WAIT?=60
-wait: $(addprefix platform-wait-,$(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
+wait: $(addprefix platform-wait-,$(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL))
 
 # The configuration file sent to dorsi, one per lab directory, and the name of
 # the fabric in it
@@ -303,47 +303,45 @@ get-config-adata-strict0 get-config-adata-strict1 get-config-adata-strict2 get-c
 # Default format for /device/<name> config endpoints (query param).
 DEVICE_CONFIG_FORMAT?=xml
 
-# /device endpoints are case-sensitive; normalize to upper-case.
-upper = $(shell printf '%s' "$(1)" | tr '[:lower:]' '[:upper:]')
+# Every switch of the lab, of any vendor: the device helpers below,
+# test-get-config and save-logs
+LOG_ROUTERS = $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL)
 
 # "target" is the StratoWeave's intended configuration, i.e. the configuration
 # *we* want on the device. Note how this is not NMDA-speak for "intended
 # configuration" of the device itself.
-.PHONY: $(addprefix get-target-,$(ROUTERS_XR))
-$(addprefix get-target-,$(ROUTERS_XR)):
-	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-target-,,$@))/target?format=$(DEVICE_CONFIG_FORMAT)
+.PHONY: $(addprefix get-target-,$(LOG_ROUTERS))
+$(addprefix get-target-,$(LOG_ROUTERS)):
+	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(subst get-target-,,$@)/target?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-target-adata-,$(ROUTERS_XR))
-$(addprefix get-target-adata-,$(ROUTERS_XR)):
+.PHONY: $(addprefix get-target-adata-,$(LOG_ROUTERS))
+$(addprefix get-target-adata-,$(LOG_ROUTERS)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
 # "running" is the currently running configuration on the device, which in
 # NMDA-speak is the "intended configuration".
-.PHONY: $(addprefix get-running-,$(ROUTERS_XR))
-$(addprefix get-running-,$(ROUTERS_XR)):
-	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-running-,,$@))/running?format=$(DEVICE_CONFIG_FORMAT)
+.PHONY: $(addprefix get-running-,$(LOG_ROUTERS))
+$(addprefix get-running-,$(LOG_ROUTERS)):
+	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(subst get-running-,,$@)/running?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-running-adata-,$(ROUTERS_XR))
-$(addprefix get-running-adata-,$(ROUTERS_XR)):
+.PHONY: $(addprefix get-running-adata-,$(LOG_ROUTERS))
+$(addprefix get-running-adata-,$(LOG_ROUTERS)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
-.PHONY: $(addprefix get-diff-,$(ROUTERS_XR))
-$(addprefix get-diff-,$(ROUTERS_XR)):
-	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst get-diff-,,$@))/diff?format=$(DEVICE_CONFIG_FORMAT)
+.PHONY: $(addprefix get-diff-,$(LOG_ROUTERS))
+$(addprefix get-diff-,$(LOG_ROUTERS)):
+	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(subst get-diff-,,$@)/diff?format=$(DEVICE_CONFIG_FORMAT)
 
-.PHONY: $(addprefix get-diff-adata-,$(ROUTERS_XR))
-$(addprefix get-diff-adata-,$(ROUTERS_XR)):
+.PHONY: $(addprefix get-diff-adata-,$(LOG_ROUTERS))
+$(addprefix get-diff-adata-,$(LOG_ROUTERS)):
 	@$(MAKE) DEVICE_CONFIG_FORMAT=adata $(subst adata-,,$@)
 
-.PHONY: $(addprefix resync-,$(ROUTERS_XR))
-$(addprefix resync-,$(ROUTERS_XR)):
-	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(call upper,$(subst resync-,,$@))/resync
+.PHONY: $(addprefix resync-,$(LOG_ROUTERS))
+$(addprefix resync-,$(LOG_ROUTERS)):
+	@curl -u admin:admin $(STRATOWEAVE_API_ORIGIN)/device/$(subst resync-,,$@)/resync
 
-.PHONY: $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
-$(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)): cli-%: platform-cli-%
-
-# Every switch of the lab, of any vendor: test-get-config and save-logs
-LOG_ROUTERS = $(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL)
+.PHONY: $(addprefix cli-,$(ROUTERS_VJUNOS))
+$(addprefix cli-,$(ROUTERS_VJUNOS)): cli-%: platform-cli-%
 
 .PHONY: $(addprefix get-dev-config-,$(LOG_ROUTERS))
 $(addprefix get-dev-config-,$(LOG_ROUTERS)):
@@ -351,11 +349,7 @@ $(addprefix get-dev-config-,$(LOG_ROUTERS)):
 
 .PHONY: test
 test:
-	$(MAKE) test-ping
 	$(MAKE) test-get-config
-
-.PHONY: test-ping
-test-ping::
 
 .PHONY: test-get-config
 # NETCONF get-config (ncurl) from each switch; fails when one does not answer

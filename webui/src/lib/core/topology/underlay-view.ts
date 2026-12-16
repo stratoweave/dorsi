@@ -55,7 +55,7 @@ function cablingTone(status: TopologyLink['cablingStatus']): LineTone {
   return 'unknown';
 }
 
-export type VendorKey = 'nokia' | 'cisco-nxos' | 'cisco-iosxr' | 'juniper' | 'arista' | 'other';
+export type VendorKey = 'nokia' | 'cisco-nxos' | 'juniper' | 'arista' | 'other';
 
 export interface Vendor {
   key: VendorKey;
@@ -66,7 +66,6 @@ export interface Vendor {
 const VENDORS: { prefix: string; vendor: Vendor }[] = [
   { prefix: 'NokiaSRLinux', vendor: { key: 'nokia', label: 'Nokia SR Linux' } },
   { prefix: 'CiscoNXOS', vendor: { key: 'cisco-nxos', label: 'Cisco NX-OS' } },
-  { prefix: 'CiscoIosXr', vendor: { key: 'cisco-iosxr', label: 'Cisco IOS XR' } },
   { prefix: 'Juniper', vendor: { key: 'juniper', label: 'Juniper Junos' } },
   { prefix: 'Arista', vendor: { key: 'arista', label: 'Arista EOS' } }
 ];
