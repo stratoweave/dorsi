@@ -38,6 +38,7 @@ The same steps by hand, in a lab directory:
 ```sh
 make start wait            # the lab, until each switch answers NETCONF
 make copy run-background   # dorsi with ip-fabric.xml and a database, log in /dorsi.log
+make test-get-config       # NETCONF get-config from each switch
 make wait-overlay          # check-overlay until it passes, at most 300 s
 make check-overlay
 make check-api             # NETCONF and RESTCONF; fabric-3stage also adds a network and is refused a wrong one
