@@ -5,8 +5,8 @@ This repository contains [Containerlab](https://containerlab.dev/)-based
 labs/development environments which you can run:
 * **[fabric-3stage](fabric-3stage/README.md)** and **[fabric-5stage](fabric-5stage/README.md)**
   are IP fabric labs of Nokia SR Linux switches and servers (3-stage and 5-stage Clos).
-  * `fabric-3stage` needs about 9 GB of memory and has been run. `fabric-5stage` needs
-    much more and has not been deployed.
+  * `fabric-3stage` needs about 9 GB of memory and has been run. `fabric-5stage`, ten
+    switches, needs much more; it has been run on an x86_64 lab host.
 * **[fabric-3stage-mixed](fabric-3stage-mixed/README.md)** is `fabric-3stage` with leaf3
   and spine2 running Arista cEOS. Its image has to be downloaded and imported by hand.
 * **[fabric-5stage-mixed](fabric-5stage-mixed/README.md)** is a five-stage fabric of

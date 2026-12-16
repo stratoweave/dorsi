@@ -6,11 +6,11 @@
 DORSI turns switches, links, servers and tenants into the configuration of every switch, and applies it.
 
 ![Acton](https://img.shields.io/badge/Acton-0.32-087a8a)
-[![StratoWeave](https://img.shields.io/badge/StratoWeave-5c468b0-4b78b3)](https://github.com/stratoweave/stratoweave)
+[![StratoWeave](https://img.shields.io/badge/StratoWeave-fb966ce-4b78b3)](https://github.com/stratoweave/stratoweave/commit/fb966cea6f7e738388d7c703edf1ef55c7481402)
 ![Vendors](https://img.shields.io/badge/vendors-SR%20Linux%20%C2%B7%20EOS%20%C2%B7%20NX--OS%20%C2%B7%20vJunos-2f9a82)
 ![Status](https://img.shields.io/badge/status-preliminary-c47a0a)
 
-[Getting started](#getting-started) · [How it works](#how-it-works) · [Underlay](#ip-fabric-the-underlay) · [Overlay](#evpn-vxlan-the-overlay) · [Live state](#live-state) · [Vendors](#vendors) · [What is verified](#what-is-verified)
+[Getting started](#getting-started) · [How it works](#how-it-works) · [Underlay](#ip-fabric-the-underlay) · [Overlay](#evpn-vxlan-the-overlay) · [Live state](#live-state) · [Operations](#operations) · [Vendors](#vendors) · [What is verified](#what-is-verified)
 
 </div>
 
@@ -42,7 +42,7 @@ acton test
 ```
 
 > [!IMPORTANT]
-> Use an Acton release that matches the StratoWeave version pinned in `Build.act`. CI builds `main` with the Acton *tip* release; the *stable* release may not compile it yet. The default `stable` branch works with the stable Acton release, while development happens on `main` (see [development](docs/development.md)).
+> Use an Acton release that matches the StratoWeave version pinned in `Build.act`. CI builds `main`, the only branch, with the Acton *tip* release; the *stable* release may not compile it (see [development](docs/development.md)).
 
 **With mocked devices**, without any containers: add `<mock>true</mock>` to every switch of a fabric file (for example `test/fabric-3stage/ip-fabric.xml`) and start
 
@@ -187,7 +187,7 @@ Every five seconds DORSI polls each switch and lifts what it reads into read-onl
 | `server` link | `link-status`, `cabling-status`, the LLDP neighbor of the leaf port | the server has no working link left (error) or a dual-homed server lost its redundancy (warning) |
 | `network`, `vrf` | a `placement` per leaf: `oper-status`, `evpn-status` | it is down on a leaf |
 | `server` | a `lag` per leaf: `oper-status`, `es-status` | a LAG is down while its ports are up (LACP has not come up), or a segment is down on a LAG that is up |
-| switch | | DORSI gets no state from it |
+| switch | `config-drift`: changes made outside DORSI | DORSI gets no state from it; its configuration was changed outside DORSI |
 
 <details>
 <summary><b>How the state is combined</b></summary>
@@ -200,6 +200,18 @@ Every five seconds DORSI polls each switch and lifts what it reads into read-onl
 - **Arista EOS.** A network is a VLAN, and EOS has no state of its own for an EVPN instance or for `Vxlan1`. DORSI reads the network as up while its VLAN is there, and its EVPN instance as up while `Vxlan1` forwards in the VLAN: EOS takes `Vxlan1` out of the VLAN when it goes down. A server LAG on EOS has its LAG state only, as EOS has no OpenConfig state for an ethernet segment, and DORSI reads no state of a VRF on EOS yet.
 
 </details>
+
+## Operations
+
+What the Web UI and the model offer to run a fabric, beyond its live state:
+
+| Feature | Where | What it does |
+| --- | --- | --- |
+| **Configuration drift** | `fabric/config-check-interval` (default 60 s), `switch/state/config-drift` | Reads the configuration of every switch and compares it with what DORSI sent. A change made by hand is counted, listed as a problem with its paths, and undone. |
+| **Maintenance** | `switch/maintenance` | Drains a switch before planned work: it prepends its AS number three times to what it advertises, and a leaf shuts its ports to dual-homed servers, which go on over their other leaf. Its problems are shown apart, as expected. |
+| **Event history** | `fabric/state/event` | The last 500 changes of the state of links, sessions, networks and LAGs, with time and old and new status. The Web UI flags a link that changes four times in ten minutes as flapping. |
+| **Impact** | Web UI, *Fabric Health* | What the failures take away: the uplinks a leaf keeps, the spines the fabric is on, the servers and networks cut off. |
+| **Check fabric** | Web UI button | One report of what DORSI sees: every switch answering and configured, every link, session, cable, server link, network, VRF and LAG. It sends no traffic. |
 
 ## Vendors
 
@@ -244,6 +256,7 @@ The service stack is vendor-neutral, and one fabric can mix vendors.
 | Full 5-stage | [`fabric-5stage`](test/fabric-5stage/README.md) | Ten SR Linux switches on an x86_64 lab host: every leaf reaches every loopback, all BGP sessions up, the layer 2 overlay across both pods with an ESI-LAG spanning them; BFD brings the outage of a hung spine or super-spine under 5 s |
 | Mixed vendors | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md), [`-n9kv`](test/fabric-3stage-mixed-n9kv/README.md), [`-vjunos`](test/fabric-3stage-mixed-vjunos/README.md), [`-all`](test/fabric-3stage-mixed-all/README.md) | Bridged, routed and with server LAGs; all four vendors routed and bridged between every pair of leaves |
 | Operations | labs of SR Linux, NX-OS and vJunos | Removing and adding back servers; a restart from the database; link and switch failures on each vendor |
+| CI | [`lab-test.yml`](.github/workflows/lab-test.yml), every push and every day on the newest Acton and StratoWeave | The SR Linux labs `fabric-3stage` and `fabric-5stage-srl` on x86_64 and aarch64: overlay, NETCONF and RESTCONF, a refused change, a restart of DORSI under traffic |
 
 ## Repository layout
 
