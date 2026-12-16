@@ -1,0 +1,83 @@
+name: Lab test
+
+# Called by test.yml and upstream-check.yml, once per lab and architecture.
+# The lab is one of the containerlab labs under test/ whose switches all run
+# SR Linux (a public image for amd64 and arm64, no account or license needed).
+# dorsi configures it from the lab's ip-fabric.xml, and then traffic has to
+# cross the EVPN-VXLAN overlay.
+on:
+  workflow_call:
+    inputs:
+      lab:
+        description: "Lab directory under test/"
+        required: true
+        type: string
+      arch:
+        description: "linux-x86_64 or linux-aarch64"
+        required: true
+        type: string
+      artifact:
+        description: "Name of the artifact with the dorsi binary for arch"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ${{ inputs.arch == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      LAB_DIR: test/${{ inputs.lab }}
+    steps:
+      - name: "Set up the host for the lab"
+        run: |
+          # The servers bond their two ports with LACP and tag VLANs. Some
+          # runner kernels have these modules in linux-modules-extra only.
+          if ! sudo modprobe -a bonding 8021q; then
+            sudo apt-get update
+            sudo apt-get install -qy "linux-modules-extra-$(uname -r)"
+            sudo modprobe -a bonding 8021q
+          fi
+          # Each SR Linux switch takes many inotify instances
+          sudo sysctl -w fs.inotify.max_user_instances=64000
+      - name: "Check out repository code"
+        uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: out/bin/
+      - run: chmod a+x out/bin/dorsi
+      - name: "Start the lab"
+        run: make -C "$LAB_DIR" start
+      - name: "Wait for the switches"
+        run: make -C "$LAB_DIR" wait
+      - name: "Start dorsi with the lab's configuration"
+        run: make -C "$LAB_DIR" copy run-background
+      - name: "Wait for the overlay"
+        id: overlay
+        run: make -C "$LAB_DIR" wait-overlay
+      # Once more after it first passed: the overlay must stay up
+      - name: "Check the overlay"
+        run: make -C "$LAB_DIR" check-overlay
+      # The next two run whenever the overlay came up, so that one failing
+      # does not hide the result of the other
+      - name: "Check the API (NETCONF, RESTCONF, a change and a refused one)"
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
+        run: make -C "$LAB_DIR" check-api
+      - name: "Restart dorsi under traffic"
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
+        run: make -C "$LAB_DIR" check-restart
+      - name: "Errors in the dorsi log"
+        if: always()
+        run: |
+          docker exec "dorsi-${{ inputs.lab }}-sweave" grep -rw ERROR /dorsi.log /logs || echo "No ERROR lines"
+      - name: "Save logs"
+        if: always()
+        run: make -C "$LAB_DIR" save-logs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab-logs-${{ inputs.lab }}-${{ inputs.arch }}
+          path: ${{ env.LAB_DIR }}/logs

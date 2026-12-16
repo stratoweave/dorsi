@@ -1,0 +1,66 @@
+name: Newest Acton and StratoWeave
+
+# Does dorsi still build, pass its tests and configure the SR Linux labs with
+# the newest Acton (tip) and its dependencies, StratoWeave above all, at the
+# newest commit? The run upgrades Build.act in its own checkout only: nothing
+# is committed or pushed. A red run means the next StratoWeave upgrade of
+# dorsi needs work.
+on:
+  schedule:
+    # Every day at 06:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actonlang/setup-acton@v1
+        with:
+          channel: tip
+      - name: "Check out repository code"
+        uses: actions/checkout@v7
+      - name: "Upgrade the dependencies to their newest commits"
+        run: |
+          sw_commit() { sed -n 's|.*stratoweave/stratoweave/archive/\([0-9a-f]*\)\.zip.*|\1|p' Build.act; }
+          pinned=$(sw_commit)
+          # A repo_ref keeps acton pkg upgrade on that commit: drop it
+          sed -i '/repo_ref=/d' Build.act
+          make pkg-upgrade
+          newest=$(sw_commit)
+          git diff Build.act
+          {
+            echo "### Versions"
+            echo
+            echo "- Acton: \`$(acton version | head -n 1)\`"
+            echo "- StratoWeave: pinned \`${pinned:0:7}\`, tested \`${newest:0:7}\`" \
+                 "([changes](https://github.com/stratoweave/stratoweave/compare/${pinned}...${newest}))"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - run: make check-dep-consistency
+      - run: acton test
+      - run: make build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dorsi-upstream-linux-x86_64
+          path: out/bin/dorsi
+      - run: make build-linux-aarch64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dorsi-upstream-linux-aarch64
+          path: out/bin/dorsi
+
+  lab-test:
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [fabric-3stage, fabric-5stage-srl]
+        arch: [linux-x86_64, linux-aarch64]
+    uses: ./.github/workflows/lab-test.yml
+    with:
+      lab: ${{ matrix.lab }}
+      arch: ${{ matrix.arch }}
+      artifact: dorsi-upstream-${{ matrix.arch }}

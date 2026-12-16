@@ -26,7 +26,8 @@ make -C "$TESTENV" stop
 
 ## Local Development
 
-Install [Bun](https://bun.sh/) and the frontend dependencies:
+Install [Bun](https://bun.sh/), the version in `.bun-version`, and the
+frontend dependencies:
 
 ```bash
 cd webui
@@ -60,15 +61,23 @@ bun run build
 The production UI ships inside the dorsi binary. The build in `build/` is
 committed, and `acton build` embeds its files in the derived module
 `dorsi.webui_assets` (`files`: URL path -> file content), as `Build.act` says
-under `derived_modules`. After changing the UI, build it and commit `build/`:
+under `derived_modules`. After changing the UI, build it and commit `build/`
+and `build.source-sha256`:
 
 ```bash
 make gen-webui   # checks and builds webui/ into webui/build/
 ```
 
+`gen-webui` writes the sha256 of the sources (every file under `webui/` that
+git tracks or would track, but `build/` and Markdown files) to
+`build.source-sha256`. CI
+(`make check-webui-source`) fails when the sources have changed since, so a
+release never embeds a stale UI. It cannot compare `build/` itself: the
+bundle differs between machines, even with the same Bun (the numbering of
+its pages). CI uses the Bun of `.bun-version`; use that one too.
+
 `build:demo` writes the demo into the same `build/`: run `make gen-webui`
-again before you commit. CI checks and builds the UI, but does not compare
-the result with `build/`, because the bundle differs between Bun versions.
+again before you commit.
 Binary files such as images are inlined into the bundle: the logo is
 imported in Svelte and inlined as a data URI via `assetsInlineLimit` in
 `vite.config.ts`.
