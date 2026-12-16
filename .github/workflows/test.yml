@@ -70,6 +70,20 @@ jobs:
       - name: "Check and build the Web UI"
         run: make gen-webui
 
+  # dorsi configures the SR Linux labs and traffic crosses the overlay
+  lab-test:
+    # Local push + fork PRs only (local PRs are skipped because push ran them).
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [fabric-3stage, fabric-5stage-srl]
+    uses: ./.github/workflows/lab-test.yml
+    with:
+      lab: ${{ matrix.lab }}
+      artifact: dorsi-linux-x86_64
+
   release:
     # Only run on the main branch
     if: github.ref == 'refs/heads/main'

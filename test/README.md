@@ -26,6 +26,22 @@ labs/development environments which you can run:
 The SR Linux image (`ghcr.io/nokia/srlinux`) is public, no account or license is
 needed.
 
+## CI
+
+CI runs `fabric-3stage` and `fabric-5stage-srl`, the labs of SR Linux only
+([lab-test.yml](../.github/workflows/lab-test.yml)): on every push, with the
+dorsi of the commit, and every day with dorsi built on the newest Acton and
+StratoWeave ([upstream-check.yml](../.github/workflows/upstream-check.yml)).
+The same steps by hand, in a lab directory:
+
+```sh
+make start wait            # the lab, until each switch answers NETCONF
+make copy run-background   # dorsi with ip-fabric.xml, log in /dorsi.log
+make wait-overlay          # check-overlay until it passes, at most 300 s
+make check-overlay
+make save-logs             # switch logs and configurations, dorsi.log, in logs/
+```
+
 ### Container image path
 
 You may override the container image path of the DORSI images by setting the

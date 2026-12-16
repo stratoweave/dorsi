@@ -156,6 +156,12 @@ endif
 run-and-configure:
 	docker exec $(INTERACTIVE) $(TESTENV)-sweave /dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin $(EXIT_ON_DONE) $(CONFIG) --rts-bt-dbg
 
+# dorsi in the background with the lab's configuration, for CI. Its output
+# goes to /dorsi.log in the sweave container, which save-logs copies out.
+.PHONY: run-background
+run-background:
+	docker exec -d $(TESTENV)-sweave sh -c '/dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin $(CONFIG) --rts-bt-dbg > /dorsi.log 2>&1'
+
 .PHONY: configure
 configure:
 	$(MAKE) send-config-wait FILE="$(CONFIG)"
@@ -300,8 +306,11 @@ $(addprefix resync-,$(ROUTERS_XR)):
 .PHONY: $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
 $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)): cli-%: platform-cli-%
 
-.PHONY: $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
-$(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)):
+# Every switch of the lab, of any vendor
+LOG_ROUTERS = $(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL)
+
+.PHONY: $(addprefix get-dev-config-,$(LOG_ROUTERS))
+$(addprefix get-dev-config-,$(LOG_ROUTERS)):
 	docker run $(INTERACTIVE) --rm --network container:$(TESTENV)-sweave ghcr.io/stratoweave/ncurl --host $(@:get-dev-config-%=%) --port 830 --username clab --password clab@123 get-config
 
 .PHONY: test
@@ -316,11 +325,16 @@ test-ping::
 test-get-config:
 	$(MAKE) $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
 
+# The container log and NETCONF configuration of each switch, and the logs of
+# dorsi: its output when run-background started it, and its log directory
 .PHONY: save-logs
-save-logs: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
+save-logs: $(addprefix save-logs-,$(LOG_ROUTERS))
+	mkdir -p logs
+	-docker cp $(TESTENV)-sweave:/dorsi.log logs/dorsi.log
+	-docker cp $(TESTENV)-sweave:/logs logs/dorsi-logs
 
-.PHONY: $(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
-$(addprefix save-logs-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)):
+.PHONY: $(addprefix save-logs-,$(LOG_ROUTERS))
+$(addprefix save-logs-,$(LOG_ROUTERS)):
 	mkdir -p logs
 	docker logs --timestamps $(TESTENV)-$(@:save-logs-%=%) > logs/$(@:save-logs-%=%)_docker.log 2>&1
 	$(MAKE) get-dev-config-$(@:save-logs-%=%) > logs/$(@:save-logs-%=%)_netconf.log || true

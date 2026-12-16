@@ -28,3 +28,21 @@ overlay_failover = rc=0; for state in disable enable; do \
 	done; \
 	docker exec $(TESTENV)-$(3) sr_cli -ec "interface $(4) admin-state enable" > /dev/null; \
 	exit $$rc
+
+# Run check-overlay until it passes, at most OVERLAY_TIMEOUT seconds: after
+# dorsi starts, the switches need a while for their configuration, BGP and
+# EVPN. The output of the last try is shown.
+OVERLAY_TIMEOUT ?= 300
+.PHONY: wait-overlay
+wait-overlay:
+	@mkdir -p logs; end=$$(( $$(date +%s) + $(OVERLAY_TIMEOUT) )); try=1; \
+	until $(MAKE) --no-print-directory check-overlay > logs/wait-overlay.log 2>&1; do \
+		if [ $$(date +%s) -ge $$end ]; then \
+			cat logs/wait-overlay.log; \
+			echo "FAIL: check-overlay did not pass within $(OVERLAY_TIMEOUT) s ($$try tries)"; \
+			exit 1; \
+		fi; \
+		try=$$((try + 1)); sleep 10; \
+	done; \
+	cat logs/wait-overlay.log; \
+	echo "check-overlay passed on try $$try"
