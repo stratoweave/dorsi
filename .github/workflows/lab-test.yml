@@ -55,6 +55,13 @@ jobs:
         run: make -C "$LAB_DIR" wait
       - name: "Start dorsi with the lab's configuration"
         run: make -C "$LAB_DIR" copy run-background
+      # As sorespo's "Get device configs": each switch answers a NETCONF
+      # get-config (ncurl). The configurations (some 5000 lines per switch) go
+      # to the logs artifact, ncurl errors to the job log.
+      - name: "Get the switch configurations (NETCONF)"
+        run: |
+          mkdir -p "$LAB_DIR/logs"
+          make -C "$LAB_DIR" test-get-config > "$LAB_DIR/logs/test-get-config.log"
       - name: "Wait for the overlay"
         id: overlay
         run: make -C "$LAB_DIR" wait-overlay

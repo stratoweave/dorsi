@@ -342,7 +342,7 @@ $(addprefix resync-,$(ROUTERS_XR)):
 .PHONY: $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
 $(addprefix cli-,$(ROUTERS_XR) $(ROUTERS_VJUNOS)): cli-%: platform-cli-%
 
-# Every switch of the lab, of any vendor
+# Every switch of the lab, of any vendor: test-get-config and save-logs
 LOG_ROUTERS = $(ROUTERS_XR) $(ROUTERS_VJUNOS) $(ROUTERS_N9KV) $(ROUTERS_CEOS) $(ROUTERS_SRL)
 
 .PHONY: $(addprefix get-dev-config-,$(LOG_ROUTERS))
@@ -358,8 +358,9 @@ test:
 test-ping::
 
 .PHONY: test-get-config
+# NETCONF get-config (ncurl) from each switch; fails when one does not answer
 test-get-config:
-	$(MAKE) $(addprefix get-dev-config-,$(ROUTERS_XR) $(ROUTERS_VJUNOS))
+	$(MAKE) $(addprefix get-dev-config-,$(LOG_ROUTERS))
 
 # The container log and NETCONF configuration of each switch, and the logs of
 # dorsi: its output when run-background started it, and its log directory
