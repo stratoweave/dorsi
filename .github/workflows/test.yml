@@ -98,9 +98,11 @@ jobs:
         with:
           name: dorsi-linux-x86_64
           path: gc-run/
-      # dorsi applies the fabric-3stage configuration and runs its transforms
-      # for 60 s under the checker (the switches are not there). It must still
-      # run when timeout stops it (status 124), with no missing barrier.
+      # dorsi takes the fabric-3stage configuration and runs its transforms for
+      # 60 s under the checker. The switches are not there, so it keeps trying
+      # to connect to them and never finishes applying the configuration. It
+      # must still run when timeout stops it (status 124), with no missing
+      # barrier.
       - name: "dorsi under the write-barrier checker"
         working-directory: gc-run
         run: |
@@ -108,10 +110,14 @@ jobs:
           status=0
           ACTON_GC_CHECK=1 timeout 60 ./dorsi --auth.bootstrap-user admin --auth.bootstrap-password admin \
             --http.port 18200 --netconf.port 12900 ../test/fabric-3stage/ip-fabric.xml > dorsi.log 2>&1 || status=$?
-          grep "All config files applied" dorsi.log
+          tail -n 30 dorsi.log
+          echo "dorsi status: $status"
           if [ "$status" -ne 124 ]; then
-            tail -n 50 dorsi.log
-            echo "dorsi ended with status $status before the 60 s"
+            echo "dorsi ended before the 60 s"
+            exit 1
+          fi
+          if ! grep -q "StratoWeave running" dorsi.log || ! grep -q "CFS fabric transform running" dorsi.log; then
+            echo "dorsi did not start or did not run its transforms"
             exit 1
           fi
           if grep GC_WBAR_VERIFY dorsi.log; then
