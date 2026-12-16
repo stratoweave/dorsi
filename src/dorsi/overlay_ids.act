@@ -39,11 +39,13 @@ derived from the switch id, see dorsi.underlay).
   internal VLAN    200 + h(vlan/<VNI>) % 800, on switches   leaf         yes
                    that bridge in VLANs (EOS, vJunos) and
                    for the L3 VNI on NX-OS; below the
-                   VLANs EOS keeps for routed ports
+                   VLANs EOS keeps for routed ports; or
+                   the vlan of the network or VRF
   IRB index        EVI % 9999 + 1, irb0.<index> on SR      leaf         yes
                    Linux
   ESI              type 0, 00:<8 hash bytes of             fabric       yes
-                   fabric/server>:01
+                   fabric/server>:01, or the esi of the
+                   server
   LACP system ID   02:<5 hash bytes of lacp/fabric/server>  server       no
                    (locally administered), shared by the
                    leaves of a dual-homed server
@@ -138,7 +140,35 @@ def vrf_vni(fabric: str, tenant: str, vrf: y_0.ip_fabric__ip_fabric__fabric__ten
     return overlay_l3_vni(fabric, tenant, vrf.name)
 
 
-def service_ids(fabric: str, vni: int) -> (vni: int, evi: int, route_target: str, vlan: int, irb: int):
-    """The identifiers that follow from the VNI of a network or VRF."""
+def network_vlan(fabric: str, tenant: str, network: y_0.ip_fabric__ip_fabric__fabric__tenant__network_entry) -> int:
+    """The internal VLAN of a network: its own when set, derived from its VNI
+    otherwise."""
+    vlan = network.vlan
+    if vlan is not None:
+        return int(vlan)
+    return overlay_vlan(network_vni(fabric, tenant, network))
+
+
+def vrf_vlan(fabric: str, tenant: str, vrf: y_0.ip_fabric__ip_fabric__fabric__tenant__vrf_entry) -> int:
+    """The VLAN of the layer 3 VNI of a VRF: its own when set, derived from
+    its VNI otherwise."""
+    vlan = vrf.vlan
+    if vlan is not None:
+        return int(vlan)
+    return overlay_vlan(vrf_vni(fabric, tenant, vrf))
+
+
+def server_esi_of(fabric: str, server: y_0.ip_fabric__ip_fabric__fabric__server_entry) -> str:
+    """The ESI of a dual-homed server: its own when set, in lower case,
+    derived from its name otherwise."""
+    esi = server.connectivity.esi
+    if esi is not None:
+        return esi.lower()
+    return server_esi(fabric, server.name)
+
+
+def service_ids(fabric: str, vni: int, vlan: ?int=None) -> (vni: int, evi: int, route_target: str, vlan: int, irb: int):
+    """The identifiers that follow from the VNI of a network or VRF, and its
+    VLAN when it has one of its own."""
     evi = overlay_evi(vni)
-    return (vni=vni, evi=evi, route_target=overlay_route_target(fabric, vni), vlan=overlay_vlan(vni), irb=irb_index(evi))
+    return (vni=vni, evi=evi, route_target=overlay_route_target(fabric, vni), vlan=vlan if vlan is not None else overlay_vlan(vni), irb=irb_index(evi))

@@ -361,6 +361,15 @@ module ip-fabric {
               "Layer 3 VNI. Derived from the fabric, tenant and VRF names
                when absent; set it to resolve a clash.";
           }
+          leaf vlan {
+            type uint16 {
+              range "2..1000";
+            }
+            description
+              "The VLAN that Cisco NX-OS leaves route the layer 3 VNI in.
+               Derived from the VNI when absent; set it to resolve a clash
+               with another VLAN on a leaf without changing the VNI.";
+          }
           container state {
             config false;
             description
@@ -405,6 +414,17 @@ module ip-fabric {
               "VXLAN network identifier. Derived from the fabric, tenant
                and network names when absent; set it to resolve a clash
                between two derived VNIs.";
+          }
+          leaf vlan {
+            type uint16 {
+              range "2..1000";
+            }
+            description
+              "The internal VLAN of the network: the VLAN that Arista EOS
+               and Juniper vJunos-switch leaves bridge it in, and Cisco
+               NX-OS leaves where its servers are untagged. Derived from
+               the VNI when absent; set it to resolve a clash with another
+               VLAN on a leaf without changing the VNI.";
           }
           leaf vrf {
             type string;
@@ -553,6 +573,17 @@ module ip-fabric {
               }
             }
             default dual-homed;
+          }
+          leaf esi {
+            type string {
+              pattern '00(:[0-9a-fA-F]{2}){9}';
+            }
+            description
+              "The ethernet segment identifier of a dual-homed server, type
+               0 (operator configured), such as
+               00:11:22:33:44:55:66:77:88:01. Derived from the fabric and
+               server names when absent; set it to keep the ESI of an
+               existing segment, or to resolve a clash.";
           }
           list link {
             key "switch switch-port";

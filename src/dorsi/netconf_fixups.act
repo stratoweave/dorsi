@@ -203,6 +203,46 @@ def nxos_replace_bgp(diff: list[xml.Node], old: list[xml.Node], new: list[xml.No
     return diff
 
 
+def nxos_keep_vtep_container(diff: list[xml.Node], old: list[xml.Node]) -> list[xml.Node]:
+    """NX-OS refuses to remove eps-items, the container of nve1 ("Mo cannot
+    be deleted. Disable feature nv overlay"), which the diff does once a
+    leaf has no VTEP any more, but takes the removal of nve1 itself. Remove
+    the Ep-list entries of the old configuration instead of the container."""
+    res: list[xml.Node] = []
+    for top in diff:
+        if top.tag != "System":
+            res.append(top)
+            continue
+        children: list[xml.Node] = []
+        for c in top.children:
+            if c.tag == "eps-items" and _is_delete(c):
+                entries: list[xml.Node] = []
+                for ep in _nxos_vtep_entries(old):
+                    keys = [k for k in ep.children if k.tag == "epId"]
+                    entries.append(xml.Node(ep.tag, ep.nsdefs + [("xc", _NS_NC)], ep.prefix, ep.attributes + [("xc:operation", "remove")], keys))
+                if len(entries) > 0:
+                    children.append(xml.Node(c.tag, [], c.prefix, [], [xml.Node("epId-items", [], c.prefix, [], entries)]))
+            else:
+                children.append(c)
+        res.append(xml.Node(top.tag, top.nsdefs, top.prefix, top.attributes, children, top.text, top.tail))
+    return res
+
+
+def _nxos_vtep_entries(nodes: list[xml.Node]) -> list[xml.Node]:
+    """The Ep-list entries (nve interfaces) of an NX-OS configuration."""
+    res: list[xml.Node] = []
+    for top in nodes:
+        if top.tag == "System":
+            for eps in top.children:
+                if eps.tag == "eps-items":
+                    for ids in eps.children:
+                        if ids.tag == "epId-items":
+                            for ep in ids.children:
+                                if ep.tag == "Ep-list":
+                                    res.append(ep)
+    return res
+
+
 def eos_replace_policies(diff: list[xml.Node], new: list[xml.Node]) -> list[xml.Node]:
     """EOS keeps the OpenConfig routing policies (policy-definitions) only as
     control functions of its own and never returns them in <get-config>, so
@@ -377,6 +417,16 @@ def _test_junos_commit_warnings():
     licence = "<rpc-error><error-severity>warning</error-severity><error-path>[edit protocols]</error-path><error-message>\nrequires 'BGP' license\n</error-message></rpc-error>"
     testing.assertEqual(commit_warnings(fx.fix_response(xml.decode("<rpc-reply>" + licence + "<ok/></rpc-reply>"))), ["[edit protocols]: requires 'BGP' license"])
     testing.assertEqual(commit_warnings(xml.decode("<rpc-reply><ok/></rpc-reply>")), [])
+
+
+def _test_nxos_keep_vtep_container():
+    old = [xml.decode('<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"><eps-items><epId-items><Ep-list><epId>1</epId><adminSt>enabled</adminSt></Ep-list></epId-items></eps-items></System>')]
+    diff = [xml.decode('<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device" xmlns:xc="urn:x"><bd-items/><eps-items xc:operation="remove"/></System>')]
+    out = xml.encode_nodes(nxos_keep_vtep_container(diff, old))
+    testing.assertTrue('<eps-items><epId-items><Ep-list xmlns:xc="urn:ietf:params:xml:ns:netconf:base:1.0" xc:operation="remove"><epId>1</epId></Ep-list></epId-items></eps-items>' in out, out)
+    testing.assertTrue("<bd-items" in out, out)
+    kept = [xml.decode('<System><eps-items><epId-items><Ep-list><epId>1</epId></Ep-list></epId-items></eps-items></System>')]
+    testing.assertEqual(xml.encode_nodes(nxos_keep_vtep_container(kept, old)), xml.encode_nodes(kept))
 
 
 def _test_nxos_keep_stp_entries():
