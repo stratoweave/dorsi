@@ -26,7 +26,8 @@ make -C "$TESTENV" stop
 
 ## Local Development
 
-Install [Bun](https://bun.sh/) and the frontend dependencies:
+Install [Bun](https://bun.sh/), the version in `.bun-version`, and the
+frontend dependencies:
 
 ```bash
 cd webui
@@ -67,8 +68,9 @@ make gen-webui   # checks and builds webui/ into webui/build/
 ```
 
 `build:demo` writes the demo into the same `build/`: run `make gen-webui`
-again before you commit. CI checks and builds the UI, but does not compare
-the result with `build/`, because the bundle differs between Bun versions.
+again before you commit. CI builds the UI with the Bun of `.bun-version` and
+fails when the result differs from the committed `build/`. The bundle
+differs between Bun versions, so build it with that one.
 Binary files such as images are inlined into the bundle: the logo is
 imported in Svelte and inlined as a data URI via `assetsInlineLimit` in
 `vite.config.ts`.

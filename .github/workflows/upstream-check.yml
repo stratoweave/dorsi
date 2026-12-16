@@ -46,6 +46,11 @@ jobs:
         with:
           name: dorsi-upstream-linux-x86_64
           path: out/bin/dorsi
+      - run: make build-linux-aarch64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dorsi-upstream-linux-aarch64
+          path: out/bin/dorsi
 
   lab-test:
     needs: build-and-test
@@ -53,7 +58,9 @@ jobs:
       fail-fast: false
       matrix:
         lab: [fabric-3stage, fabric-5stage-srl]
+        arch: [linux-x86_64, linux-aarch64]
     uses: ./.github/workflows/lab-test.yml
     with:
       lab: ${{ matrix.lab }}
-      artifact: dorsi-upstream-linux-x86_64
+      arch: ${{ matrix.arch }}
+      artifact: dorsi-upstream-${{ matrix.arch }}

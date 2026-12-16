@@ -28,7 +28,8 @@ needed.
 
 ## CI
 
-CI runs `fabric-3stage` and `fabric-5stage-srl`, the labs of SR Linux only
+CI runs `fabric-3stage` and `fabric-5stage-srl`, the labs of SR Linux only,
+on x86_64 and aarch64 runners
 ([lab-test.yml](../.github/workflows/lab-test.yml)): on every push, with the
 dorsi of the commit, and every day with dorsi built on the newest Acton and
 StratoWeave ([upstream-check.yml](../.github/workflows/upstream-check.yml)).

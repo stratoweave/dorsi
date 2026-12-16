@@ -61,14 +61,19 @@ jobs:
     steps:
       - name: "Check out repository code"
         uses: actions/checkout@v7
+      # The bundle differs between Bun versions: CI and whoever commits
+      # webui/build use the one in webui/.bun-version
       - name: "Set up Bun"
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.3.14"
-      # The committed webui/build is not compared: the bundle differs
-      # between Bun versions.
-      - name: "Check and build the Web UI"
-        run: make gen-webui
+          bun-version-file: webui/.bun-version
+      # The committed webui/build, which the dorsi build embeds, must be what
+      # the source in webui/ builds to
+      - name: "Ensure embedded Web UI assets are up to date"
+        run: |
+          make gen-webui
+          git status --porcelain -- webui
+          test -z "$(git status --porcelain -- webui)"
 
   # The GC write-barrier checker (as in StratoWeave's gc-check job) makes a
   # process exit with status 70 after a collection that finds a pointer store
@@ -134,10 +139,12 @@ jobs:
       fail-fast: false
       matrix:
         lab: [fabric-3stage, fabric-5stage-srl]
+        arch: [linux-x86_64, linux-aarch64]
     uses: ./.github/workflows/lab-test.yml
     with:
       lab: ${{ matrix.lab }}
-      artifact: dorsi-linux-x86_64
+      arch: ${{ matrix.arch }}
+      artifact: dorsi-${{ matrix.arch }}
 
   release:
     # Only run on the main branch
@@ -146,8 +153,8 @@ jobs:
     permissions:
       # Required for uploading release assets
       contents: write
-    # webui-assets gates the release so tip binaries never ship a UI whose
-    # source does not build.
+    # webui-assets gates the release so tip binaries never ship a stale
+    # embedded UI (committed webui/build out of sync with webui/).
     needs:
       - build-and-test
       - webui-assets
