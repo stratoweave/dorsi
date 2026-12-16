@@ -71,13 +71,13 @@ def nxos_network_vlans(f: y_0.ip_fabric__ip_fabric__fabric_entry, leaf: str, ten
     return res
 
 
-def nxos_network_vlan(f: y_0.ip_fabric__ip_fabric__fabric_entry, leaf: str, tenant: str, network: str, vni: int) -> int:
+def nxos_network_vlan(f: y_0.ip_fabric__ip_fabric__fabric_entry, leaf: str, tenant: str, network: str, internal_vlan: int) -> int:
     """The VLAN of a network on a Cisco NX-OS leaf. NX-OS bridges a network
     in one VLAN of the switch, which is the VLAN tag of its servers there:
     dorsi does not translate VLAN tags on NX-OS. A network whose servers are
     all untagged there takes its internal VLAN."""
     tags = nxos_network_vlans(f, leaf, tenant, network)
-    return tags[0] if len(tags) > 0 else ids.overlay_vlan(vni)
+    return tags[0] if len(tags) > 0 else internal_vlan
 
 
 # --- Validation -----------------------------------------------------------------
@@ -151,7 +151,10 @@ def _validate_services(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict
             vni = ids.network_vni(f.name, tenant.name, network)
             identify(what, vni, mac_vrf_name(tenant.name, network.name), "MAC-VRF")
             # Only switches that bridge in VLANs use the internal VLAN
-            vlan = ids.overlay_vlan(vni)
+            vlan = ids.network_vlan(f.name, tenant.name, network)
+            # Where the VLAN comes from, for the problems
+            vlan_from = "set on the network" if network.vlan is not None else "derived from VNI {vni}"
+            vlan_fix = "set another vlan or vni on one of them"
             leaves = network_leaves(f, tenant.name, network.name)
             for leaf in leaves:
                 sw = switches.get(leaf)
@@ -159,7 +162,7 @@ def _validate_services(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict
                     tags = nxos_network_vlans(f, leaf, tenant.name, network.name)
                     if len(tags) > 1:
                         errors.append("{what}: its servers on {leaf} ({platform.NXOS}) use VLANs {", ".join([str(t) for t in tags])}, they must use one VLAN there")
-                    nxos_vlan = nxos_network_vlan(f, leaf, tenant.name, network.name, vni)
+                    nxos_vlan = nxos_network_vlan(f, leaf, tenant.name, network.name, vlan)
                     owners = _owners(leaf_vlans, leaf)
                     if nxos_vlan in owners:
                         errors.append("{what}: its VLAN {nxos_vlan} on {leaf} ({platform.NXOS}) is also that of {owners[nxos_vlan]}, the switch bridges a VLAN in one network")
@@ -168,7 +171,7 @@ def _validate_services(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict
                 elif sw is not None and sw.type in platform.VLAN_BRIDGING_TYPES:
                     owners = _owners(leaf_vlans, leaf)
                     if vlan in owners:
-                        errors.append("{what}: its internal VLAN {vlan} on {leaf}, derived from VNI {vni}, is also that of {owners[vlan]}, set another vni on one of them")
+                        errors.append("{what}: its internal VLAN {vlan} on {leaf}, {vlan_from}, is also that of {owners[vlan]}, {vlan_fix}")
                     else:
                         owners[vlan] = what
             vrf = network.vrf
@@ -209,13 +212,13 @@ def _validate_services(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: dict
         # NX-OS routes the layer 3 VNI of a VRF on a VLAN of its own
         for vrf in tenant.vrf:
             what = "VRF {tenant.name}/{vrf.name}"
-            l3_vlan = ids.overlay_vlan(ids.vrf_vni(f.name, tenant.name, vrf))
+            l3_vlan = ids.vrf_vlan(f.name, tenant.name, vrf)
             for leaf in vrf_leaves(f, tenant, vrf.name):
                 sw = switches.get(leaf)
                 if sw is not None and sw.type == platform.NXOS:
                     owners = _owners(leaf_vlans, leaf)
                     if l3_vlan in owners:
-                        errors.append("{what}: the VLAN {l3_vlan} of its layer 3 VNI on {leaf} ({platform.NXOS}) is also that of {owners[l3_vlan]}, set another vni on one of them")
+                        errors.append("{what}: the VLAN {l3_vlan} of its layer 3 VNI on {leaf} ({platform.NXOS}) is also that of {owners[l3_vlan]}, set another vlan or vni on one of them")
                     else:
                         owners[l3_vlan] = what
     return errors
@@ -296,13 +299,16 @@ def _validate_attachments(f: y_0.ip_fabric__ip_fabric__fabric_entry, switches: d
                     # It refuses the configuration of an ethernet segment:
                     # This platform does not support EVPN multihoming
                     errors.append("{what}: a dual-homed server cannot be attached on {leaf} ({platform.NXOS}), it has no EVPN multihoming")
+        if server.connectivity.esi is not None and not dual_homed:
+            errors.append("{what}: an esi is for a dual-homed server only")
         if attached and dual_homed:
             es = attachment.server_es_name(server.name)
             if not platform.is_srl_name(es, 32):
                 errors.append("{what}: its ethernet segment {es} is not a name SR Linux takes: up to 32 letters, digits and punctuation, no spaces or slashes")
-            esi = ids.server_esi(f.name, server.name)
+            esi = ids.server_esi_of(f.name, server)
             if esi in esis:
-                errors.append("{what}: its ESI {esi}, derived from its name, is also that of server {esis[esi]}, rename one of them")
+                esi_from = "set on the server" if server.connectivity.esi is not None else "derived from its name"
+                errors.append("{what}: its ESI {esi}, {esi_from}, is also that of server {esis[esi]}, set another esi on one of them")
             else:
                 esis[esi] = server.name
         for leaf, ports in leaf_ports.items():
@@ -377,7 +383,7 @@ def build_services(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry,
         if tenant.name in attached:
             tenant_attached = attached[tenant.name]
         for network in tenant.network:
-            sid = ids.service_ids(f.name, ids.network_vni(f.name, tenant.name, network))
+            sid = ids.service_ids(f.name, ids.network_vni(f.name, tenant.name, network), ids.network_vlan(f.name, tenant.name, network))
             name = mac_vrf_name(tenant.name, network.name)
             print("CFS fabric network {tenant.name}/{network.name} VNI {sid.vni}")
             if network.name not in tenant_attached:
@@ -390,7 +396,7 @@ def build_services(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry,
                     # The VLAN the switch bridges the network in
                     bridge_vlan = sid.vlan
                     if leaf_type == platform.NXOS:
-                        bridge_vlan = nxos_network_vlan(f, leaf, tenant.name, network.name, sid.vni)
+                        bridge_vlan = nxos_network_vlan(f, leaf, tenant.name, network.name, sid.vlan)
                         untagged = att.vlan is None
                         for port_name in attachment.server_leaf_ports(server)[leaf]:
                             nxos_port = servers.nxos_ports[leaf][port_name]
@@ -417,7 +423,7 @@ def build_services(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry,
                         if irb_if not in vrf_irbs[vrf][leaf]:
                             vrf_irbs[vrf][leaf].append(irb_if)
         for vrf in tenant.vrf:
-            sid = ids.service_ids(f.name, ids.vrf_vni(f.name, tenant.name, vrf))
+            sid = ids.service_ids(f.name, ids.vrf_vni(f.name, tenant.name, vrf), ids.vrf_vlan(f.name, tenant.name, vrf))
             print("CFS fabric VRF {tenant.name}/{vrf.name} VNI {sid.vni}")
             if vrf.name not in vrf_irbs:
                 continue

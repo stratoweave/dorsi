@@ -73,7 +73,7 @@ def build_attachments(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_ent
                 interface = platform.server_lag_name(ports, leaf_type)
                 server_lag = o.rfs.create(leaf).server_lag.create(interface, server.name, ids.server_lacp_system_id(f.name, server.name), u64(ids.server_lacp_admin_key(f.name, server.name)))
                 if server.connectivity.profile == "dual-homed":
-                    server_lag.esi = ids.server_esi(f.name, server.name)
+                    server_lag.esi = ids.server_esi_of(f.name, server)
                 if leaf_type == platform.NXOS:
                     server_lag.member = ports
                     if leaf not in nxos_lags:

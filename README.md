@@ -133,7 +133,7 @@ A `fabric` can have `tenant`s, each with layer 2 `network`s and routed `vrf`s. A
 ### Identifiers
 
 > [!WARNING]
-> StratoWeave has no resource allocator yet, so the identifiers of the overlay are **derived** from names with a stable hash, all of them in `src/dorsi/overlay_ids.act`. This is a placeholder, not an allocator: nothing is reserved, and a clash is only found when it happens. A clash rejects the fabric; a network can then be given its own `vni`. Scope, checks and limits: [docs/overlay-identifiers.md](docs/overlay-identifiers.md).
+> StratoWeave has no resource allocator yet, so the identifiers of the overlay are **derived** from names with a stable hash, all of them in `src/dorsi/overlay_ids.act`. This is a placeholder, not an allocator: nothing is reserved, and a clash is only found when it happens. A clash rejects the fabric; a network or VRF can then be given its own `vni` or internal `vlan`, and a dual-homed server its own `esi`. Scope, checks and limits: [docs/overlay-identifiers.md](docs/overlay-identifiers.md).
 
 | Identifier | From | Unique in |
 | --- | --- | --- |

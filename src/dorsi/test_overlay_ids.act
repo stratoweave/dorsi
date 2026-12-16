@@ -131,3 +131,33 @@ def _test_evpn_in_an_entry_of_its_own():
             for b in r.fabric_base_config:
                 testing.assertEqual(b.evpn, None)
                 testing.assertEqual(len(b.overlay_peer), 0)
+
+
+def _test_vlan_and_esi_set_by_hand_reach_the_switches():
+    f = _fabric(fabrics.three_stage_mixed_overlay())
+    web = f.tenant.get("t1")!.network.get("web")!
+    web.vlan = u64(777)
+    esi = "00:AA:BB:CC:DD:EE:FF:00:11:01"
+    dual = ""
+    for server in f.server:
+        if server.connectivity.profile == "dual-homed" and len(server.attachment) > 0:
+            server.connectivity.esi = esi
+            dual = server.name
+            break
+    testing.assertNotEqual(dual, "", "no attached dual-homed server")
+    testing.assertEqual(cfs.validate_fabric(f), [])
+    o = cfs.build_fabric(f)
+    vlans: list[str] = []
+    esis: list[str] = []
+    for r in o.rfs:
+        for m in r.mac_vrf:
+            if m.name.endswith("web") and r.name == "leaf3":
+                vlans.append(str(m.vlan))
+        for lag in r.server_lag:
+            if lag.server == dual:
+                esis.append(str(lag.esi))
+    # leaf3 is Arista EOS, which bridges the network in its internal VLAN
+    testing.assertEqual(vlans, ["777"])
+    testing.assertTrue(len(esis) == 2, "the LAGs of {dual}: {esis}")
+    for e in esis:
+        testing.assertEqual(e, esi.lower())
