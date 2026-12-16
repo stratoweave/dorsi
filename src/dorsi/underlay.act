@@ -116,6 +116,10 @@ def validate_underlay(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> list[str]:
                 errors.append("switch {sw.name}: management-address {mgmt} is not an IPv4 address with a prefix length, such as 172.20.20.11/24")
         elif sw.type not in platform.DHCP_MANAGEMENT_TYPES:
             errors.append("switch {sw.name}: a {sw.type} switch needs a management-address, or dorsi removes the address from its management interface")
+        if not sw.mock:
+            login = switch_credentials(f, sw)
+            if login.username is None or login.password is None:
+                errors.append("switch {sw.name}: dorsi needs a username and a password to log in to it, set the credentials of the fabric or of the switch")
         gateway = sw.management_gateway
         if gateway is not None:
             if not is_ipv4_address(gateway):
@@ -246,9 +250,19 @@ def build_underlay(o: y_1_loose.root, f: y_0.ip_fabric__ip_fabric__fabric_entry)
             if mgmt is not None:
                 address = mgmt.address
         dev.address.create("oob", address=address)
-        # The credentials of the lab switches (see test/)
-        dev.credentials.username = "clab"
-        dev.credentials.password = "clab@123"
+        login = switch_credentials(f, sw)
+        username = login.username
+        password = login.password
+        # A mock takes any login, but connects only with one
+        if sw.mock:
+            if username is None:
+                username = "mock"
+            if password is None:
+                password = "mock"
+        if username is not None:
+            dev.credentials.username = username
+        if password is not None:
+            dev.credentials.password = password
         dev.mock.enabled = sw.mock
 
         base_config = o.rfs.create(sw.name).fabric_base_config.create("base", u64(switch_asn(sw)))
@@ -284,6 +298,18 @@ def _fabric_interface(o: y_1_loose.root, sw: y_0.ip_fabric__ip_fabric__fabric__s
     fi.bgp.peer_address = remote_address
     fi.bgp.peer_asn = u64(switch_asn(remote))
     fi.bgp.bfd = bfd
+
+
+def switch_credentials(f: y_0.ip_fabric__ip_fabric__fabric_entry, sw: y_0.ip_fabric__ip_fabric__fabric__switch_entry) -> (username: ?str, password: ?str):
+    """The login of a switch: its own credentials, leaf by leaf, or else
+    those of the fabric."""
+    username = sw.credentials.username
+    if username is None:
+        username = f.credentials.username
+    password = sw.credentials.password
+    if password is None:
+        password = f.credentials.password
+    return (username=username, password=password)
 
 
 def switches_by_name(f: y_0.ip_fabric__ip_fabric__fabric_entry) -> dict[str, y_0.ip_fabric__ip_fabric__fabric__switch_entry]:

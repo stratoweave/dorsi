@@ -109,7 +109,7 @@ An invalid fabric is rejected as a whole with every problem listed.
 <details>
 <summary><b>Devices, credentials and management addresses</b></summary>
 
-Every switch is also registered as a device in DORSI, reached with the lab credentials of the [`test/`](test/README.md) environments at its `management-address`, or by its name when it has none. The lab fabric files give the SR Linux switches one too, the address their lab pins, so that DORSI lists every switch by its address.
+Every switch is also registered as a device in DORSI, reached over NETCONF at its `management-address`, or by its name when it has none. It logs in with the `credentials` of the fabric (`username` and `password`), or with those of the switch, which take their place leaf by leaf; a switch that is not a mock is refused without them. The password is plain text in the configuration, so whoever may read the fabric reads it. The lab fabric files in [`test/`](test/README.md) give the login of the lab switches, `clab`. They also give the SR Linux switches a `management-address`, the address their lab pins, so that DORSI lists every switch by its address.
 
 A device type that does not take its management address from DHCP (all but SR Linux, Arista EOS among them) keeps it in configuration DORSI manages. It therefore needs a `management-address`: DORSI configures it on the management interface and would otherwise remove it.
 
