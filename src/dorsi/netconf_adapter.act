@@ -44,7 +44,7 @@ from stratoweave.adapters.adapter import \
     subscription_delay, merge_subscription_tree, \
     SubscriptionStatus, SUBSCRIPTION_YANG_PUSH, SUBSCRIPTION_POLL, SUBSCRIPTION_CONNECTING
 
-from dorsi.netconf_fixups import DORSI_FIXUPS, eos_replace_policies, nxos_replace_bgp  # Changed for dorsi
+from dorsi.netconf_fixups import DORSI_FIXUPS, eos_replace_policies, nxos_keep_vtep_container, nxos_replace_bgp  # Changed for dorsi
 
 MODULE_YANG_PUSH = "ietf-yang-push"
 MODULE_SUBSCRIBED_NOTIFICATIONS = "ietf-subscribed-notifications"
@@ -1607,8 +1607,10 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
                 _abort_stale_tx()
                 return
             # Changed for dorsi: the AS number of NX-OS, the routing policies of EOS
+            # and the VTEP container of NX-OS
             new_xml = new_conf.to_xml()
-            xml_diff = eos_replace_policies(nxos_replace_bgp(new_diff.to_xml(), old_conf.to_xml() if old_conf is not None else [], new_xml), new_xml)
+            old_xml = old_conf.to_xml() if old_conf is not None else []
+            xml_diff = eos_replace_policies(nxos_keep_vtep_container(nxos_replace_bgp(new_diff.to_xml(), old_xml, new_xml), old_xml), new_xml)
             if len(xml_diff) > 0:
                 _log.debug("Device.configure: sending diff", {"diff": xml.encode_nodes(xml_diff)})
                 c.edit_config(xml_diff, edited, target_datastore())
