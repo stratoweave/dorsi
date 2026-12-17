@@ -13,6 +13,8 @@
   import SegmentedControl from '$lib/core/ui/SegmentedControl.svelte';
   import { appHref } from '$lib/core/util/nav';
 
+  import type { Snippet } from 'svelte';
+
   import type { DeviceSummary } from '$lib/core/orchestron/client';
   import type { MapTarget } from '$lib/core/topology/focus';
   import type { OverlayTone } from '$lib/core/topology/overlay-view';
@@ -25,7 +27,9 @@
     note = '',
     view = 'underlay',
     pin = null,
-    onclearpin
+    onclearpin,
+    lead,
+    showFabric = false
   }: {
     graph: TopologyGraph;
     devices?: DeviceSummary[];
@@ -34,7 +38,16 @@
     /** Kept in focus until cleared, such as a problem shown on the map; a new object each time it is set. */
     pin?: { target: MapTarget; label: string; overlayKey?: string } | null;
     onclearpin?: () => void;
+    /** At the start of the toolbar, such as the switch between the views. */
+    lead?: Snippet;
+    /** Names the fabric, when there are several. */
+    showFabric?: boolean;
   } = $props();
+
+  // The map takes the width of the page: it grows up to MAX_SCALE and fits the height of the window, and
+  // below MIN_SCALE it scrolls instead, so that the port names stay readable
+  const MIN_SCALE = 0.8;
+  const MAX_SCALE = 1.6;
 
   let hovered = $state<MapTarget | null>(null);
   // What the pointer is on wins over the pin, while it is there
@@ -71,16 +84,8 @@
   let colorBy = $state<ColorBy>('status');
   let byVendor = $derived(!overlay && colorBy === 'vendor');
   let vendors = $derived(vendorsIn(graph.switches.map((node) => node.type)));
-  let tenantCount = $derived(new Set([...graph.networks, ...graph.vrfs].map((entry) => entry.tenant)).size);
 
   let deviceByName = $derived(new Map(devices.map((device) => [device.name, device])));
-  let switchCount = $derived(graph.switches.length);
-  let linkCount = $derived(graph.links.length);
-  let serverCount = $derived(graph.servers.length);
-  let linksUp = $derived(graph.links.filter((link) => link.status === 'up').length);
-  // A miscabled link is usually down too; it counts once, as miscabled
-  let linksDown = $derived(graph.links.filter((link) => link.status === 'down' && link.cablingStatus !== 'mismatch').length);
-  let linksMiscabled = $derived(graph.links.filter((link) => link.cablingStatus === 'mismatch').length);
 
   function noConfig(name: string): boolean {
     return deviceByName.get(name)?.hasRunningConfig === false;
@@ -119,33 +124,9 @@
 
 <div class="topology">
   <div class="topology__summary">
-    <span class="pill"><span class="dot"></span>{graph.fabric}</span>
-    {#if overlayView}
-    <span class="pill"><span class="dot"></span>{tenantCount} tenant{tenantCount === 1 ? '' : 's'}</span>
-    <span class="pill"><span class="dot"></span>{graph.networks.length} network{graph.networks.length === 1 ? '' : 's'}</span>
-    <span class="pill"><span class="dot"></span>{graph.vrfs.length} VRF{graph.vrfs.length === 1 ? '' : 's'}</span>
-    {#if overlayView.counts.up > 0}
-      <span class="pill pill--up"><span class="dot"></span>{overlayView.counts.up} placement{overlayView.counts.up === 1 ? '' : 's'} up</span>
-    {/if}
-    {#if overlayView.counts.down > 0}
-      <span class="pill pill--down"><span class="dot"></span>{overlayView.counts.down} down</span>
-    {/if}
-    {#if overlayView.counts.unknown > 0}
-      <span class="pill"><span class="dot"></span>{overlayView.counts.unknown} without state</span>
-    {/if}
-    {:else}
-    <span class="pill"><span class="dot"></span>{switchCount} switches</span>
-    <span class="pill"><span class="dot"></span>{linkCount} fabric links</span>
-    {#if linksUp > 0}
-      <span class="pill pill--up"><span class="dot"></span>{linksUp} up</span>
-    {/if}
-    {#if linksDown > 0}
-      <span class="pill pill--down"><span class="dot"></span>{linksDown} down</span>
-    {/if}
-    {#if linksMiscabled > 0}
-      <span class="pill pill--miscabled"><span class="dot"></span>{linksMiscabled} miscabled</span>
-    {/if}
-    <span class="pill"><span class="dot"></span>{serverCount} servers</span>
+    {@render lead?.()}
+    {#if showFabric}
+      <span class="pill"><span class="dot"></span>{graph.fabric}</span>
     {/if}
     {#if !overlay}
       <div class="topology__colorby">
@@ -192,7 +173,7 @@
         viewBox={`0 0 ${graph.width} ${graph.height}`}
         width={graph.width}
         height={graph.height}
-        style={`width: ${graph.width}px; height: ${graph.height}px; min-width: 100%;`}
+        style={`min-width: ${Math.round(graph.width * MIN_SCALE)}px; max-width: ${Math.round(graph.width * MAX_SCALE)}px; max-height: max(calc(100vh - 220px), ${Math.round(graph.height * MIN_SCALE)}px);`}
         class:topology__svg--overlay={overlay}
         aria-label={overlay ? `EVPN-VXLAN overlay of fabric ${graph.fabric}` : `Topology of fabric ${graph.fabric}`}
         role="img"
@@ -438,7 +419,8 @@
   .topology__summary {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 8px 12px;
   }
 
   .topology__canvas-card {
@@ -458,10 +440,9 @@
 
   .topology__svg {
     display: block;
-    width: auto;
-    min-width: 100%;
-    max-width: none;
+    width: 100%;
     height: auto;
+    margin: 0 auto;
   }
 
   .topology__tier-line {
@@ -670,17 +651,8 @@
     stroke: var(--sw-accent);
   }
 
-  .pill--up {
-    color: var(--sw-success);
-  }
 
-  .pill--down {
-    color: var(--sw-danger);
-  }
 
-  .pill--miscabled {
-    color: var(--sw-warning);
-  }
 
   /* Focus: what is not part of it steps back, the target itself stands out */
   .topology__dim {

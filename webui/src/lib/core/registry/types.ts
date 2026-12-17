@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
 
+import type { NavIconName } from '$lib/core/ui/NavIcon.svelte';
 import type { ValidationResult } from '$lib/core/validation/types';
 
 export type ServiceListItemTone = 'up' | 'down' | 'unknown' | 'neutral';
@@ -22,6 +23,10 @@ export interface ServiceModule<TDraft = unknown> {
   title: string;
   collectionLabel: string;
   description: string;
+  /** Its entry in the left menu, such as `Switches`; the title when absent. */
+  navLabel?: string;
+  /** Its icon in the left menu. */
+  navIcon?: NavIconName;
   deletable?: boolean;
   collectionRestconfRoot?: string;
   restconfRoot: string;
@@ -134,4 +139,6 @@ export interface ServiceModuleMeta {
   title: string;
   collectionLabel: string;
   description: string;
+  navLabel: string;
+  navIcon: NavIconName;
 }

@@ -20,6 +20,8 @@ export const module: ServiceModule<FabricSwitchDraft> = {
   id: 'ip-fabric-switch',
   title: 'IP Fabric Switch',
   collectionLabel: 'Fabric switches',
+  navLabel: 'Switches',
+  navIcon: 'switch',
   description: 'Create and edit `ip-fabric:switch` entries of an existing fabric.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',

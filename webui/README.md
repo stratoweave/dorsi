@@ -20,6 +20,11 @@ The `sweave` container publishes the DORSI HTTP port on
 running inside `sweave` (`make -C "$TESTENV" tutorial` does all of it). Set
 `WEBUI_PORT` to change the host port.
 
+The login page asks for a login: `admin`/`admin`, the bootstrap user that
+the test environments start DORSI with. See
+[Users and logins](https://github.com/stratoweave/stratoweave/blob/main/docs/operations/users.md)
+in the StratoWeave docs for other users.
+
 ```bash
 make -C "$TESTENV" stop
 ```
@@ -79,6 +84,17 @@ its pages). CI uses the Bun of `.bun-version`; use that one too.
 Binary files such as images are inlined into the bundle: the logo is
 imported in Svelte and inlined as a data URI via `assetsInlineLimit` in
 `vite.config.ts`.
+
+## Login
+
+DORSI serves the UI only after a login, and keeps the login in a session
+cookie that the browser sends with every request (`src/lib/core/login.ts`).
+A `401` sends the tab to the login page, which comes back after the login.
+The header shows the user from `/access`, and Log out posts to `/logout`.
+The login page is `build/login.html`, which `vite.login.config.ts` builds
+from `src/login.html` and `src/login.css`. DORSI serves it without a
+login, so it can load no other file: the build puts the CSS in the page, and
+the fonts and the logo in the CSS. The demo has no login.
 
 ## Demo
 

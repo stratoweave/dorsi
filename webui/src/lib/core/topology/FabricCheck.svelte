@@ -14,7 +14,8 @@
     report: FabricCheckReport;
     running?: boolean;
     onrun: () => void;
-    onclose: () => void;
+    /** Without it there is no Close button, such as in a dialog that has its own. */
+    onclose?: () => void;
   } = $props();
 
   const TONE: Record<CheckStatus, StatusTone> = { pass: 'success', warn: 'warning', fail: 'danger', unknown: 'neutral' };
@@ -49,7 +50,9 @@
     <div class="check__actions">
       <button class="btn btn-secondary btn-sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy report'}</button>
       <button class="btn btn-secondary btn-sm" type="button" disabled={running} onclick={onrun}>{running ? 'Checking…' : 'Run again'}</button>
-      <button class="btn btn-ghost btn-sm" type="button" aria-label="Close the check" onclick={onclose}>Close</button>
+      {#if onclose}
+        <button class="btn btn-ghost btn-sm" type="button" aria-label="Close the check" onclick={onclose}>Close</button>
+      {/if}
     </div>
   </div>
 
@@ -82,7 +85,6 @@
     gap: 12px;
     padding: 14px 16px;
     border-left: 3px solid var(--sw-border-subtle);
-    margin-bottom: 12px;
   }
 
   .check--pass {

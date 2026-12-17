@@ -8,9 +8,10 @@
   import { onMount, type Component, type Snippet } from 'svelte';
 
   import CommandPalette from '$lib/core/command-palette/CommandPalette.svelte';
+  import { loggedInUser } from '$lib/core/login';
   import { isPendingQueueItem } from '$lib/core/orchestron/client';
   import { queuesPoll, refreshQueues } from '$lib/core/orchestron/poll-store';
-  import { getServiceModule } from '$lib/core/registry/service-modules';
+  import { getServiceModule, listServiceModuleMeta } from '$lib/core/registry/service-modules';
   import { formatServiceRouteId } from '$lib/core/registry/types';
   import LiveIndicator from '$lib/core/ui/LiveIndicator.svelte';
   import NavIcon from '$lib/core/ui/NavIcon.svelte';
@@ -22,9 +23,13 @@
 
   let { children }: { children?: Snippet } = $props();
 
+  // One entry per service in the left menu
+  const serviceModules = listServiceModuleMeta();
+
   let totalPendingCount = $derived($queuesPoll.queues.filter(isPendingQueueItem).length);
   let paletteOpen = $state(false);
   let DemoShell = $state<Component | null>(null);
+  let user = $state('');
 
   onMount(() => {
     // Statically false outside demo builds, so the chunk is never emitted.
@@ -32,6 +37,8 @@
       void import('$lib/demo/DemoShell.svelte').then((mod) => {
         DemoShell = mod.default;
       });
+    } else {
+      void loggedInUser().then((name) => (user = name));
     }
   });
 
@@ -166,6 +173,23 @@
         </a>
       </div>
 
+      <div class="nav-section" data-tour="nav-services">
+        <div class="nav-section-label">Fabric</div>
+        {#each serviceModules as serviceModule (serviceModule.id)}
+          {@const active = currentPathname === `/services/${serviceModule.id}` || currentPathname.startsWith(`/services/${serviceModule.id}/`)}
+          <a
+            class="nav-item"
+            class:active
+            aria-current={ariaCurrent(active)}
+            href={appHref(`/services/${serviceModule.id}`)}
+            title={serviceModule.collectionLabel}
+          >
+            <span class="nav-icon"><NavIcon name={serviceModule.navIcon} /></span>
+            {serviceModule.navLabel}
+          </a>
+        {/each}
+      </div>
+
       <div class="nav-section">
         <div class="nav-section-label">Operations</div>
         <a
@@ -203,19 +227,6 @@
         </a>
       </div>
 
-      <div class="nav-section">
-        <div class="nav-section-label">Services</div>
-        <a
-          class="nav-item"
-          class:active={currentPathname.startsWith('/services')}
-          aria-current={ariaCurrent(currentPathname.startsWith('/services'))}
-          href={appHref('/services')}
-          data-tour="nav-services"
-        >
-          <span class="nav-icon"><NavIcon name="services" /></span>
-          Service Modules
-        </a>
-      </div>
     </nav>
   </aside>
 
@@ -243,6 +254,18 @@
         <button class="btn btn-ghost btn-sm" type="button" onclick={handleRefresh} data-tour="refresh">
           <NavIcon name="refresh" /> Refresh
         </button>
+        <!-- The demo has no server to log in to. -->
+        {#if PUBLIC_DEMO !== '1'}
+          {#if user}
+            <span class="header-user">{user}</span>
+          {/if}
+          <!-- DORSI ends the session and answers with its login page. -->
+          <form class="logout" method="post" action="/logout">
+            <button class="btn btn-ghost btn-sm" type="submit" aria-label="Log out">
+              <NavIcon name="logout" /><span class="action-label">Log out</span>
+            </button>
+          </form>
+        {/if}
       </div>
     </header>
 
@@ -263,6 +286,29 @@
 {/if}
 
 <style>
+  .header-user {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-left: 8px;
+    border-left: 1px solid var(--sw-border-subtle);
+    font-size: 12px;
+    color: var(--sw-text-muted);
+  }
+
+  .logout {
+    display: contents;
+  }
+
+  /* The breadcrumb needs the room more: Log out keeps its icon. */
+  @media (max-width: 720px) {
+    .header-user,
+    .action-label {
+      display: none;
+    }
+  }
+
   .cmdk-trigger {
     display: inline-flex;
     align-items: center;

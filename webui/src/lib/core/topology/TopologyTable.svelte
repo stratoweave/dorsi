@@ -11,11 +11,24 @@
   import StatusPill from '$lib/core/ui/StatusPill.svelte';
   import { appHref } from '$lib/core/util/nav';
 
+  import type { Snippet } from 'svelte';
   import type { CablingStatus, LinkStatus, TopologyGraph } from '$lib/core/topology/model';
   import type { FabricLinkRow, SeenNeighbor, ServerLinkRow, SortState } from '$lib/core/topology/table';
   import type { StatusTone } from '$lib/core/ui/tones';
 
-  let { graph, note = '' }: { graph: TopologyGraph; note?: string } = $props();
+  let {
+    graph,
+    note = '',
+    lead,
+    showFabric = false
+  }: {
+    graph: TopologyGraph;
+    note?: string;
+    /** At the start of the toolbar, such as the switch between the views. */
+    lead?: Snippet;
+    /** Names the fabric, when there are several. */
+    showFabric?: boolean;
+  } = $props();
 
   type Scope = 'all' | 'attention';
   type FabricKey = 'lower' | 'upper' | 'interfaces' | 'bgp' | 'cabling' | 'changes' | 'lowerSees' | 'upperSees';
@@ -163,7 +176,10 @@
 
 <div class="ttable">
   <div class="ttable__controls">
-    <span class="pill"><span class="dot"></span>{graph.fabric}</span>
+    {@render lead?.()}
+    {#if showFabric}
+      <span class="pill"><span class="dot"></span>{graph.fabric}</span>
+    {/if}
     <SegmentedControl ariaLabel="Rows" options={scopeOptions} value={scope} onchange={(next) => (scope = next)} />
     <label class="ttable__search">
       <span class="sr-only">Filter the links of {graph.fabric}</span>
