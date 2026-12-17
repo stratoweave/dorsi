@@ -81,7 +81,7 @@
   {:else if items.length === 0}
     <EmptyState icon="services" title="No {serviceModule.collectionLabel.toLowerCase()} yet" description="Create the first one to see it listed here.">
       {#snippet action()}
-        <a class="btn btn-primary btn-sm" href={appHref(`/services/${serviceModule.id}/new`)}>Create {serviceModule.collectionLabel.toLowerCase().replace(/s$/, '')}</a>
+        <a class="btn btn-primary btn-sm" href={appHref(`/services/${serviceModule.id}/new`)}>Create {serviceModule.collectionLabel.toLowerCase().replace(/(?:(?<=ch|sh|x)e)?s$/, '')}</a>
       {/snippet}
     </EmptyState>
   {:else}
