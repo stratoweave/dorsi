@@ -19,7 +19,8 @@
     | 'file'
     | 'switch'
     | 'link'
-    | 'server';
+    | 'server'
+    | 'logout';
 </script>
 
 <script lang="ts">
@@ -96,6 +97,8 @@
   {:else if name === 'server'}
     <rect x="5" y="3" width="14" height="18" rx="1.5" />
     <path d="M5 9h14M5 15h14M8 6h.01M8 12h.01M8 18h.01" />
+  {:else if name === 'logout'}
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
   {:else if name === 'file'}
     <path d="M14 3H6v18h12V7z" />
     <path d="M14 3v4h4M9 13h6M9 17h6" />
