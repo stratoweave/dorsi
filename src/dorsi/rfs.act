@@ -1161,7 +1161,7 @@ actor _JunosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
                 dev.rpc_xml(bgp_received, _junos_rpc("get-bgp-neighbor-information", "neighbor-address", peer_address))
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 
@@ -1287,7 +1287,7 @@ actor _NxosPortPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str,
             dev.rpc_xml(lambda r, e: reply_received(r, e, port, peer_address), nxos_state_request(port, peer_address))
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 
@@ -1456,7 +1456,7 @@ actor FabricInterfaceTransformActor(path: ttt.Path, transaction: ttt.TransformTr
         if nxos_poll is not None:
             nxos_poll.stop()
 
-    proc def __startup__():
+    action def __startup__():
         after _POLL_PERIOD: _watchdog()
 
 
@@ -2083,7 +2083,7 @@ actor ServerPortTransformActor(path: ttt.Path, transaction: ttt.TransformTransac
         if nxos_poll is not None:
             nxos_poll.stop()
 
-    proc def __startup__():
+    action def __startup__():
         after _POLL_PERIOD: _watchdog()
 
 
@@ -2469,7 +2469,7 @@ actor _OverlayPoll(path: ttt.Path, dev: swdev.DeviceMgr, provider: gdata.TreePro
     def shutdown():
         _running = False
 
-    proc def __startup__():
+    action def __startup__():
         after _POLL_PERIOD: _watchdog()
 
 
@@ -2585,7 +2585,7 @@ actor _JunosMacVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?s
             on_state(None, None)
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 
@@ -2698,7 +2698,7 @@ actor _NxosVniPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, 
             on_state(None, None)
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 
@@ -2823,7 +2823,7 @@ actor _VjunosVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str
             on_state(None, None)
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 
@@ -2936,7 +2936,7 @@ actor _VjunosEsPoll(dev: swdev.DeviceMgr, on_state: action(?str)->None):
             on_state(None)
         after _POLL_PERIOD: _poll()
 
-    proc def __startup__():
+    action def __startup__():
         _poll()
 
 

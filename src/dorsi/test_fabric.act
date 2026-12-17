@@ -356,46 +356,46 @@ actor FabricTesterActor(t: testing.AsyncT, input_config: gdata.Node, tr: swts.Te
             return
         after 1.0: snapshot()
 
-    proc def __startup__():
+    action def __startup__():
         tr.edit_config(input_config, cont, 0)
 
 actor _test_fabric_three_stage(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage().to_gdata())
 
 actor _test_fabric_three_stage_overlay(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_overlay().to_gdata())
 
 actor _test_fabric_five_stage_overlay(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, five_stage_overlay().to_gdata())
 
 actor _test_fabric_five_stage_srl(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, five_stage_srl().to_gdata())
 
 actor _test_fabric_three_stage_mixed_overlay(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_overlay().to_gdata())
 
 actor _test_fabric_three_stage_mixed(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed().to_gdata())
 
 actor _test_fabric_five_stage(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, five_stage().to_gdata())
 
 actor _test_fabric_five_stage_mixed(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, five_stage_mixed().to_gdata())
 
@@ -407,7 +407,7 @@ actor _test_fabric_invalid_is_rejected(t: testing.AsyncT):
         else:
             t.failure(ValueError("the invalid fabric was accepted"))
 
-    proc def __startup__():
+    action def __startup__():
         t.timeout(5.0)
         root = three_stage()
         f = root.ip_fabric.fabric.get("dc1")!
@@ -417,37 +417,37 @@ actor _test_fabric_invalid_is_rejected(t: testing.AsyncT):
 
 
 actor _test_fabric_three_stage_mixed_n9kv(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_n9kv().to_gdata())
 
 actor _test_fabric_three_stage_mixed_n9kv_overlay(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_n9kv_overlay().to_gdata())
 
 actor _test_fabric_three_stage_mixed_n9kv_routed(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_n9kv_routed().to_gdata())
 
 actor _test_fabric_three_stage_mixed_vjunos(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos().to_gdata())
 
 actor _test_fabric_three_stage_mixed_vjunos_overlay(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_overlay().to_gdata())
 
 actor _test_fabric_three_stage_mixed_vjunos_routed(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_routed().to_gdata())
 
 actor _test_fabric_three_stage_mixed_vjunos_lag(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_lag().to_gdata())
 
@@ -460,7 +460,7 @@ def three_stage_mixed_n9kv_lag():
     return root
 
 actor _test_fabric_three_stage_mixed_n9kv_lag(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_n9kv_lag().to_gdata())
 
@@ -503,7 +503,7 @@ def three_stage_mixed_all():
     return root
 
 actor _test_fabric_three_stage_mixed_all(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_all().to_gdata())
 
@@ -520,7 +520,7 @@ def three_stage_mixed_all_maintenance():
     return root
 
 actor _test_fabric_three_stage_mixed_all_maintenance(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_all_maintenance().to_gdata())
 
@@ -540,7 +540,7 @@ def three_stage_mixed_maintenance():
     return root
 
 actor _test_fabric_three_stage_mixed_maintenance(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_maintenance().to_gdata())
 
@@ -553,6 +553,6 @@ def three_stage_mixed_vjunos_lag_maintenance():
     return root
 
 actor _test_fabric_three_stage_mixed_vjunos_lag_maintenance(t: testing.AsyncT):
-    proc def __startup__():
+    action def __startup__():
         t.timeout(30.0)
         FabricTester(t, three_stage_mixed_vjunos_lag_maintenance().to_gdata())
