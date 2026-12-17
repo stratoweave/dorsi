@@ -20,6 +20,8 @@ export const module: ServiceModule<FabricServerDraft> = {
   id: 'ip-fabric-server',
   title: 'IP Fabric Server',
   collectionLabel: 'Fabric servers',
+  navLabel: 'Servers',
+  navIcon: 'server',
   description: 'Create and edit `ip-fabric:server` entries of an existing fabric.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',

@@ -20,6 +20,8 @@ export const module: ServiceModule<FabricLinkDraft> = {
   id: 'ip-fabric-link',
   title: 'IP Fabric Link',
   collectionLabel: 'Fabric links',
+  navLabel: 'Links',
+  navIcon: 'link',
   description: 'Create and edit `ip-fabric:fabric-link` entries of an existing fabric.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',

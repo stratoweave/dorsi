@@ -4,10 +4,11 @@ import { module as ipFabricSwitch } from '$lib/modules/ip-fabric-switch/manifest
 
 import type { AnyServiceModule, ServiceModuleMeta } from '$lib/core/registry/types';
 
+// In the order of the left menu: the switches first, then what joins them
 export const serviceModules = {
+  'ip-fabric-switch': ipFabricSwitch,
   'ip-fabric-link': ipFabricLink,
-  'ip-fabric-server': ipFabricServer,
-  'ip-fabric-switch': ipFabricSwitch
+  'ip-fabric-server': ipFabricServer
 } satisfies Record<string, AnyServiceModule>;
 
 export function listServiceModules(): AnyServiceModule[] {
@@ -15,11 +16,13 @@ export function listServiceModules(): AnyServiceModule[] {
 }
 
 export function listServiceModuleMeta(): ServiceModuleMeta[] {
-  return listServiceModules().map(({ id, title, collectionLabel, description }) => ({
+  return listServiceModules().map(({ id, title, collectionLabel, description, navLabel, navIcon }) => ({
     id,
     title,
     collectionLabel,
-    description
+    description,
+    navLabel: navLabel ?? title,
+    navIcon: navIcon ?? 'services'
   }));
 }
 

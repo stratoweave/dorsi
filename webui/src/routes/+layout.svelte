@@ -10,7 +10,7 @@
   import CommandPalette from '$lib/core/command-palette/CommandPalette.svelte';
   import { isPendingQueueItem } from '$lib/core/orchestron/client';
   import { queuesPoll, refreshQueues } from '$lib/core/orchestron/poll-store';
-  import { getServiceModule } from '$lib/core/registry/service-modules';
+  import { getServiceModule, listServiceModuleMeta } from '$lib/core/registry/service-modules';
   import { formatServiceRouteId } from '$lib/core/registry/types';
   import LiveIndicator from '$lib/core/ui/LiveIndicator.svelte';
   import NavIcon from '$lib/core/ui/NavIcon.svelte';
@@ -21,6 +21,9 @@
   import logoUrl from '$lib/assets/stratoweave-logo.svg';
 
   let { children }: { children?: Snippet } = $props();
+
+  // One entry per service in the left menu
+  const serviceModules = listServiceModuleMeta();
 
   let totalPendingCount = $derived($queuesPoll.queues.filter(isPendingQueueItem).length);
   let paletteOpen = $state(false);
@@ -166,6 +169,23 @@
         </a>
       </div>
 
+      <div class="nav-section" data-tour="nav-services">
+        <div class="nav-section-label">Fabric</div>
+        {#each serviceModules as serviceModule (serviceModule.id)}
+          {@const active = currentPathname === `/services/${serviceModule.id}` || currentPathname.startsWith(`/services/${serviceModule.id}/`)}
+          <a
+            class="nav-item"
+            class:active
+            aria-current={ariaCurrent(active)}
+            href={appHref(`/services/${serviceModule.id}`)}
+            title={serviceModule.collectionLabel}
+          >
+            <span class="nav-icon"><NavIcon name={serviceModule.navIcon} /></span>
+            {serviceModule.navLabel}
+          </a>
+        {/each}
+      </div>
+
       <div class="nav-section">
         <div class="nav-section-label">Operations</div>
         <a
@@ -203,19 +223,6 @@
         </a>
       </div>
 
-      <div class="nav-section">
-        <div class="nav-section-label">Services</div>
-        <a
-          class="nav-item"
-          class:active={currentPathname.startsWith('/services')}
-          aria-current={ariaCurrent(currentPathname.startsWith('/services'))}
-          href={appHref('/services')}
-          data-tour="nav-services"
-        >
-          <span class="nav-icon"><NavIcon name="services" /></span>
-          Service Modules
-        </a>
-      </div>
     </nav>
   </aside>
 
