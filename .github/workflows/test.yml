@@ -145,6 +145,27 @@ jobs:
       arch: ${{ matrix.arch }}
       artifact: dorsi-${{ matrix.arch }}
 
+  # The same with Arista cEOS in the fabric. Its image is private
+  # (ghcr.io/stratoweave/ceos, Actions access for this repository), so pushes
+  # only: never for a pull request, as sorespo does with its private images.
+  lab-test-ceos:
+    if: github.event_name == 'push'
+    needs: build-and-test
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [linux-x86_64, linux-aarch64]
+    uses: ./.github/workflows/lab-test.yml
+    with:
+      lab: fabric-3stage-mixed
+      config: ip-fabric-overlay.xml
+      ghcr-login: true
+      arch: ${{ matrix.arch }}
+      artifact: dorsi-${{ matrix.arch }}
+
   release:
     # Only run on the main branch
     if: github.ref == 'refs/heads/main'

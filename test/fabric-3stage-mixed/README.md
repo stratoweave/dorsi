@@ -89,15 +89,30 @@ server does not run LACP, and up once it bonds its port with LACP.
 
 ## The cEOS image
 
-cEOS-lab is not in a public registry. Download it from
+cEOS-lab is not in a public registry. The labs take it from the private
+package `ghcr.io/stratoweave/ceos:4.36.3.2M` (amd64 and arm64, made from the
+arista.com files below), as `${IMAGE_PATH}ceos:4.36.3.2M` with `IMAGE_PATH`
+from `../common/clab.mk`. With access to the package, log in once and pull
+it (containerlab, in its container, cannot read credentials kept in the macOS
+keychain, so pull it yourself rather than leave it to `make start`):
+
+```sh
+gh auth refresh -s read:packages     # if the gh token lacks it
+gh auth token | docker login ghcr.io -u <github-user> --password-stdin
+docker pull ghcr.io/stratoweave/ceos:4.36.3.2M
+```
+
+Without access, download it from
 [arista.com](https://www.arista.com/en/support/software-download) (a free
 account is enough): EOS → 4.36 → `EOS-4.36.3.2M` → cEOS-lab, the file
 `cEOSarm-lab-4.36.3.2M.tar.xz` for ARM64 (Apple Silicon) or
 `cEOS64-lab-4.36.3.2M.tar.xz` for x86_64, and check it against its
-`.sha512sum`. Then:
+`.sha512sum`. Import it without the registry prefix and run the lab with
+`IMAGE_PATH=`:
 
 ```sh
 docker import cEOSarm-lab-4.36.3.2M.tar.xz ceos:4.36.3.2M
+IMAGE_PATH= make start
 ```
 
 If the Docker daemon has no `xz` (`exec: "xz": executable file not found`),

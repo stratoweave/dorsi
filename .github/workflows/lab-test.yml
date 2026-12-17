@@ -1,10 +1,11 @@
 name: Lab test
 
 # Called by test.yml and upstream-check.yml, once per lab and architecture.
-# The lab is one of the containerlab labs under test/ whose switches all run
-# SR Linux (a public image for amd64 and arm64, no account or license needed).
-# dorsi configures it from the lab's ip-fabric.xml, and then traffic has to
-# cross the EVPN-VXLAN overlay.
+# The lab is one of the containerlab labs under test/: SR Linux (a public image
+# for amd64 and arm64, no account or license needed), or SR Linux and Arista
+# cEOS, whose image is the private package ghcr.io/stratoweave/ceos (pulled
+# with the GITHUB_TOKEN, see ghcr-login). dorsi configures the lab from its
+# fabric file, and then traffic has to cross the EVPN-VXLAN overlay.
 on:
   workflow_call:
     inputs:
@@ -20,9 +21,23 @@ on:
         description: "Name of the artifact with the dorsi binary for arch"
         required: true
         type: string
+      config:
+        description: "Fabric file of the lab that dorsi starts with"
+        required: false
+        type: string
+        default: ip-fabric.xml
+      ghcr-login:
+        description: >-
+          Log in to ghcr.io for the lab's private images. The calling job must
+          grant packages: read, and the package must give this repository
+          Actions access.
+        required: false
+        type: boolean
+        default: false
 
-permissions:
-  contents: read
+# No permissions of its own: the job gets those of the calling job, contents:
+# read, and packages: read for a lab with private images (a called workflow
+# can only narrow them).
 
 jobs:
   lab:
@@ -30,6 +45,7 @@ jobs:
     timeout-minutes: 30
     env:
       LAB_DIR: test/${{ inputs.lab }}
+      CONFIG: ${{ inputs.config }}
     steps:
       - name: "Set up the host for the lab"
         run: |
@@ -49,11 +65,15 @@ jobs:
           name: ${{ inputs.artifact }}
           path: out/bin/
       - run: chmod a+x out/bin/dorsi
+      # containerlab pulls with these credentials: clab.mk mounts ~/.docker
+      - name: "Log in to ghcr.io (private images)"
+        if: ${{ inputs.ghcr-login }}
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: "Start the lab"
         run: make -C "$LAB_DIR" start
       - name: "Wait for the switches"
         run: make -C "$LAB_DIR" wait
-      - name: "Start dorsi with the lab's configuration"
+      - name: "Start dorsi with the lab's fabric file"
         run: make -C "$LAB_DIR" copy run-background
       # As sorespo's "Get device configs": each switch answers a NETCONF
       # get-config (ncurl). The configurations (some 5000 lines per switch) go

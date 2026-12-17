@@ -256,7 +256,7 @@ The service stack is vendor-neutral, and one fabric can mix vendors.
 | Full 5-stage | [`fabric-5stage`](test/fabric-5stage/README.md) | Ten SR Linux switches on an x86_64 lab host: every leaf reaches every loopback, all BGP sessions up, the layer 2 overlay across both pods with an ESI-LAG spanning them; BFD brings the outage of a hung spine or super-spine under 5 s |
 | Mixed vendors | [`fabric-3stage-mixed`](test/fabric-3stage-mixed/README.md), [`-n9kv`](test/fabric-3stage-mixed-n9kv/README.md), [`-vjunos`](test/fabric-3stage-mixed-vjunos/README.md), [`-all`](test/fabric-3stage-mixed-all/README.md) | Bridged, routed and with server LAGs; all four vendors routed and bridged between every pair of leaves |
 | Operations | labs of SR Linux, NX-OS and vJunos | Removing and adding back servers; a restart from the database; link and switch failures on each vendor |
-| CI | [`lab-test.yml`](.github/workflows/lab-test.yml), every push and every day on the newest Acton and StratoWeave | The SR Linux labs `fabric-3stage` and `fabric-5stage-srl` on x86_64 and aarch64: overlay, NETCONF and RESTCONF, a refused change, a restart of DORSI under traffic |
+| CI | [`lab-test.yml`](.github/workflows/lab-test.yml), every push and every day on the newest Acton and StratoWeave | The SR Linux labs `fabric-3stage` and `fabric-5stage-srl` on x86_64 and aarch64: overlay, NETCONF and RESTCONF, a refused change, a restart of DORSI under traffic. On every push also `fabric-3stage-mixed` (SR Linux and Arista cEOS, private image), the same checks |
 
 ## Repository layout
 
