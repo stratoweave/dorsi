@@ -63,7 +63,8 @@ addresses of the cEOS switches stay in place.
 
 ## Running it
 
-The cEOS image has to be imported first, see
+The cEOS image comes from the private package `ghcr.io/stratoweave/ceos`
+(log in to ghcr.io first) or has to be imported by hand, see
 [fabric-3stage-mixed](../fabric-3stage-mixed/README.md#the-ceos-image). Stop
 other labs: five switches need about 8 GiB.
 

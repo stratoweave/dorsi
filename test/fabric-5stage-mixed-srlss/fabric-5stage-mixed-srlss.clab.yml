@@ -14,11 +14,12 @@ topology:
       image: ghcr.io/nokia/srlinux:25.3.2
       image-pull-policy: if-not-present
       startup-config: srl-startup.conf
-    # cEOS-lab is not in a public registry: download it from arista.com and
-    # `docker import` it under this name (see ../fabric-3stage-mixed/README.md).
+    # cEOS-lab is in the private package ghcr.io/stratoweave/ceos (IMAGE_PATH,
+    # from clab.mk). Without access to it, import it from arista.com and run
+    # with IMAGE_PATH= (see ../fabric-3stage-mixed/README.md).
     arista_ceos:
-      image: ceos:4.36.3.2M
-      image-pull-policy: never
+      image: ${IMAGE_PATH}ceos:4.36.3.2M
+      image-pull-policy: if-not-present
       startup-config: ceos-startup.partial.cfg
   nodes:
     leaf1:

@@ -21,3 +21,10 @@ check-overlay:
 	@$(call overlay_ping,server2,10.10.10.11)
 	@$(call overlay_ping,server3,10.10.10.12)
 	@$(call overlay_ping_mtu,server1,10.10.10.13)
+
+# dorsi restarts while server3 (on leaf3, EOS) reaches server1 (on the ESI-LAG
+# of the SR Linux leaves) across the fabric. The commit count covers the SR
+# Linux switches only.
+.PHONY: check-restart
+check-restart:
+	@$(call dorsi_restart,server3,10.10.10.11)

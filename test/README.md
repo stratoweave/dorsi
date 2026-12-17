@@ -8,7 +8,8 @@ labs/development environments which you can run:
   * `fabric-3stage` needs about 9 GB of memory and has been run. `fabric-5stage`, ten
     switches, needs much more; it has been run on an x86_64 lab host.
 * **[fabric-3stage-mixed](fabric-3stage-mixed/README.md)** is `fabric-3stage` with leaf3
-  and spine2 running Arista cEOS. Its image has to be downloaded and imported by hand.
+  and spine2 running Arista cEOS. Its image is the private package
+  `ghcr.io/stratoweave/ceos`; without access to it, import it by hand.
 * **[fabric-5stage-mixed](fabric-5stage-mixed/README.md)** is a five-stage fabric of
   SR Linux and cEOS cut down to five switches, which fits in about 8 GB. It has been run.
 * **[fabric-5stage-srl](fabric-5stage-srl/README.md)** is the same five-switch fabric all
@@ -33,6 +34,9 @@ on x86_64 and aarch64 runners
 ([lab-test.yml](../.github/workflows/lab-test.yml)): on every push, with the
 dorsi of the commit, and every day with dorsi built on the newest Acton and
 StratoWeave ([upstream-check.yml](../.github/workflows/upstream-check.yml)).
+On every push it also runs `fabric-3stage-mixed` (SR Linux and Arista cEOS)
+with `ip-fabric-overlay.xml`. Its cEOS image is private, so pull requests
+from forks do not run it.
 The same steps by hand, in a lab directory:
 
 ```sh

@@ -12,8 +12,8 @@ SR Linux, Cisco NX-OS, Juniper vJunos-switch and Arista EOS in one fabric:
 Each leaf is linked to all three spines. `ip-fabric-routed.xml`: server<n> in
 network web and dbserver<n> in db, on leaf<n>, both routed in VRF t1/main. It
 needs an x86_64 host with KVM and nested virtualization, the images of the
-fabric-3stage-mixed-n9kv and fabric-3stage-mixed-vjunos labs, and the x86 cEOS
-image `ceos:4.36.3.2M` (see ../fabric-3stage-mixed/README.md).
+fabric-3stage-mixed-n9kv and fabric-3stage-mixed-vjunos labs, and the cEOS
+image `ghcr.io/stratoweave/ceos:4.36.3.2M` (see ../fabric-3stage-mixed/README.md).
 
 `make wait` waits until every switch has booted: about 6 minutes, most of it
 for NX-OS. `make check-all` pings every pair of leaves, bridged in web and in

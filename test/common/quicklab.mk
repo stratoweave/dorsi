@@ -168,16 +168,23 @@ run-background:
 	docker exec -d $(TESTENV)-sweave sh -c '/dorsi --db $(DB) --auth.bootstrap-user admin --auth.bootstrap-password admin $(CONFIG) --rts-bt-dbg >> /dorsi.log 2>&1'
 
 # Wait until dorsi has read the configuration of every switch and has nothing
-# queued for any of them, at most DORSI_READY_TIMEOUT seconds
+# queued for any of them, at most DORSI_READY_TIMEOUT seconds. EOS and NX-OS
+# keep a queue for good: they report defaults that dorsi does not render
+# ("Reconciliation loop detected"), so for them only the configuration counts.
 DORSI_READY_TIMEOUT ?= 180
 .PHONY: wait-dorsi-ready
 wait-dorsi-ready:
 	@end=$$(( $$(date +%s) + $(DORSI_READY_TIMEOUT) )); \
 	for sw in $(LOG_ROUTERS); do \
-		until curl -fsS -u admin:admin -H "Accept: application/json" $(STRATOWEAVE_API_ORIGIN)/device/$$sw/info 2>/dev/null \
-				| grep '"has_running_config":true' | grep -q '"queue_length":0'; do \
+		case " $(ROUTERS_CEOS) $(ROUTERS_N9KV) " in \
+			*" $$sw "*) queued='"queue_length":' ;; \
+			*) queued='"queue_length":0' ;; \
+		esac; \
+		until info=$$(curl -fsS -u admin:admin -H "Accept: application/json" $(STRATOWEAVE_API_ORIGIN)/device/$$sw/info 2>/dev/null) \
+				&& echo "$$info" | grep '"has_running_config":true' | grep -q "$$queued"; do \
 			if [ $$(date +%s) -ge $$end ]; then \
 				echo "FAIL: dorsi has not read the configuration of $$sw within $(DORSI_READY_TIMEOUT) s"; \
+				echo "$$sw: $$info"; \
 				exit 1; \
 			fi; \
 			sleep 2; \
