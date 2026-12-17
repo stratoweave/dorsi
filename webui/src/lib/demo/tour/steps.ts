@@ -10,17 +10,17 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: 'topology',
     title: 'The fabric',
-    body: 'Spines above, leaves below, servers under the leaves, with the state of each link, its eBGP session and its cabling as LLDP sees it. Underlay shows the switches and links, Overlay the EVPN networks and VRFs on the leaves, Table the same as rows.'
+    body: 'Spines above, leaves below, servers under the leaves, with the state of each link, its eBGP session and its cabling as LLDP sees it. Underlay shows the switches and links, Overlay the EVPN networks and VRFs on the leaves, Table the same as rows. Click a switch to open it.'
   },
   {
     route: '/',
-    target: 'devices-table',
-    title: 'The switches',
-    body: 'Every switch DORSI manages. Each vendor gets its configuration in its own YANG model: OpenConfig or a native model, whichever the switch takes.'
+    target: 'health',
+    title: 'Health at a glance',
+    body: 'How much of each tier carries traffic, and whether every server has all its links. A Problems button shows up only when something is wrong; it opens the list, and each problem can be shown on the map. Events and Check fabric open in a window too.'
   },
   {
     route: '/',
-    target: 'service-cards',
+    target: 'nav-services',
     title: 'One model in',
     body: 'Switches, links, servers and tenants: that is all DORSI is told. It holds no switch configuration. DORSI derives the addresses, AS numbers, VNIs, route targets and ethernet segments itself.'
   },

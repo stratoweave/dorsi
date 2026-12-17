@@ -4,7 +4,16 @@
   import type { FabricImpact, ImpactLevel } from '$lib/core/topology/impact';
   import type { StatusTone } from '$lib/core/ui/tones';
 
-  let { impact, fabric = '' }: { impact: FabricImpact; fabric?: string } = $props();
+  let {
+    impact,
+    fabric = '',
+    meters = true
+  }: {
+    impact: FabricImpact;
+    fabric?: string;
+    /** Without them, such as under the overview's line of health, which has them already. */
+    meters?: boolean;
+  } = $props();
 
   const HEADLINE: Record<ImpactLevel, { tone: StatusTone; label: string; text: string }> = {
     none: { tone: 'success', label: 'Full redundancy', text: 'Every switch and server has all its paths.' },
@@ -33,7 +42,7 @@
     {#if fabric}<span class="impact__fabric">{fabric}</span>{/if}
   </div>
 
-  {#if impact.level !== 'unknown'}
+  {#if meters && impact.level !== 'unknown'}
     <div class="impact__meters">
       {#each impact.tiers as tier (tier.role)}
         {@render meter(tier.label[0].toUpperCase() + tier.label.slice(1), tier.working, tier.total, 'carry traffic')}
