@@ -32,9 +32,9 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     route: '/devices/leaf2',
-    target: 'device-modules',
+    target: 'device-head',
     title: 'A Cisco NX-OS leaf',
-    body: 'The YANG modules this switch announced. DORSI configures NX-OS through its native model, over NETCONF like the others.'
+    body: 'Its state, role, version and address on one line; below, its ports with the switch or server at the other end, and the YANG modules it announced. DORSI configures NX-OS through its native model, over NETCONF like the others.'
   },
   {
     route: '/devices/leaf2/config',
