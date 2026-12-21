@@ -1,36 +1,87 @@
 name: Advance stable branch
 
-# Only by hand for now: dorsi works on main alone and has no stable branch.
-# Put the push trigger back when a stable branch is wanted.
+# `stable` is the newest commit of `main` that passed the whole Test workflow:
+# build and tests, the web UI assets, the GC check and the labs, on the newest
+# Acton (tip) and the StratoWeave pinned in Build.act. It only moves forward,
+# by fast-forward. See docs/development.md.
+#
+# GitHub runs a workflow_run workflow from the default branch, so a change to
+# this file takes effect once it is there.
+
 on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit of main to put stable on (default: the newest); Test must have passed on it"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
-# Run one at a time. Parallel runs could finish out of order, and then the push
-# of the older commit fails as non-fast-forward. A run still waiting to start is
-# replaced when a newer commit arrives.
+# One at a time: a later run must see the stable branch the earlier one left.
 concurrency:
   group: advance-stable
   cancel-in-progress: false
 
 jobs:
   advance:
-    # workflow_dispatch can pick any branch, but only main may reach stable
-    if: github.ref == 'refs/heads/main'
+    # Only a passed run of a push to main, or by hand
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
-      - id: setup-acton
-        uses: actonlang/setup-acton@v1
-        with:
-          channel: 'tip'
       - name: "Check out main"
         uses: actions/checkout@v7
         with:
+          ref: main
           fetch-depth: 0
-      - run: make build
-      - run: make test
-      - name: "Fast-forward stable to main"
+
+      - name: "Pick the commit"
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
         run: |
-          git push origin HEAD:refs/heads/stable
+          sha=$(git rev-parse --verify "${SHA:-origin/main}^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error title=Not on main::$sha is not a commit of main."
+            exit 1
+          fi
+          # By hand, check that Test passed on it; a workflow_run says so itself.
+          if [ "$EVENT" = workflow_dispatch ]; then
+            passed=$(gh run list --workflow test.yml --branch main --event push --commit "$sha" \
+              --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
+            if [ "$passed" -eq 0 ]; then
+              echo "::error title=Not tested::Test has not passed on main for $sha."
+              exit 1
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: "Fast-forward stable"
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          if git rev-parse --verify -q origin/stable > /dev/null; then
+            # Runs can finish out of order: an older commit leaves stable as it is.
+            if git merge-base --is-ancestor "$SHA" origin/stable; then
+              echo "::notice title=Nothing to do::stable is already at $SHA or past it."
+              exit 0
+            fi
+            if ! git merge-base --is-ancestor origin/stable "$SHA"; then
+              echo "::error title=Not a fast-forward::stable ($(git rev-parse --short origin/stable)) is not an ancestor of $SHA; stable only moves by fast-forward from main."
+              exit 1
+            fi
+          fi
+          git push origin "$SHA:refs/heads/stable"
+          echo "stable is now at \`$SHA\` ($(git log -1 --format=%s "$SHA"))." >> "$GITHUB_STEP_SUMMARY"
