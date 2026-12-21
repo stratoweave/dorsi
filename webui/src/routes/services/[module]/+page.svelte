@@ -90,20 +90,19 @@
         <article class="card service-list__item">
           <a class="service-list__link" href={appHref(`/services/${serviceModule.id}/${encodeURIComponent(item.id)}`)}>
             <div class="service-list__copy">
-              <div class="service-list__heading">
-                <h2>{item.label}</h2>
-                {#if item.badges && item.badges.length > 0}
-                  <div class="service-list__badges">
-                    {#each item.badges as badge (badge.text)}
-                      <StatusPill tone={listItemTone(badge.tone)} label={badge.text} title={badge.title ?? ''} mono />
-                    {/each}
-                  </div>
-                {/if}
-              </div>
+              <h2>{item.label}</h2>
               {#if item.description}
                 <p>{item.description}</p>
               {/if}
             </div>
+            <!-- Beside the id and the buttons, so the row centres them all -->
+            {#if item.badges && item.badges.length > 0}
+              <div class="service-list__badges">
+                {#each item.badges as badge (badge.text)}
+                  <StatusPill tone={listItemTone(badge.tone)} label={badge.text} title={badge.title ?? ''} mono />
+                {/each}
+              </div>
+            {/if}
             <span class="pill monospace service-list__id-pill">{formatServiceRouteId(serviceModule, item.id)}</span>
           </a>
 
@@ -183,17 +182,10 @@
     color: var(--sw-text-muted);
   }
 
-  .service-list__heading {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .service-list__badges {
-    margin-left: auto;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
   }
 
