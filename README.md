@@ -19,8 +19,9 @@ acton build
 acton test
 ```
 
-Build with the Acton release that the StratoWeave commit pinned in `Build.act`
-needs; see [docs/development.md](docs/development.md).
+Development happens on `main`. The `stable` branch is the newest commit of
+`main` that passed CI. Build with the Acton release that the StratoWeave commit
+pinned in `Build.act` needs; see [docs/development.md](docs/development.md).
 
 To try it without switches, set `<mock>true</mock>` on every switch of a fabric
 file, for example `test/fabric-3stage/ip-fabric.xml`, and run:
