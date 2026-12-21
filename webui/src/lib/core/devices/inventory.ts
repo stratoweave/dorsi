@@ -13,7 +13,7 @@ export type DeviceTone = 'success' | 'warning' | 'danger' | 'muted';
 
 export interface DeviceState {
   tone: DeviceTone;
-  /** A few words, such as "OK" or "2 problems". */
+  /** A few words, such as "Healthy" or "2 problems". */
   text: string;
   /** The longer story, for a tooltip. */
   detail: string;
@@ -96,15 +96,15 @@ function stateOf(device: DeviceSummary, node: TopologySwitch | null, problems: F
     };
   }
   if (device.hasRunningConfig === false) {
-    return { tone: 'warning', text: 'Not read yet', detail: 'StratoWeave has not read the configuration of the device yet.' };
+    return { tone: 'warning', text: 'Not synced', detail: 'StratoWeave has not read the configuration of the device yet.' };
   }
   if ((device.pendingApprovals ?? 0) > 0) {
-    return { tone: 'warning', text: 'To approve', detail: `${plural(device.pendingApprovals ?? 0, 'change')} wait for approval.` };
+    return { tone: 'warning', text: 'Pending approval', detail: `${plural(device.pendingApprovals ?? 0, 'change')} wait for approval.` };
   }
   if (device.hasRunningConfig === undefined) {
     return { tone: 'muted', text: 'Unknown', detail: 'StratoWeave did not answer for this device.' };
   }
-  return { tone: 'success', text: 'OK', detail: 'Configured, nothing wrong.' };
+  return { tone: 'success', text: 'Healthy', detail: 'Configured, no problems.' };
 }
 
 const RANK: Record<DeviceTone, number> = { danger: 0, warning: 1, muted: 1, success: 2 };

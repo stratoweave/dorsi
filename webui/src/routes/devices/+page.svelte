@@ -42,8 +42,8 @@
   function matches(row: DeviceRow): boolean {
     if (view.role && row.role !== view.role) return false;
     if (view.vendor && row.vendor !== view.vendor) return false;
-    if (view.state === 'attention' && row.rank === 2) return false;
-    if (view.state === 'ok' && row.rank !== 2) return false;
+    if (view.state === 'problems' && row.rank === 2) return false;
+    if (view.state === 'healthy' && row.rank !== 2) return false;
     return matchesQuery([row.name, row.address, row.vendor, row.version, row.fabric], view.q);
   }
 
@@ -146,7 +146,7 @@
     <h1>Devices</h1>
     {#if rows.length > 0}
       <p>
-        {rows.length} switch{rows.length === 1 ? '' : 'es'}{#if vendors.length > 1}&nbsp;from {vendors.length} vendors{/if}{#if fabrics.size > 1}&nbsp;in {fabrics.size} fabrics{/if}{#if graphs}{#if attention > 0}&nbsp;· <button class="link" type="button" onclick={() => (view.state = 'attention')}>{attention} need{attention === 1 ? 's' : ''} attention</button>{:else}&nbsp;· all OK{/if}{/if}
+        {rows.length} switch{rows.length === 1 ? '' : 'es'}{#if vendors.length > 1}&nbsp;from {vendors.length} vendors{/if}{#if fabrics.size > 1}&nbsp;in {fabrics.size} fabrics{/if}{#if graphs}{#if attention > 0}&nbsp;· <button class="link" type="button" onclick={() => (view.state = 'problems')}>{attention} with problems</button>{:else}&nbsp;· all healthy{/if}{/if}
       </p>
     {/if}
   </div>
@@ -167,9 +167,9 @@
         <label>
           <span class="sr-only">Role</span>
           <select bind:value={view.role}>
-            <option value="">all roles</option>
+            <option value="">All roles</option>
             {#each roles as role (role)}
-              <option value={role}>{ROLE_LABEL[role].toLowerCase()}</option>
+              <option value={role}>{ROLE_LABEL[role]}</option>
             {/each}
           </select>
         </label>
@@ -178,7 +178,7 @@
         <label>
           <span class="sr-only">Vendor</span>
           <select bind:value={view.vendor}>
-            <option value="">all vendors</option>
+            <option value="">All vendors</option>
             {#each vendors as vendor (vendor)}
               <option value={vendor}>{vendor}</option>
             {/each}
@@ -186,11 +186,11 @@
         </label>
       {/if}
       <label>
-        <span class="sr-only">State</span>
+        <span class="sr-only">Status</span>
         <select bind:value={view.state}>
-          <option value="">any state</option>
-          <option value="attention">needs attention</option>
-          <option value="ok">OK</option>
+          <option value="">All statuses</option>
+          <option value="healthy">Healthy</option>
+          <option value="problems">With problems</option>
         </select>
       </label>
       <span class="devices__count">{shown.length} of {rows.length}</span>
@@ -205,7 +205,7 @@
             {@render head('Vendor', 'vendor')}
             {@render head('Version', 'version')}
             {@render head('Address', 'address')}
-            {@render head('State', 'state')}
+            {@render head('Status', 'state')}
           </tr>
         </thead>
         <tbody>
