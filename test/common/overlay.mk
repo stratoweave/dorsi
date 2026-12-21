@@ -30,9 +30,11 @@ overlay_failover = rc=0; for state in disable enable; do \
 	exit $$rc
 
 # $(call overlay_wait_ping,<server>,<address>,<seconds>): wait until <server>
-# reaches <address>, at most <seconds>
+# reaches <address> without a loss, at most <seconds>. ping succeeds on one
+# reply of three; right after a network appears, the first frame of a
+# dual-homed server can still be lost, so wait for all three.
 overlay_wait_ping = end=$$(( $$(date +%s) + $(3) )); \
-	until docker exec $(TESTENV)-$(1) ping -c 3 -i 0.3 -W 1 $(2) > /dev/null 2>&1; do \
+	until docker exec $(TESTENV)-$(1) ping -c 3 -i 0.3 -W 1 $(2) 2>&1 | grep -q " 0% packet loss"; do \
 		[ $$(date +%s) -lt $$end ] || { echo "FAIL: $(1) did not reach $(2) within $(3) s"; exit 1; }; \
 		sleep 3; \
 	done; \
