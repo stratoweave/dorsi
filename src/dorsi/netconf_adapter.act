@@ -906,6 +906,10 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
     var mock_server: ?NetconfMockServer = None
 
     var state: int = DISCONNECTED
+    # Changed for dorsi: configure calls that came during a transaction, run
+    # after it. DeviceMgr waits forever after a BusyError, and dorsi's drift
+    # restore configures the device besides DeviceMgr.
+    var _waiting_configures: list[(action(?Exception, ?ygdata.Node) -> None, ygdata.Node, ygdata.Node, ?ygdata.Node)] = []
 
     var modset: dict[str, ModCap] = {}
     # Key of the fetched schema in the schema registry
@@ -1342,6 +1346,12 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
             drop_streams.append(stream)
         for stream in drop_streams:
             _notif_5277_close(stream)
+        # Changed for dorsi: configure calls waiting for a transaction get
+        # what they would have got after it
+        waiting = _waiting_configures
+        _waiting_configures = []
+        for w in waiting:
+            w.0(NotConnectedError(), None)
         c = client
         if c is not None:
             client = None
@@ -1521,6 +1531,14 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
         else:
             raise NotConnectedError()
 
+    def _configure_waiting():
+        """Changed for dorsi: start the first configure call that waited for
+        the transaction that ended"""
+        if len(_waiting_configures) > 0:
+            w = _waiting_configures[0]
+            del _waiting_configures[0]
+            configure(w.0, w.1, w.2, w.3)
+
     def configure(done, new_diff, new_conf, old_conf):
         """Configure the device with a new configuration
 
@@ -1541,6 +1559,11 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
         _log.debug("Device.configure: received new configuration")
 
         # Check state
+        if state == TRANSACTION:
+            # Changed for dorsi: wait for the transaction instead of BusyError
+            _log.debug("Device.configure: in a transaction, configuring after it")
+            _waiting_configures.append((done, new_diff, new_conf, old_conf))
+            return
         if state != CONNECTED:
             if state == DISCONNECTED:
                 _log.debug("Device.configure: device not connected, cannot send configuration")
@@ -1568,6 +1591,7 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
         def _abort_stale_tx():
             _log.debug("Device.configure: client replaced or closed mid-transaction, aborting")
             done(NotConnectedError(), None)
+            _configure_waiting()  # Changed for dorsi
 
         def running_locked(c: netconf.Client, error: ?netconf.NetconfError):
             """Callback after locking running datastore"""
@@ -1830,6 +1854,7 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
                 # Return the final config with its new txid
                 result_conf = final_conf if final_conf is not None else new_conf
                 done(None, result_conf)
+            _configure_waiting()  # Changed for dorsi
 
         # Start the transaction by locking the datastore(s)
         # Lock running if it's writable (to prevent others from directly editing it)

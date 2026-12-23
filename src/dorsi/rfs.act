@@ -895,10 +895,6 @@ _POLL_PERIOD = 5.0
 # so that it reads as unknown instead of the last state seen.
 _STALE_AFTER_NS = 20 * 1000000000
 
-# Seconds the drift check waits for StratoWeave to read the changed
-# configuration of a switch, see FabricBaseConfigTransformActor
-_RESTORE_WAIT = 30
-
 # Seconds configuration may wait for a connected switch before it is checked
 # for not being applied. A switch that refuses a configuration keeps it
 # waiting in StratoWeave, and RESTCONF still answers 204 (StratoWeave #924). A
@@ -2184,20 +2180,23 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
     sent, without what the switch adds of its own (Arista EOS adds a BFD
     protocol and config leaves of list keys), so comparing with the copy
     would find changes nobody made. Later reads are compared with the
-    baseline. When they differ and the copy did not change during the read,
-    someone else changed the switch: the change is counted, logged and
-    published in the state of the entry, and a resync of the device makes
-    StratoWeave read the configuration and send what dorsi wants, which
-    restores it. Checks that find no change cost one read; a change made
-    before the first read after a configuration is not seen.
+    baseline. When they differ, the copy did not change during the read and
+    no configuration of dorsi is on its way to the switch, someone else
+    changed the switch: the change is counted, logged and published in the
+    state of the entry, and the transform sends the switch the diff from
+    what it read to the baseline, which undoes the change, and resyncs the
+    device for StratoWeave to read the result. Checks that find no change
+    cost one read; a change made before the first read after a configuration
+    is not seen.
 
-    StratoWeave keeps what dorsi wants on a device only after it sent it a
-    change. After a restart of dorsi on switches that already have their
-    configuration it sends none, and a resync then restores nothing. For
-    that case the transform hands StratoWeave the copy from before the
-    change as the configuration to send, once the resync has read the
-    changed one: the diff of the two undoes the change, and from then on
-    StratoWeave keeps what to restore."""
+    The transform sends the diff through the device adapter itself, beside
+    StratoWeave, because StratoWeave restores a change only once: it does
+    not send a diff equal to the last one it sent ("Reconciliation loop
+    detected"), so the same change made again stayed, and after a restart
+    of dorsi on switches that already have their configuration it knows no
+    configuration to send. dorsi's adapter runs a configure call that comes
+    during a transaction after it, so the two do not collide. When the
+    adapter refuses the diff, the resync leaves the restore to StratoWeave."""
     _subs = gdata.SubscriptionManager(provider, str(path))
     _dynstate = dynstate
     _oper: y_1_oper.stratoweave_rfs__rfs__fabric_base_config_entry = base.FabricBaseConfig.new_state(path)
@@ -2326,10 +2325,38 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
         elif conf is not None:
             _error_logged = False
             now = dev.get_running_conf()
-            # dorsi configured the switch during the read: compare next time
-            if now is not None and now.txid == before.txid:
+            # dorsi configured the switch during the read, or a configuration
+            # of dorsi is on its way to it: the read can have it before the
+            # copy of StratoWeave does. Compare next time.
+            if now is not None and now.txid == before.txid and not _waiting_differs():
                 baseline = _baseline
-                if baseline is None or _baseline_txid != before.txid:
+                if baseline is not None and _baseline_txid == before.txid:
+                    diff = gdata.diff(baseline, conf)
+                    if diff is not None:
+                        entries = changed_entries(diff)
+                        paths = [e.0 for e in entries]
+                        changes = ["{p}: {v}" for p, v in entries]
+                        if _drift_paths != [] and _pending(conf, paths) == []:
+                            # Someone undid an earlier change by hand: the switch
+                            # has what dorsi wants there again
+                            print("FabricBaseConfigTransform {path}: configuration changed back to dorsi's outside dorsi: {'; '.join(changes)}", err=True)
+                            _set_status("restored")
+                            dev.resync()
+                        else:
+                            _drift_count += 1
+                            _drift_paths = paths
+                            print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
+                            _oper.state.config_drift.count = u64(_drift_count)
+                            _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
+                            _oper.state.config_drift.last_change = changes
+                            _oper.state.config_drift.status = "restoring"
+                            async update_oper(_oper)
+                            _restore(generation, baseline, conf)
+                    elif _drift_paths != []:
+                        left = _pending(conf, _drift_paths)
+                        if left is not None:
+                            _set_status("restored" if left == [] else "not-restored")
+                else:
                     # The first read since the copy changed is the baseline
                     _baseline = conf
                     _baseline_txid = before.txid
@@ -2337,33 +2364,6 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
                         left = _pending(conf, _drift_paths)
                         if left is not None:
                             _set_status("restored" if left == [] else "not-restored")
-                    _schedule(generation)
-                    return
-                diff = gdata.diff(baseline, conf)
-                if diff is not None:
-                    entries = changed_entries(diff)
-                    paths = [e.0 for e in entries]
-                    changes = ["{p}: {v}" for p, v in entries]
-                    if _drift_paths != [] and _pending(conf, paths) == []:
-                        # Someone undid an earlier change by hand: the switch
-                        # has what dorsi wants there again
-                        print("FabricBaseConfigTransform {path}: configuration changed back to dorsi's outside dorsi: {'; '.join(changes)}", err=True)
-                        _set_status("restored")
-                    else:
-                        _drift_count += 1
-                        _drift_paths = paths
-                        print("FabricBaseConfigTransform {path}: configuration changed outside dorsi, restoring it: {'; '.join(changes)}", err=True)
-                        _oper.state.config_drift.count = u64(_drift_count)
-                        _oper.state.config_drift.last_detected = utc_timestamp(time.get_realtime().0)
-                        _oper.state.config_drift.last_change = changes
-                        _oper.state.config_drift.status = "restoring"
-                        async update_oper(_oper)
-                        _restore(generation, before, 0)
-                    dev.resync()
-                elif _drift_paths != []:
-                    left = _pending(conf, _drift_paths)
-                    if left is not None:
-                        _set_status("restored" if left == [] else "not-restored")
         _schedule(generation)
 
     def _pending(conf: gdata.Node, paths: list[str]) -> ?list[str]:
@@ -2383,21 +2383,21 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
             _oper.state.config_drift.status = status
             async update_oper(_oper)
 
-    def _restore(generation: int, before: gdata.Node, waited: int):
-        """Send before as the configuration of the switch, when StratoWeave
-        does not know what to send, once the resync has read the changed
-        configuration. Waits at most _RESTORE_WAIT seconds for it."""
-        if not _running or generation != _generation:
-            return
-        # StratoWeave knows what dorsi wants and sends it after the resync
-        if dev.get_target_conf() is not None:
-            return
-        now = dev.get_running_conf()
-        if now is not None and now.txid != before.txid:
-            print("FabricBaseConfigTransform {path}: StratoWeave has no configuration to restore, sending the one from before the change", err=True)
-            dev.configure(before, dev.get_modules().1, "config-drift-{_drift_count}")
-        elif waited < _RESTORE_WAIT:
-            after 1.0: _restore(generation, before, waited + 1)
+    def _restore(generation: int, baseline: gdata.Node, conf: gdata.Node):
+        """Send the switch, which has configuration conf, the diff to
+        baseline, then resync it"""
+        restore = gdata.diff(conf, baseline)
+        if restore is not None:
+            dev.get_adapter().configure(lambda err, result: _restored(generation, err), restore, baseline, conf)
+        else:
+            dev.resync()
+
+    def _restored(generation: int, err: ?Exception):
+        if err is not None:
+            print("FabricBaseConfigTransform {path}: restoring the configuration failed, StratoWeave restores it after the resync: {err}", err=True)
+        elif _running and generation == _generation:
+            _set_status("restored")
+        dev.resync()
 
     def configured(conf: y_1.stratoweave_rfs__rfs__fabric_base_config_entry):
         want: set[gdata.Delivery] = set()

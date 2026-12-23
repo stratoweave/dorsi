@@ -13,6 +13,8 @@ import dorsi.devices.CiscoNXOS_10_6_4M as nxos
 import dorsi.devices.CiscoNXOS_10_6_4M_oper as nxos_oper
 import dorsi.devices.JuniperVJunosSwitch_24_4R2_23 as vjunos
 import dorsi.devices.JuniperVJunosSwitch_24_4R2_23_oper as vjunos_oper
+import dorsi.devices.NokiaSRLinux_25_3_2 as srl
+import dorsi.devices.NokiaSRLinux_25_3_2_oper as srl_oper
 
 
 # These take the place of the generated device types of the same name, to
@@ -33,6 +35,12 @@ device_types: dict[str, swdev.DeviceType] = {
         adapter_type=netconf_adapter.NetconfAdapter,
         src_dnode=eos.SRC_DNODE,
         oper_src_dnode=eos_oper.SRC_DNODE),
+    # No fixup of dorsi applies to SR Linux: it takes dorsi's adapter for
+    # its queue of configure calls, which the drift restore needs
+    "NokiaSRLinux_25_3_2": swdev.DeviceType(name="NokiaSRLinux_25_3_2",
+        adapter_type=netconf_adapter.NetconfAdapter,
+        src_dnode=srl.SRC_DNODE,
+        oper_src_dnode=srl_oper.SRC_DNODE),
 }
 
 # DeviceMgr runs the first probe that applies to a device, so put your own
