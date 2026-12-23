@@ -124,7 +124,9 @@ jobs:
             echo "dorsi did not start or did not run its transforms"
             exit 1
           fi
-          if grep GC_WBAR_VERIFY dorsi.log; then
+          # The checker also writes GC_WBAR_VERIFY lines for the objects it
+          # skips; only this one is a missing barrier.
+          if grep 'without a write barrier' dorsi.log; then
             echo "The checker found a pointer store without its write barrier"
             exit 1
           fi
