@@ -80,9 +80,9 @@
     services: 'Services',
     devices: 'Devices',
     operations: 'Operations',
-    'config-queue': 'Config Queue',
+    'config-queue': 'Config queue',
     layers: 'Layer configuration',
-    configure: 'Apply Config',
+    configure: 'Apply config',
     new: 'New'
   };
 
@@ -101,7 +101,7 @@
       let label = SEGMENT_LABELS[part] ?? capitalize(part);
 
       if (parts[0] === 'services' && i === 1) {
-        label = getServiceModule(part)?.title ?? part;
+        label = getServiceModule(part)?.navLabel ?? getServiceModule(part)?.title ?? part;
       } else if (parts[0] === 'services' && i === 2 && part !== 'new') {
         const module = getServiceModule(parts[1]);
         label = module ? formatServiceRouteId(module, part) : part;
@@ -200,7 +200,7 @@
           data-tour="nav-queue"
         >
           <span class="nav-icon"><NavIcon name="queue" /></span>
-          Config Queue
+          Config queue
           {#if totalPendingCount > 0}
             <span class="nav-badge">{totalPendingCount}</span>
           {/if}
@@ -213,7 +213,7 @@
           data-tour="nav-configure"
         >
           <span class="nav-icon"><NavIcon name="apply" /></span>
-          Apply Config
+          Apply config
         </a>
         <a
           class="nav-item"

@@ -15,9 +15,9 @@
     <span class:success={active && validation.ok} class:danger={active && !validation.ok} class="pill push-right">
       <span class="dot"></span>
       {#if !active}
-        Awaiting input
+        Not checked yet
       {:else if validation.ok}
-        Ready
+        No problems
       {:else}
         {Object.keys(validation.errors).length} issue{Object.keys(validation.errors).length === 1 ? '' : 's'}
       {/if}
@@ -26,9 +26,9 @@
 
   <div class="card-body">
     {#if !active}
-      <p class="validation-panel__empty">Validation messages appear after you leave a field.</p>
+      <p class="validation-panel__empty">Each field is checked when you leave it.</p>
     {:else if validation.ok}
-      <p class="validation-panel__empty">No blocking validation errors.</p>
+      <p class="validation-panel__empty">Ready to save.</p>
     {:else}
       <ul class="validation-panel__list">
         {#each Object.entries(validation.errors) as [field, message] (field)}

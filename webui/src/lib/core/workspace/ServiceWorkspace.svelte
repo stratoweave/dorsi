@@ -36,7 +36,7 @@
   let {
     module,
     title = module.title,
-    subtitle = module.description,
+    subtitle = '',
     draft,
     original = undefined,
     validation,
@@ -67,20 +67,9 @@
   <div class="page-header page-header--flush">
     <div>
       <h1>{title}</h1>
-      <p>{subtitle}</p>
+      {#if subtitle}<p>{subtitle}</p>{/if}
     </div>
     <div class="workspace__meta">
-      <span class="pill">{module.collectionLabel}</span>
-      <span class:success={validationActive && validation.ok} class:warning={validationActive && !validation.ok} class="pill">
-        <span class="dot"></span>
-        {#if !validationActive}
-          Awaiting input
-        {:else if validation.ok}
-          Valid
-        {:else}
-          Needs fixes
-        {/if}
-      </span>
       {#if headerActions}
         {@render headerActions()}
       {/if}
@@ -97,7 +86,6 @@
         <section class="workspace__editor card" data-tour="workspace-editor">
         <div class="card-header">
           <h2>Editor</h2>
-          <span class="card-badge">{module.id}</span>
           {#if Summary}
             <div class="push-right">
               <Summary {draft} />

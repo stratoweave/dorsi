@@ -134,10 +134,10 @@
 <div class="page">
   <div class="page-header page-header--flush">
     <div>
-      <h1>Apply CFS Config</h1>
+      <h1>Apply config</h1>
       <p class="page-header__desc">
-        Applies the body through <code>/restconf/data</code>. Paste a JSON or XML payload, or
-        drop a file onto the editor.
+        Sent as a PATCH to <code>/restconf/data</code>. Paste JSON or XML, or drop a file on
+        the editor.
       </p>
     </div>
     <div class="page-actions">
@@ -194,7 +194,7 @@
 
 <ConfirmDialog
   open={confirmOpen}
-  title="Apply CFS payload?"
+  title="Apply this configuration?"
   message="This applies the payload to the orchestrator's root CFS state through /restconf/data. Use a complete payload when bootstrapping an empty system."
   confirmLabel="Apply"
   oncancel={() => (confirmOpen = false)}

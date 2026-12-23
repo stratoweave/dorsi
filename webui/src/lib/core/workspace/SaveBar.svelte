@@ -25,21 +25,20 @@
 <div class="save-bar card" data-tour="workspace-save">
   <div class="card-body save-bar__inner">
     <div class="save-bar__status">
-      <strong class:dirty>{dirty ? 'Unsaved changes' : 'Draft is up to date'}</strong>
-      <span>{dirty ? 'Review the validation panel and save when ready.' : 'No pending edits in this workspace.'}</span>
+      <strong class:dirty>{dirty ? 'Unsaved changes' : 'No unsaved changes'}</strong>
     </div>
 
     <div class="save-bar__actions">
       {#if showDelete}
         <button class="btn btn-danger" type="button" disabled={deleting || saving} onclick={() => ondelete?.()}>
-          {deleting ? 'Deleting...' : 'Delete'}
+          {deleting ? 'Deleting…' : 'Delete'}
         </button>
       {/if}
       <button class="btn" type="button" disabled={!dirty || saving} onclick={() => onreset?.()}>
         Reset
       </button>
       <button class="btn btn-primary" type="button" disabled={saveDisabled || saving} onclick={() => onsave?.()}>
-        {saving ? 'Saving...' : 'Save'}
+        {saving ? 'Saving…' : 'Save'}
       </button>
     </div>
   </div>
@@ -74,11 +73,6 @@
 
   .save-bar__status strong.dirty {
     color: var(--sw-warning);
-  }
-
-  .save-bar__status span {
-    color: var(--sw-text-muted);
-    font-size: 12px;
   }
 
   .save-bar__actions {

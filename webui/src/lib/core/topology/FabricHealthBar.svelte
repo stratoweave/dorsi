@@ -50,8 +50,8 @@
     <ul class="health__meters">
       {#each meters as meter (meter.label)}
         <li title={meter.title}>
-          <span class="health__label">{meter.label}</span>
           <span class="health__num health__num--{tone(meter)}">{meter.working}/{meter.total}</span>
+          <span class="health__label">{meter.label.toLowerCase()}</span>
         </li>
       {/each}
     </ul>
@@ -97,21 +97,16 @@
   }
 
   .health__label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--sw-text-muted);
-  }
-
-  .health__num {
-    font-family: var(--sw-font-mono);
     font-size: 13px;
-    font-weight: 700;
+    color: var(--sw-text-secondary);
   }
 
-  .health__num--ok {
-    color: var(--sw-success);
+  /* Only a number short of its total takes a colour. */
+  .health__num {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sw-text-primary);
   }
 
   .health__num--warn {

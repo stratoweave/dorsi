@@ -27,7 +27,7 @@
 
   let exampleId = $state('');
 
-  /** Open Apply Config with an example in its editor, ready to apply. */
+  /** Open Apply config with an example in its editor, ready to apply. */
   async function loadExample(id: string): Promise<void> {
     exampleId = '';
     const example = DEMO_EXAMPLES.find((item) => item.id === id);

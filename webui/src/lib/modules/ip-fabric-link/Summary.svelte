@@ -12,20 +12,17 @@
 </div>
 
 <style>
+  /* Plain facts separated by dots, not pills. */
   .summary {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    font-size: 13px;
+    color: var(--sw-text-secondary);
   }
 
-  .summary__pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 20px;
-    background: var(--sw-bg-elevated);
-    color: var(--sw-text-secondary);
-    font-size: 11px;
-    font-weight: 500;
+  .summary__pill + .summary__pill::before {
+    content: '·';
+    margin: 0 7px;
+    color: var(--sw-text-muted);
   }
 </style>

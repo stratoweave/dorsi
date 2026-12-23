@@ -78,8 +78,8 @@ export function listFabricServers(input: unknown): ServiceListItem[] {
     return {
       id: getFabricServerRouteId(draft),
       label: draft.name,
-      description: `Fabric ${fabric}`,
-      badges: [{ text: draft.profile.toUpperCase(), tone: 'neutral' }]
+      fabric,
+      badges: [{ text: draft.profile.charAt(0).toUpperCase() + draft.profile.slice(1), tone: 'neutral' }]
     };
   });
 }

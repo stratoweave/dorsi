@@ -159,8 +159,7 @@
 
 <ServiceWorkspace
   module={serviceModule}
-  title={`${serviceModule.title} · ${displayServiceId}`}
-  subtitle="Edit an existing RESTCONF list entry using the shared service workspace."
+  title={`${serviceModule.title} ${displayServiceId}`}
   draft={store.draft}
   original={store.original}
   validation={store.validation}

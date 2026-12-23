@@ -14,7 +14,10 @@ export interface ServiceListItemBadge {
 export interface ServiceListItem {
   id: string;
   label: string;
+  /** The fabric of the entry, in a column of its own. */
+  fabric?: string;
   description?: string;
+  /** Short facts, such as the role, in sentence case: `Leaf, id 1`. */
   badges?: ServiceListItemBadge[];
 }
 

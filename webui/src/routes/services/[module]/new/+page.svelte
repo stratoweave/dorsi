@@ -38,10 +38,10 @@
 
   let subtitle = $derived.by(() => {
     if (data.cloneSourceId && !data.cloneError) {
-      return `Cloned from ${formatServiceRouteId(serviceModule, data.cloneSourceId)}. Update ${getDraftKeyLabel(serviceModule)} before saving the new instance.`;
+      return `A copy of ${formatServiceRouteId(serviceModule, data.cloneSourceId)}. Change the ${getDraftKeyLabel(serviceModule)} before you save it.`;
     }
 
-    return 'Start from an empty draft, validate it locally, and save directly into RESTCONF.';
+    return '';
   });
 
   $effect(() => {
@@ -118,7 +118,7 @@
 {#if serviceModule}
   <ServiceWorkspace
     module={serviceModule}
-    title={`Create ${serviceModule.title}`}
+    title={`New ${serviceModule.title.toLowerCase()}`}
     {subtitle}
     draft={store.draft}
     original={store.original}

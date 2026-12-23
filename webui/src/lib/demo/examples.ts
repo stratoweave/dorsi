@@ -1,4 +1,4 @@
-// Changes to try on the Apply Config page, fitted to the captured lab
+// Changes to try on the Apply config page, fitted to the captured lab
 // (fixtures/lab): every server sits on one leaf, network t1/web on VLAN 30
 // and t1/db on VLAN 40; leaf2 is Cisco NX-OS.
 
