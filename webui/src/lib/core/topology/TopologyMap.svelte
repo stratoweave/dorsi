@@ -431,11 +431,6 @@
     overflow: auto;
     padding: 0;
     background-color: rgb(var(--sw-navy-rgb) / 0.55);
-    background-image:
-      radial-gradient(600px 320px at 50% 50%, rgb(var(--sw-accent-rgb) / 0.10), transparent 70%),
-      linear-gradient(rgb(var(--sw-line-rgb) / 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(var(--sw-line-rgb) / 0.04) 1px, transparent 1px);
-    background-size: auto, 32px 32px, 32px 32px;
   }
 
   .topology__svg {
@@ -663,13 +658,11 @@
   .topology__primary .topology__link,
   .topology__primary .topology__ov-link {
     stroke-width: 4;
-    filter: drop-shadow(0 0 4px rgb(var(--sw-accent-rgb) / 0.8));
   }
 
   .topology__primary .topology__switch-core,
   .topology__primary .topology__server-core {
     stroke-width: 3;
-    filter: drop-shadow(0 0 6px rgb(var(--sw-accent-rgb) / 0.7));
   }
 
   .topology__pin {

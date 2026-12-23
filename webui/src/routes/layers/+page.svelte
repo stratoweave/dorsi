@@ -57,8 +57,8 @@
 
 <div class="page-header">
   <div>
-    <h1>Layer Configuration</h1>
-    <p>Inspect the rendered system configuration at each transformation layer (CFS → Device) in XML, JSON, or AData form.</p>
+    <h1>Layer configuration</h1>
+    <p>The configuration of each layer, from the fabric as written (CFS) to the devices.</p>
   </div>
 </div>
 

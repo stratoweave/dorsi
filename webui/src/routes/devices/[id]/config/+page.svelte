@@ -68,8 +68,7 @@
 
 <div class="page-header">
   <div>
-    <h1>Device Configuration</h1>
-    <p>Inspect the running or target configuration in JSON, XML, GData, or AData form.</p>
+    <h1>Configuration</h1>
   </div>
 </div>
 

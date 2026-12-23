@@ -69,9 +69,6 @@
     font-family: var(--sw-font-mono);
     font-size: 11px;
     color: var(--sw-text-muted);
-    background: var(--sw-bg-deep);
-    padding: 1px 6px;
-    border-radius: 3px;
   }
 
   .field :global(input),

@@ -101,11 +101,11 @@ export function listFabricSwitches(input: unknown): ServiceListItem[] {
     return {
       id: getFabricSwitchRouteId(draft),
       label: draft.name,
-      description: `Fabric ${fabric}`,
+      fabric,
       badges: [
-        { text: draft.role.toUpperCase(), tone: 'neutral' },
-        ...(draft.maintenance ? [{ text: 'MAINTENANCE', tone: 'unknown' as const, title: 'Drained for planned work' }] : []),
-        ...(draft.mock ? [{ text: 'MOCK', tone: 'neutral' as const }] : [])
+        { text: draft.id === null ? capitalize(draft.role) : `${capitalize(draft.role)}, id ${draft.id}`, tone: 'neutral' },
+        ...(draft.maintenance ? [{ text: 'Maintenance', tone: 'unknown' as const, title: 'Drained for planned work' }] : []),
+        ...(draft.mock ? [{ text: 'Mock', tone: 'neutral' as const }] : [])
       ]
     };
   });
@@ -168,4 +168,8 @@ export function validateFabricSwitchDraft(draft: FabricSwitchDraft): ValidationR
   }
 
   return { ok: Object.keys(errors).length === 0, errors, warnings };
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

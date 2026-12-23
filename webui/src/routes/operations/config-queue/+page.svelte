@@ -179,22 +179,28 @@
 
 <div class="page-header">
   <div>
-    <h1>Configuration Queue</h1>
-    <p>Review pending device approvals and apply or reject the first queued change per device.</p>
-  </div>
-  <div class="queue-meta">
-    <StatusPill tone={pendingCount > 0 ? 'warning' : 'success'} label={`${pendingCount} pending`} />
+    <h1>Config queue</h1>
+    {#if !loading && !error}
+      <p>
+        {#if pendingCount > 0}
+          {pendingCount} change{pendingCount === 1 ? '' : 's'} wait{pendingCount === 1 ? 's' : ''} for approval. Only the first change of a device can be approved or rejected.
+        {:else if allQueues.length > 0}
+          No change waits for approval.
+        {:else}
+          No change waits for approval. Changes wait here for switches that need approval.
+        {/if}
+      </p>
+    {/if}
   </div>
 </div>
 
+{#if loading || error || allQueues.length > 0}
 <div class="queue-layout">
   <div class="card queue-layout__sidebar" data-tour="queue-list">
     {#if loading && allQueues.length === 0}
       <Skeleton variant="rows" rows={3} />
     {:else if error && allQueues.length === 0}
       <EmptyState tone="danger" icon="alert" title="Queue unavailable" description={error} compact />
-    {:else if allQueues.length === 0}
-      <EmptyState icon="check" title="Nothing to approve" description="All device queues are empty." compact />
     {:else}
       <div class="queue-device-list">
         {#each deviceList as device (device.deviceId)}
@@ -282,7 +288,7 @@
             title={selectedQueueIndex !== 0 ? 'Only the first queued change per device can be approved or rejected.' : undefined}
             onclick={() => handleDecision(false)}
           >
-            {approvingItem === `${selectedItem.deviceId}:${selectedItem.queueId}` ? 'Updating...' : 'Reject'}
+            {approvingItem === `${selectedItem.deviceId}:${selectedItem.queueId}` ? 'Updating…' : 'Reject'}
           </button>
           <button
             class="btn btn-primary"
@@ -292,7 +298,7 @@
             onclick={() => handleDecision(true)}
           >
             <NavIcon name="check" size={15} />
-            {approvingItem === `${selectedItem.deviceId}:${selectedItem.queueId}` ? 'Updating...' : 'Approve & Apply'}
+            {approvingItem === `${selectedItem.deviceId}:${selectedItem.queueId}` ? 'Updating…' : 'Approve and apply'}
           </button>
         </div>
       </div>
@@ -305,18 +311,13 @@
     {:else if selectedItem}
       <Skeleton height="28rem" />
     {:else}
-      <EmptyState icon="queue" title="Select a queue item" description="Pick a device on the left to review its pending change." />
+      <p class="text-muted">Pick a change on the left.</p>
     {/if}
   </div>
 </div>
+{/if}
 
 <style>
-  .queue-meta {
-    display: flex;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-  }
-
   .queue-layout {
     display: grid;
     gap: 1rem;

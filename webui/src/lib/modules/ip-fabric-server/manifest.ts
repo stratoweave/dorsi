@@ -18,11 +18,11 @@ import type { FabricServerDraft } from '$lib/modules/ip-fabric-server/model';
 
 export const module: ServiceModule<FabricServerDraft> = {
   id: 'ip-fabric-server',
-  title: 'IP Fabric Server',
-  collectionLabel: 'Fabric servers',
+  title: 'Server',
+  collectionLabel: 'Servers',
   navLabel: 'Servers',
   navIcon: 'server',
-  description: 'Create and edit `ip-fabric:server` entries of an existing fabric.',
+  description: 'The servers of a fabric and the leaf ports they connect to.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',
   restconfRoot: 'data/ip-fabric:ip-fabric/fabric={}/server',

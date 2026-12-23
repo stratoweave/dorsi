@@ -18,11 +18,11 @@ import type { FabricLinkDraft } from '$lib/modules/ip-fabric-link/model';
 
 export const module: ServiceModule<FabricLinkDraft> = {
   id: 'ip-fabric-link',
-  title: 'IP Fabric Link',
-  collectionLabel: 'Fabric links',
+  title: 'Link',
+  collectionLabel: 'Links',
   navLabel: 'Links',
   navIcon: 'link',
-  description: 'Create and edit `ip-fabric:fabric-link` entries of an existing fabric.',
+  description: 'The cables between the switches of a fabric.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',
   restconfRoot: 'data/ip-fabric:ip-fabric/fabric={}/fabric-link',

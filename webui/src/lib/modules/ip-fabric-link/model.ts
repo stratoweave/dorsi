@@ -77,7 +77,7 @@ export function listFabricLinks(input: unknown): ServiceListItem[] {
     return {
       id: getFabricLinkRouteId(draft),
       label: formatFabricLinkEndpoints(draft),
-      description: `Fabric ${fabric}`
+      fabric
     };
   });
 }

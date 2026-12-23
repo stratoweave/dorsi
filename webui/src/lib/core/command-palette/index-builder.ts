@@ -12,7 +12,7 @@ export function buildStaticEntries(): PaletteEntry[] {
     {
       id: 'nav:config-queue',
       category: 'Navigation',
-      label: 'Config Queue',
+      label: 'Config queue',
       href: '/operations/config-queue'
     },
     { id: 'nav:services', category: 'Navigation', label: 'Service Modules', href: '/services' }
@@ -30,7 +30,7 @@ export function buildStaticEntries(): PaletteEntry[] {
     entries.push({
       id: `nav:services:${meta.id}:new`,
       category: 'Navigation',
-      label: `New ${meta.title}`,
+      label: `New ${meta.title.toLowerCase()}`,
       description: 'Create a new entry',
       href: `/services/${meta.id}/new`,
       keywords: `${meta.id} create new`
@@ -94,7 +94,7 @@ export async function fetchDynamicEntries(
     const status = approvalStatus(item.approved).label;
     entries.push({
       id: `queue:${item.deviceId}:${item.queueId}`,
-      category: 'Config Queue',
+      category: 'Config queue',
       label: `${item.deviceId} queue #${item.queueId}`,
       description: status,
       href: '/operations/config-queue',

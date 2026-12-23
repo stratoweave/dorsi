@@ -18,11 +18,11 @@ import type { FabricSwitchDraft } from '$lib/modules/ip-fabric-switch/model';
 
 export const module: ServiceModule<FabricSwitchDraft> = {
   id: 'ip-fabric-switch',
-  title: 'IP Fabric Switch',
-  collectionLabel: 'Fabric switches',
+  title: 'Switch',
+  collectionLabel: 'Switches',
   navLabel: 'Switches',
   navIcon: 'switch',
-  description: 'Create and edit `ip-fabric:switch` entries of an existing fabric.',
+  description: 'The switches of a fabric, with their role and id.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',
   restconfRoot: 'data/ip-fabric:ip-fabric/fabric={}/switch',

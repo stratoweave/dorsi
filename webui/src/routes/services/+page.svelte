@@ -1,6 +1,5 @@
 <script lang="ts">
   import { listServiceModuleMeta } from '$lib/core/registry/service-modules';
-  import { lowercaseFirst } from '$lib/core/registry/types';
   import { appHref } from '$lib/core/util/nav';
 
   const modules = listServiceModuleMeta();
@@ -12,35 +11,59 @@
   </div>
 </div>
 
-<div class="service-grid">
-  {#each modules as module (module.id)}
-    <article class="service-card card">
-      <div class="card-header">
-        <h2>{module.title}</h2>
-        <span class="card-badge push-right">{module.collectionLabel}</span>
-      </div>
-
-      <div class="card-body">
-        <p class="service-card__desc">{module.description}</p>
-
-        <div class="service-card__actions">
-          <a class="btn btn-primary" href={appHref(`/services/${module.id}/new`)}>Create new</a>
-          <a class="btn btn-secondary" href={appHref(`/services/${module.id}`)}>View {lowercaseFirst(module.collectionLabel)}</a>
-        </div>
-      </div>
-    </article>
-  {/each}
-</div>
+<section class="card services">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Service</th>
+        <th scope="col">What it holds</th>
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each modules as module (module.id)}
+        <tr>
+          <td><a class="services__name" href={appHref(`/services/${module.id}`)}>{module.navLabel}</a></td>
+          <td>{module.description}</td>
+          <td class="services__actions"><a href={appHref(`/services/${module.id}/new`)}>New {module.title.toLowerCase()}</a></td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</section>
 
 <style>
-  .service-card h2 {
-    font-size: 16px;
+  /* As the devices table: sentence case and close rows. */
+  .services th {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+    font-weight: 500;
   }
 
-  .service-card__desc {
-    margin: 0 0 16px;
-    font-size: 13px;
-    color: var(--sw-text-secondary);
-    line-height: 1.5;
+  .services td {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .services__name {
+    font-weight: 600;
+    color: var(--sw-text-primary);
+    text-decoration: none;
+  }
+
+  .services__name:hover {
+    color: var(--sw-accent);
+    text-decoration: underline;
+  }
+
+  .services__actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .services__actions a {
+    text-decoration: none;
   }
 </style>
