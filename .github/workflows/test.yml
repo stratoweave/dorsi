@@ -172,7 +172,8 @@ jobs:
   # with the VM-Host label. Pushes to main only: the repository is public and
   # the runner is a shared machine, so code from pull requests never runs there.
   lab-test-vm:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # TEMP: also on this branch for one trial run, drop before merging
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/vm-host-probe')
     needs: build-and-test
     permissions:
       contents: read
