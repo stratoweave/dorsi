@@ -1,9 +1,13 @@
 name: Advance stable branch
 
-# `stable` is the newest commit of `main` that passed the whole Test workflow:
-# build and tests, the web UI assets, the GC check and the labs, on the newest
-# Acton (tip) and the StratoWeave pinned in Build.act. It only moves forward,
-# by fast-forward. See docs/development.md.
+# `stable` is the newest commit of `main` that passed the whole Test workflow
+# (build and tests, the web UI assets, the GC check and the labs, on Acton tip)
+# and that builds and passes its tests on the newest Acton release too, with
+# the StratoWeave pinned in Build.act. As in sorespo, plus the Test gate. It
+# only moves forward, by fast-forward. See docs/development.md.
+#
+# Once a day it tries again with the newest commit of main that passed Test, so
+# a new Acton release that builds dorsi again moves stable without a push.
 #
 # GitHub runs a workflow_run workflow from the default branch, so a change to
 # this file takes effect once it is there.
@@ -13,6 +17,9 @@ on:
     workflows: [Test]
     types: [completed]
     branches: [main]
+  schedule:
+    # Every day at 07:30 UTC
+    - cron: '30 7 * * *'
   workflow_dispatch:
     inputs:
       sha:
@@ -31,9 +38,10 @@ concurrency:
 
 jobs:
   advance:
-    # Only a passed run of a push to main, or by hand
+    # Only a passed run of a push to main, the daily retry, or by hand
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main')
@@ -52,6 +60,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
         run: |
+          # The daily retry takes the newest commit of main that passed Test
+          if [ "$EVENT" = schedule ]; then
+            SHA=$(gh run list --workflow test.yml --branch main --event push --status success \
+              --limit 1 --json headSha --jq '.[0].headSha')
+            [ -n "$SHA" ] || { echo "::error title=Not tested::Test has not passed on main."; exit 1; }
+          fi
           sha=$(git rev-parse --verify "${SHA:-origin/main}^{commit}")
           if ! git merge-base --is-ancestor "$sha" origin/main; then
             echo "::error title=Not on main::$sha is not a commit of main."
@@ -67,21 +81,46 @@ jobs:
             fi
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-      - name: "Fast-forward stable"
-        env:
-          SHA: ${{ steps.pick.outputs.sha }}
-        run: |
           if git rev-parse --verify -q origin/stable > /dev/null; then
             # Runs can finish out of order: an older commit leaves stable as it is.
-            if git merge-base --is-ancestor "$SHA" origin/stable; then
-              echo "::notice title=Nothing to do::stable is already at $SHA or past it."
+            if git merge-base --is-ancestor "$sha" origin/stable; then
+              echo "::notice title=Nothing to do::stable is already at $sha or past it."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if ! git merge-base --is-ancestor origin/stable "$SHA"; then
-              echo "::error title=Not a fast-forward::stable ($(git rev-parse --short origin/stable)) is not an ancestor of $SHA; stable only moves by fast-forward from main."
+            if ! git merge-base --is-ancestor origin/stable "$sha"; then
+              echo "::error title=Not a fast-forward::stable ($(git rev-parse --short origin/stable)) is not an ancestor of $sha; stable only moves by fast-forward from main."
               exit 1
             fi
           fi
+
+      # The commit has to build and pass its tests on the newest Acton release
+      # too, not only on tip
+      - name: "Set up the newest Acton release"
+        if: steps.pick.outputs.skip != 'true'
+        uses: actonlang/setup-acton@v1
+        with:
+          channel: stable
+      - name: "Build and test on the Acton release"
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          git checkout -q --detach "$SHA"
+          acton version | head -n 1
+          make check-dep-consistency
+          acton test
+          make build
+
+      - name: "Fast-forward stable"
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
           git push origin "$SHA:refs/heads/stable"
-          echo "stable is now at \`$SHA\` ($(git log -1 --format=%s "$SHA"))." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "stable is now at \`$SHA\` ($(git log -1 --format=%s "$SHA"))."
+            echo
+            echo "- Acton: \`$(acton version | head -n 1)\`"
+            echo "- StratoWeave: \`$(sed -n 's|.*stratoweave/stratoweave/archive/\([0-9a-f]*\)\.zip.*|\1|p' Build.act | cut -c1-7)\` (pinned in Build.act)"
+          } >> "$GITHUB_STEP_SUMMARY"

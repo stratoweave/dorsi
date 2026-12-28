@@ -20,7 +20,7 @@ acton test
 ```
 
 Development happens on `main`. The `stable` branch is the newest commit of
-`main` that passed CI. Build with the Acton release that the StratoWeave commit
+`main` that passed CI and also builds with the newest Acton release. Build with the Acton release that the StratoWeave commit
 pinned in `Build.act` needs; see [docs/development.md](docs/development.md).
 
 To try it without switches, set `<mock>true</mock>` on every switch of a fabric

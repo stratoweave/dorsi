@@ -5,19 +5,25 @@ Development happens on `main`, and pull requests target `main`.
 The StratoWeave platform and the Acton language are in active development and
 often change in ways that are not backwards compatible. dorsi follows them:
 `main` pins a StratoWeave commit in `Build.act` and is built and tested with the
-Acton *tip* release. The *stable* Acton release may not compile it. Use the
+Acton *tip* release. The *stable* Acton release may not compile it (`stable`
+always does, see below). Use the
 Acton release that the pinned StratoWeave needs (its `CHANGELOG.md` says which,
 under *Compatibility Notes*).
 
 #### The stable branch
 
 `stable` is the newest commit of `main` that passed the whole
-[Test](../.github/workflows/test.yml) workflow, labs included. After each such
-run on `main`, the [Advance stable branch](../.github/workflows/advance-stable.yml)
-workflow fast-forwards `stable` to that commit, so `stable` only ever has
-commits of `main` that passed CI. Use `stable` for a dorsi that works: it
-builds with the StratoWeave pinned in its `Build.act` and the Acton *tip* of
-the day it was tested.
+[Test](../.github/workflows/test.yml) workflow, labs included, on Acton *tip*,
+and that also builds and passes `acton test` on the newest Acton *release*,
+with the StratoWeave pinned in its `Build.act`. After each such Test run on
+`main`, the [Advance stable branch](../.github/workflows/advance-stable.yml)
+workflow builds and tests the commit on the Acton release and, if that passes,
+fast-forwards `stable` to it. So `stable` only ever has commits of `main` that
+passed CI, and it builds with an Acton release. As in sorespo, StratoWeave is
+not a release: it is the commit `main` pins. Once a day the workflow tries
+again with the newest tested commit of `main`, so a new Acton release that
+builds dorsi again moves `stable` without a push to `main`. Use `stable` for a
+dorsi that works.
 
 To put `stable` on a commit of `main` by hand, run that workflow with the
 commit; Test must have passed on it.
@@ -27,9 +33,8 @@ commit; Test must have passed on it.
 moves a pull request opened against `stable` to `main` and says why in a
 comment.
 
-For now `stable` follows the newest Acton and StratoWeave like `main`, only
-tested. Once the stable Acton release and a StratoWeave release can build dorsi,
-`stable` is to move to them, as in sorespo.
+Test runs on `stable`, and on pull requests to it, with the Acton release
+instead of tip.
 
 GitHub runs these two workflows (`workflow_run` and `pull_request_target`) from
 the default branch, so a change to them takes effect once it is there.
