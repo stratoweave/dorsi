@@ -1,0 +1,118 @@
+name: Lab test (VM switches)
+
+# Called by test.yml (pushes to main) and upstream-check.yml (nightly). Runs
+# fabric-3stage-mixed-all: SR Linux, Cisco NX-OS (Nexus 9300v), Juniper
+# vJunos-switch and Arista cEOS. NX-OS and vJunos are VMs (vrnetlab), so the
+# job runs on the self-hosted runner with the VM-Host label (x86_64 with KVM
+# and nested virtualization), not on a GitHub-hosted one. Their images and the
+# cEOS one are private packages under ghcr.io/stratoweave, pulled with the
+# GITHUB_TOKEN.
+#
+# The runner keeps its state between jobs, unlike a GitHub-hosted one: the
+# docker config (with the ghcr.io login) is the job's own, it and the lab are
+# removed at the end whatever happened, and only one such job runs at a time.
+# The repository is public, so never call this from a pull_request workflow: a
+# pull request from a fork would run its code on that machine.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: "Name of the artifact with the linux-x86_64 dorsi binary"
+        required: true
+        type: string
+
+# No permissions of its own: the calling job grants contents: read and
+# packages: read.
+
+concurrency:
+  group: vm-host
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    runs-on: [self-hosted, VM-Host]
+    timeout-minutes: 60
+    env:
+      # A copy of fabric-3stage-mixed-all under another name, management
+      # network and Web UI port: the runner's host also runs labs by hand,
+      # this one among them, and make stop would destroy a lab of the same name
+      LAB: ci-fabric-3stage-mixed-all
+      LAB_DIR: test/ci-fabric-3stage-mixed-all
+      CONFIG: ip-fabric-routed.xml
+      WEBUI_PORT: "3190"
+    steps:
+      - name: "Check out repository code"
+        uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: out/bin/
+      - run: chmod a+x out/bin/dorsi
+      # A docker config of the job's own for every step (buildx keeps state
+      # in it, the ghcr.io login goes there too), removed at the end. clab.mk
+      # mounts ~/.docker into containerlab: if it is missing, Docker creates
+      # it owned by root and the runner's user can no longer write there.
+      - name: "Docker config of the job's own"
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker" >> "$GITHUB_ENV"
+          [ -e "$HOME/.docker" ] || mkdir "$HOME/.docker"
+      - name: "Make the CI copy of the lab"
+        run: |
+          cp -r test/fabric-3stage-mixed-all "$LAB_DIR"
+          cd "$LAB_DIR"
+          mv fabric-3stage-mixed-all.clab.yml "$LAB.clab.yml"
+          sed -i "s/fabric-3stage-mixed-all/$LAB/g; s/172\.31\.43\./172.31.143./g" \
+            Makefile "$LAB.clab.yml" "$CONFIG"
+          grep -n "172.31.143.0/24" "$LAB.clab.yml"
+      # A lab left over from a cancelled run would keep the names taken
+      - name: "Remove a lab left over from an earlier run"
+        run: make -C "$LAB_DIR" stop || true
+      # The images are pulled here, so containerlab finds them
+      # (image-pull-policy if-not-present) and needs no login itself
+      - name: "Pull the private images from ghcr.io"
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for image in n9kv:9300-10.6.4.M vjunos-switch:24.4R2.23 ceos:4.36.3.2M; do
+            docker pull -q "ghcr.io/stratoweave/$image"
+          done
+          docker logout ghcr.io
+      - name: "Start the lab"
+        run: make -C "$LAB_DIR" start
+      # About 6 minutes, most of it for NX-OS
+      - name: "Wait for the switches"
+        run: make -C "$LAB_DIR" wait
+      - name: "Start dorsi with the lab's fabric file"
+        run: make -C "$LAB_DIR" copy run-background
+      - name: "Wait until dorsi has read every switch"
+        run: make -C "$LAB_DIR" wait-dorsi-ready DORSI_READY_TIMEOUT=600
+      # Every pair of vendors, bridged, routed both ways and with 1500 byte
+      # frames (64 checks). Routes take a few minutes to settle after the
+      # first commit, so try again for up to 10 minutes.
+      - name: "Check traffic between all four vendors"
+        run: |
+          end=$(( $(date +%s) + 600 ))
+          until make -C "$LAB_DIR" check-all; do
+            [ "$(date +%s)" -lt "$end" ] || exit 1
+            sleep 30
+          done
+          # Once more after it first passed: it must stay up
+          make -C "$LAB_DIR" check-all
+      - name: "Errors in the dorsi log"
+        if: always()
+        run: |
+          docker exec "dorsi-$LAB-sweave" grep -rw ERROR /dorsi.log /logs || echo "No ERROR lines"
+      - name: "Save logs"
+        if: always()
+        run: make -C "$LAB_DIR" save-logs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab-logs-${{ env.LAB }}-linux-x86_64
+          path: ${{ env.LAB_DIR }}/logs
+      - name: "Destroy the lab"
+        if: always()
+        run: make -C "$LAB_DIR" stop || true
+      - name: "Remove the job's docker config (and a ghcr.io login left by a failed pull)"
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/docker"

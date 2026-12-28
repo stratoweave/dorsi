@@ -14,11 +14,13 @@ topology:
       image: ghcr.io/nokia/srlinux:25.3.2
       image-pull-policy: if-not-present
       startup-config: srl-startup.conf
-    # vJunos-switch is a VM (x86_64 with KVM and nested virtualization): build
-    # the image with vrnetlab from the qcow2 (see README.md).
+    # vJunos-switch is a VM (x86_64 with KVM and nested virtualization). Its
+    # vrnetlab image is the private package ghcr.io/stratoweave/vjunos-switch
+    # (IMAGE_PATH, from clab.mk); without access to it, build it from the qcow2
+    # (see README.md).
     juniper_vjunosswitch:
-      image: vrnetlab/juniper_vjunos-switch:24.4R2.23
-      image-pull-policy: never
+      image: ${IMAGE_PATH}vjunos-switch:24.4R2.23
+      image-pull-policy: if-not-present
       startup-config: vjunos-startup.conf
       env:
         # fxp0 gets the management address of the container instead of one
