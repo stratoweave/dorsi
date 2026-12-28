@@ -8,7 +8,11 @@ check-overlay`), and `ip-fabric-routed.xml` routes its networks in a VRF (`make
 check-routed`).
 
 Nexus 9300v is a VM: it needs an x86_64 host with KVM and the vrnetlab image
-`vrnetlab/cisco_n9kv:9300-10.6.4.M`, built from `nexus9300v64.10.6.4.M.qcow2`.
+of Nexus 9300v. It is the private package `ghcr.io/stratoweave/n9kv:9300-10.6.4.M`
+(`docker login ghcr.io` with a token that can read packages). Without access
+to it, build it with [vrnetlab](https://github.com/srl-labs/vrnetlab) from
+`nexus9300v64.10.6.4.M.qcow2`, tag it `n9kv:9300-10.6.4.M` and run with
+`IMAGE_PATH=`.
 It boots in about 6 to 15 minutes. `CLAB_MGMT_PASSTHROUGH` gives mgmt0 the
 container's address (172.31.42.x/24), the `management-address` of the switch
 in `ip-fabric.xml`: dorsi connects there and keeps it on mgmt0.

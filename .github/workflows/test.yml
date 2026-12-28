@@ -168,6 +168,19 @@ jobs:
       arch: ${{ matrix.arch }}
       artifact: dorsi-${{ matrix.arch }}
 
+  # All four vendors, with the NX-OS and vJunos VMs, on the self-hosted runner
+  # with the VM-Host label. Pushes to main only: the repository is public and
+  # the runner is a shared machine, so code from pull requests never runs there.
+  lab-test-vm:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-test
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/lab-test-vm.yml
+    with:
+      artifact: dorsi-linux-x86_64
+
   release:
     # Only run on the main branch
     if: github.ref == 'refs/heads/main'
