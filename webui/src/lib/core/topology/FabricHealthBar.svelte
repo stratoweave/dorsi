@@ -45,13 +45,13 @@
 
 <div class="health" aria-label={`Fabric health${fabric ? ` of ${fabric}` : ''}`}>
   {#if fabric}<span class="health__fabric">{fabric}</span>{/if}
-  <span title={headline.text}><StatusPill tone={headline.tone} label={headline.label} /></span>
+  <span class="health__verdict" title={headline.text}><StatusPill tone={headline.tone} label={headline.label} /></span>
   {#if meters.length > 0}
     <ul class="health__meters">
       {#each meters as meter (meter.label)}
         <li title={meter.title}>
+          <span class="health__label">{meter.label}</span>
           <span class="health__num health__num--{tone(meter)}">{meter.working}/{meter.total}</span>
-          <span class="health__label">{meter.label.toLowerCase()}</span>
         </li>
       {/each}
     </ul>
@@ -61,6 +61,43 @@
 </div>
 
 <style>
+  /* The verdict keeps its coloured badge here, where the other pages use a
+     plain dot and words (app.css .pill). */
+  .health__verdict :global(.pill) {
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sw-bg-elevated);
+    color: var(--sw-text-secondary);
+    border: 1px solid var(--sw-border-subtle);
+  }
+
+  .health__verdict :global(.pill .dot) {
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+  }
+
+  .health__verdict :global(.pill.success) {
+    background: var(--sw-success-dim);
+    color: var(--sw-success);
+    border-color: rgb(var(--sw-success-rgb) / 0.25);
+  }
+
+  .health__verdict :global(.pill.warning) {
+    background: var(--sw-warning-dim);
+    color: var(--sw-warning);
+    border-color: rgb(var(--sw-warning-rgb) / 0.25);
+  }
+
+  .health__verdict :global(.pill.danger) {
+    background: var(--sw-danger-dim);
+    color: var(--sw-danger);
+    border-color: rgb(var(--sw-danger-rgb) / 0.25);
+  }
+
   .health {
     display: flex;
     flex-wrap: wrap;
@@ -97,16 +134,21 @@
   }
 
   .health__label {
-    font-size: 13px;
-    color: var(--sw-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sw-text-muted);
   }
 
-  /* Only a number short of its total takes a colour. */
   .health__num {
+    font-family: var(--sw-font-mono);
     font-size: 13px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--sw-text-primary);
+    font-weight: 700;
+  }
+
+  .health__num--ok {
+    color: var(--sw-success);
   }
 
   .health__num--warn {
