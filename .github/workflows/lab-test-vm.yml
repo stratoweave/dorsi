@@ -9,11 +9,10 @@ name: Lab test (VM switches)
 # GITHUB_TOKEN.
 #
 # The runner keeps its state between jobs, unlike a GitHub-hosted one: the
-# ghcr.io login lives only in the pull step, the lab is destroyed at the end
-# whatever happened, and only one such job runs at a time. The repository is
-# public, so never call
-# this from a pull_request workflow: a pull request from a fork would run its
-# code on that machine.
+# docker config (with the ghcr.io login) is the job's own, it and the lab are
+# removed at the end whatever happened, and only one such job runs at a time.
+# The repository is public, so never call this from a pull_request workflow: a
+# pull request from a fork would run its code on that machine.
 on:
   workflow_call:
     inputs:
@@ -49,6 +48,15 @@ jobs:
           name: ${{ inputs.artifact }}
           path: out/bin/
       - run: chmod a+x out/bin/dorsi
+      # A docker config of the job's own for every step (buildx keeps state
+      # in it, the ghcr.io login goes there too), removed at the end. clab.mk
+      # mounts ~/.docker into containerlab: if it is missing, Docker creates
+      # it owned by root and the runner's user can no longer write there.
+      - name: "Docker config of the job's own"
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker" >> "$GITHUB_ENV"
+          [ -e "$HOME/.docker" ] || mkdir "$HOME/.docker"
       - name: "Make the CI copy of the lab"
         run: |
           cp -r test/fabric-3stage-mixed-all "$LAB_DIR"
@@ -60,18 +68,15 @@ jobs:
       # A lab left over from a cancelled run would keep the names taken
       - name: "Remove a lab left over from an earlier run"
         run: make -C "$LAB_DIR" stop || true
-      # With a docker config of the job's own, so the login does not stay on
-      # the runner. The images are pulled here, so containerlab finds them
-      # (image-pull-policy if-not-present) and needs no login itself.
+      # The images are pulled here, so containerlab finds them
+      # (image-pull-policy if-not-present) and needs no login itself
       - name: "Pull the private images from ghcr.io"
         run: |
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for image in n9kv:9300-10.6.4.M vjunos-switch:24.4R2.23 ceos:4.36.3.2M; do
             docker pull -q "ghcr.io/stratoweave/$image"
           done
           docker logout ghcr.io
-          rm -rf "$DOCKER_CONFIG"
       - name: "Start the lab"
         run: make -C "$LAB_DIR" start
       # About 6 minutes, most of it for NX-OS
@@ -108,6 +113,6 @@ jobs:
       - name: "Destroy the lab"
         if: always()
         run: make -C "$LAB_DIR" stop || true
-      - name: "Remove the ghcr.io login if the pull step failed half way"
+      - name: "Remove the job's docker config (and a ghcr.io login left by a failed pull)"
         if: always()
         run: rm -rf "$RUNNER_TEMP/docker"
