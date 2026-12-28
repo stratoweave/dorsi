@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: vm-host
@@ -32,6 +33,26 @@ jobs:
           ls -l /dev/kvm
           [ -r /dev/kvm ] && [ -w /dev/kvm ] && echo "KVM usable" || echo "MISSING: no read/write access to /dev/kvm"
           grep -cE 'vmx|svm' /proc/cpuinfo | sed 's/^/cpu threads with vmx\/svm: /'
+          grep -m1 vendor_id /proc/cpuinfo
+          # vJunos-switch runs Junos as a VM inside its VM
+          for m in kvm_intel kvm_amd; do
+            [ -e /sys/module/$m/parameters/nested ] && echo "$m nested: $(cat /sys/module/$m/parameters/nested)"
+          done
+          true
+      - name: Host setup for the labs
+        run: |
+          # The lab servers tag VLANs and bond ports; SR Linux takes many inotify instances
+          lsmod | grep -E '^(bonding|8021q) ' || echo "bonding/8021q not loaded"
+          sysctl fs.inotify.max_user_instances
+          sudo -n true 2>/dev/null && echo "sudo: yes" || echo "sudo: no"
+      - name: Collisions with the lab fabric-3stage-mixed-all
+        run: |
+          # The job's make stop would destroy a lab of the same name
+          echo "dorsi containers: $(docker ps -a --format '{{.Names}}' | grep -c '^dorsi-' || true)"
+          docker ps -a --format '{{.Names}}' | grep '^dorsi-fabric-3stage-mixed-all' || echo "no dorsi-fabric-3stage-mixed-all containers"
+          docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}' \
+            | grep -E 'dorsi-fabric-3stage-mixed-all|172\.31\.43\.' && echo "COLLISION: network" || echo "no network named dorsi-fabric-3stage-mixed-all or on 172.31.43.0/24"
+          ss -ltn | grep -q ':3190 ' && echo "COLLISION: port 3190 in use" || echo "port 3190 free"
       - name: Docker
         run: |
           docker version --format 'docker {{.Server.Version}}'
@@ -44,3 +65,12 @@ jobs:
           for i in vrnetlab/juniper_vjunos-switch:24.4R2.23 vrnetlab/cisco_n9kv:9300-10.6.4.M; do
             docker image inspect "$i" >/dev/null 2>&1 && echo "present: $i" || echo "MISSING: $i"
           done
+      - name: Access to the private images on ghcr.io (manifest only, no pull)
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for i in vjunos-switch:24.4R2.23 n9kv:9300-10.6.4.M ceos:4.36.3.2M; do
+            docker manifest inspect "ghcr.io/stratoweave/$i" >/dev/null && echo "readable: $i" || echo "MISSING access: $i"
+          done
+          docker logout ghcr.io
+          rm -rf "$DOCKER_CONFIG"
