@@ -2,8 +2,12 @@
 
 Three-stage Clos of SR Linux and Junos: leaf1 and spine2 SR Linux, leaf2, leaf3
 and spine1 vJunos-switch 24.4R2.23 (EX9214). It needs an x86_64 host with KVM
-and nested virtualization, and the vrnetlab image
-`vrnetlab/juniper_vjunos-switch:24.4R2.23`.
+and nested virtualization, and the vrnetlab image of vJunos-switch. It is the
+private package `ghcr.io/stratoweave/vjunos-switch:24.4R2.23` (`docker login
+ghcr.io` with a token that can read packages). Without access to it, build it
+with [vrnetlab](https://github.com/srl-labs/vrnetlab) from
+`vJunos-switch-24.4R2.23.qcow2`, tag it `vjunos-switch:24.4R2.23` and run with
+`IMAGE_PATH=`.
 
 ## Underlay
 

@@ -12,11 +12,12 @@ topology:
       image: ghcr.io/nokia/srlinux:25.3.2
       image-pull-policy: if-not-present
       startup-config: srl-startup.conf
-    # Nexus 9300v is a VM (x86_64 with KVM): build the image with vrnetlab
-    # from the qcow2 (see README.md).
+    # Nexus 9300v is a VM (x86_64 with KVM). Its vrnetlab image is the private
+    # package ghcr.io/stratoweave/n9kv (IMAGE_PATH, from clab.mk); without access
+    # to it, build it from the qcow2 (see README.md).
     cisco_n9kv:
-      image: vrnetlab/cisco_n9kv:9300-10.6.4.M
-      image-pull-policy: never
+      image: ${IMAGE_PATH}n9kv:9300-10.6.4.M
+      image-pull-policy: if-not-present
       startup-config: n9kv-startup.cfg
       # mgmt0 takes the container's management address and gateway instead
       # of 10.0.0.15 behind NAT, so dorsi reaches the switch at the address
