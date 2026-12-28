@@ -36,7 +36,12 @@ dorsi of the commit, and every day with dorsi built on the newest Acton and
 StratoWeave ([upstream-check.yml](../.github/workflows/upstream-check.yml)).
 On every push it also runs `fabric-3stage-mixed` (SR Linux and Arista cEOS)
 with `ip-fabric-overlay.xml`. Its cEOS image is private, so pull requests
-from forks do not run it.
+from forks do not run it. On every push to `main` it also runs
+`fabric-3stage-mixed-all` (all four vendors, with `ip-fabric-routed.xml` and
+`make check-all`) on the self-hosted runner with the `VM-Host` label, since
+NX-OS and vJunos are VMs ([lab-test-vm.yml](../.github/workflows/lab-test-vm.yml)).
+That machine also runs labs by hand, so CI runs a copy named
+`ci-fabric-3stage-mixed-all` on 172.31.143.0/24 with the Web UI on port 3190.
 The same steps by hand, in a lab directory:
 
 ```sh

@@ -41,8 +41,9 @@ the default branch, so a change to them takes effect once it is there.
 
 #### CI
 
-[Test](../.github/workflows/test.yml) runs on every push to `main` and on every
-pull request:
+[Test](../.github/workflows/test.yml) runs on every push, and on pull requests
+from forks (a pull request from a branch of this repository is tested by the
+push of that branch):
 
 * `build-and-test`: `acton build` and `acton test` (the generated
   configuration of every vendor against `snapshots/`, the validation, live
@@ -57,6 +58,13 @@ pull request:
   x86_64 and aarch64, through [lab-test.yml](../.github/workflows/lab-test.yml):
   the overlay, the northbound APIs and a restart of dorsi under traffic, see
   [test/README.md](../test/README.md#ci).
+* `lab-test-ceos`: `fabric-3stage-mixed` (SR Linux and Arista cEOS) on both
+  architectures, on pushes only: the cEOS image is a private package.
+* `lab-test-vm`: `fabric-3stage-mixed-all`, all four vendors (SR Linux, Cisco
+  NX-OS, Juniper vJunos-switch, Arista cEOS), on pushes to `main` only, through
+  [lab-test-vm.yml](../.github/workflows/lab-test-vm.yml). NX-OS and vJunos are
+  VMs, so it runs on the self-hosted runner with the `VM-Host` label (x86_64
+  with KVM), never for a pull request: the repository is public.
 
 [Newest Acton and StratoWeave](../.github/workflows/upstream-check.yml) runs
 every day at 06:00 UTC and by hand. It upgrades the dependencies to their
@@ -64,6 +72,7 @@ newest commits in its own checkout, then builds, tests and runs the same labs.
 It commits nothing: a red run says that the next StratoWeave upgrade of dorsi
 needs work.
 
-The labs of Arista cEOS, Cisco NX-OS and Juniper vJunos-switch need images that
-cannot be published, and the last two an x86_64 host with KVM, so they run by
-hand (see [test/README.md](../test/README.md)).
+The images of Arista cEOS, Cisco NX-OS and Juniper vJunos-switch cannot be
+published: they are private packages under `ghcr.io/stratoweave` (`ceos`,
+`n9kv`, `vjunos-switch`) that give this repository read access. The other labs
+with them run by hand (see [test/README.md](../test/README.md)).
