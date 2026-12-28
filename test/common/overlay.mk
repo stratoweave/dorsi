@@ -30,13 +30,15 @@ overlay_failover = rc=0; for state in disable enable; do \
 	exit $$rc
 
 # $(call overlay_wait_ping,<server>,<address>,<seconds>): wait until <server>
-# reaches <address> without a loss, at most <seconds>. ping succeeds on one
-# reply of three; right after a network appears, the first frame of a
-# dual-homed server can still be lost, so wait for all three.
+# reaches <address> for 10 s without a loss, at most <seconds>. Right after a
+# network appears the overlay still converges for a few seconds: the first
+# replies can come back and a dual-homed server then loses some while the
+# EVPN routes of its ESI-LAG arrive (CI, 2026-12-27 and 2026-12-28). So one
+# good round of pings is not enough; twenty in a row, 0.5 s apart, are.
 overlay_wait_ping = end=$$(( $$(date +%s) + $(3) )); \
-	until docker exec $(TESTENV)-$(1) ping -c 3 -i 0.3 -W 1 $(2) 2>&1 | grep -q " 0% packet loss"; do \
-		[ $$(date +%s) -lt $$end ] || { echo "FAIL: $(1) did not reach $(2) within $(3) s"; exit 1; }; \
-		sleep 3; \
+	until docker exec $(TESTENV)-$(1) ping -c 20 -i 0.5 -W 1 $(2) 2>&1 | grep -q " 0% packet loss"; do \
+		[ $$(date +%s) -lt $$end ] || { echo "FAIL: $(1) did not reach $(2) for 10 s without a loss within $(3) s"; exit 1; }; \
+		sleep 1; \
 	done; \
 	echo "$(1) reaches $(2)"
 
