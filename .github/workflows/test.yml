@@ -7,9 +7,11 @@ on:
 permissions:
   contents: read
 
-# dorsi is always tested on the newest Acton: StratoWeave follows Acton tip.
+# The newest Acton (tip), as StratoWeave follows it; on stable and in pull
+# requests to it, the newest Acton release, which stable has to build with (see
+# advance-stable.yml). As in sorespo.
 env:
-  ACTON_CHANNEL: tip
+  ACTON_CHANNEL: ${{ (github.ref == 'refs/heads/stable' || github.base_ref == 'stable') && 'stable' || 'tip' }}
 
 jobs:
   build-and-test:
