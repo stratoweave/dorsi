@@ -1,0 +1,46 @@
+# Checks what the self-hosted runner with the VM-Host label offers before
+# the vJunos and N9Kv labs move there. It reads only, and the log is public,
+# so it prints no host names, addresses or other users' containers.
+name: VM-Host probe
+
+on:
+  push:
+    branches: [vm-host-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vm-host
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: [self-hosted, VM-Host]
+    timeout-minutes: 10
+    steps:
+      - name: Machine
+        run: |
+          echo "user: $(id -un), groups: $(id -Gn)"
+          uname -srm
+          echo "cpus: $(nproc)"
+          free -g | head -2
+          df -h "$RUNNER_WORKSPACE" | tail -1
+      - name: KVM
+        run: |
+          ls -l /dev/kvm
+          [ -r /dev/kvm ] && [ -w /dev/kvm ] && echo "KVM usable" || echo "MISSING: no read/write access to /dev/kvm"
+          grep -cE 'vmx|svm' /proc/cpuinfo | sed 's/^/cpu threads with vmx\/svm: /'
+      - name: Docker
+        run: |
+          docker version --format 'docker {{.Server.Version}}'
+          echo "running containers: $(docker ps -q | wc -l)"
+      - name: containerlab
+        run: |
+          command -v containerlab && containerlab version || echo "MISSING: containerlab"
+      - name: Images
+        run: |
+          for i in vrnetlab/juniper_vjunos-switch:24.4R2.23 vrnetlab/cisco_n9kv:9300-10.6.4.M; do
+            docker image inspect "$i" >/dev/null 2>&1 && echo "present: $i" || echo "MISSING: $i"
+          done
