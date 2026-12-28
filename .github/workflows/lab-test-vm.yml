@@ -34,10 +34,12 @@ jobs:
     runs-on: [self-hosted, VM-Host]
     timeout-minutes: 60
     env:
-      LAB: fabric-3stage-mixed-all
-      LAB_DIR: test/fabric-3stage-mixed-all
+      # A copy of fabric-3stage-mixed-all under another name, management
+      # network and Web UI port: the runner's host also runs labs by hand,
+      # this one among them, and make stop would destroy a lab of the same name
+      LAB: ci-fabric-3stage-mixed-all
+      LAB_DIR: test/ci-fabric-3stage-mixed-all
       CONFIG: ip-fabric-routed.xml
-      # The runner may run other people's labs: keep the Web UI port off 3000
       WEBUI_PORT: "3190"
     steps:
       - name: "Check out repository code"
@@ -47,6 +49,14 @@ jobs:
           name: ${{ inputs.artifact }}
           path: out/bin/
       - run: chmod a+x out/bin/dorsi
+      - name: "Make the CI copy of the lab"
+        run: |
+          cp -r test/fabric-3stage-mixed-all "$LAB_DIR"
+          cd "$LAB_DIR"
+          mv fabric-3stage-mixed-all.clab.yml "$LAB.clab.yml"
+          sed -i "s/fabric-3stage-mixed-all/$LAB/g; s/172\.31\.43\./172.31.143./g" \
+            Makefile "$LAB.clab.yml" "$CONFIG"
+          grep -n "172.31.143.0/24" "$LAB.clab.yml"
       # A lab left over from a cancelled run would keep the names taken
       - name: "Remove a lab left over from an earlier run"
         run: make -C "$LAB_DIR" stop || true
