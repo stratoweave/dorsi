@@ -4,8 +4,9 @@ Development happens on `main`, and pull requests target `main`.
 
 The StratoWeave platform and the Acton language are in active development and
 often change in ways that are not backwards compatible. dorsi follows them:
-`main` pins a StratoWeave commit in `Build.act` and is built and tested with the
-Acton *tip* release. The *stable* Acton release may not compile it (`stable`
+`main` pins StratoWeave in `Build.act`, a monthly release such as `v26.12`
+when that has what dorsi needs, else a newer commit, and is built and tested
+with the Acton *tip* release. The *stable* Acton release may not compile it (`stable`
 always does, see below). Use the
 Acton release that the pinned StratoWeave needs (its `CHANGELOG.md` says which,
 under *Compatibility Notes*).
@@ -19,8 +20,8 @@ with the StratoWeave pinned in its `Build.act`. After each such Test run on
 `main`, the [Advance stable branch](../.github/workflows/advance-stable.yml)
 workflow builds and tests the commit on the Acton release and, if that passes,
 fast-forwards `stable` to it. So `stable` only ever has commits of `main` that
-passed CI, and it builds with an Acton release. As in sorespo, StratoWeave is
-not a release: it is the commit `main` pins. Once a day the workflow tries
+passed CI, and it builds with an Acton release. Its StratoWeave is the one
+`main` pins: a release while `main` pins one. Once a day the workflow tries
 again with the newest tested commit of `main`, so a new Acton release that
 builds dorsi again moves `stable` without a push to `main`. Use `stable` for a
 dorsi that works.
