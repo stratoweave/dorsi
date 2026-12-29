@@ -87,6 +87,14 @@ down in its state, and `no shutdown` brings it back. With server3 moved to a
 LAG of `Ethernet1` and `Ethernet2` on leaf3, the LAG reads down while the
 server does not run LACP, and up once it bonds its port with LACP.
 
+With the overlay, two files change the running fabric, as in steps 4 and 5 of
+[docs/demo.md](../../docs/demo.md): `demo-add-network.xml` adds network
+`t2/backup` for server1 (VLAN 20, 10.20.0.11/24 on its LAG `bond0`) and
+server3 (VLAN 40, 10.20.0.13/24 on `eth1`), and `demo-invalid.xml` puts that
+network on VLAN 10 of server1, which `t1/web` uses, so dorsi refuses it as a
+whole. Add the VLAN interfaces on the servers first, as `check-api` in
+[fabric-3stage](../fabric-3stage/Makefile) does.
+
 ## The cEOS image
 
 cEOS-lab is not in a public registry. The labs take it from the private
