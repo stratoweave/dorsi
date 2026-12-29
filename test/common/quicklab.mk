@@ -168,15 +168,17 @@ run-background:
 	docker exec -d $(TESTENV)-sweave sh -c '/dorsi --db $(DB) --auth.bootstrap-user admin --auth.bootstrap-password admin $(CONFIG) --rts-bt-dbg >> /dorsi.log 2>&1'
 
 # Wait until dorsi has read the configuration of every switch and has nothing
-# queued for any of them, at most DORSI_READY_TIMEOUT seconds. EOS and NX-OS
-# keep a queue for good: they report defaults that dorsi does not render
-# ("Reconciliation loop detected"), so for them only the configuration counts.
+# queued for any of them, at most DORSI_READY_TIMEOUT seconds. NX-OS keeps a
+# queue for good: it reports defaults that dorsi does not render
+# ("Reconciliation loop detected"), so for it only the configuration counts.
+# EOS empties its queue since dorsi aligns what it reads from EOS with what it
+# sent (src/dorsi/eos_read.act).
 DORSI_READY_TIMEOUT ?= 180
 .PHONY: wait-dorsi-ready
 wait-dorsi-ready:
 	@end=$$(( $$(date +%s) + $(DORSI_READY_TIMEOUT) )); \
 	for sw in $(LOG_ROUTERS); do \
-		case " $(ROUTERS_CEOS) $(ROUTERS_N9KV) " in \
+		case " $(ROUTERS_N9KV) " in \
 			*" $$sw "*) queued='"queue_length":' ;; \
 			*) queued='"queue_length":0' ;; \
 		esac; \
