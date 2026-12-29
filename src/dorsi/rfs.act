@@ -2186,8 +2186,16 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
     state of the entry, and the transform sends the switch the diff from
     what it read to the baseline, which undoes the change, and resyncs the
     device for StratoWeave to read the result. Checks that find no change
-    cost one read; a change made before the first read after a configuration
-    is not seen.
+    cost one read.
+
+    A change made before the first read after a configuration would be in
+    the baseline and stay. So the baseline is not left to the next check:
+    every _POLL_PERIOD seconds the transform looks at the txid of the copy,
+    and when it changed, it reads the switch at once and starts the checks
+    anew from that read. A change made in the few seconds before it is
+    still not seen. A change that gives the switch what dorsi wants again,
+    such as undoing an earlier change by hand, is taken into the baseline
+    and not undone.
 
     The transform sends the diff through the device adapter itself, beside
     StratoWeave, because StratoWeave restores a change only once: it does
@@ -2211,6 +2219,10 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
     # last changed, and the txid of that copy
     var _baseline: ?gdata.Node = None
     var _baseline_txid: ?str = None
+    # A read of the switch is on its way, and the txid of the copy that last
+    # started a read at once
+    var _fetching = False
+    var _read_for_txid: ?str = None
     var _error_logged = False
     # Since when configuration waits for the switch, monotonic seconds and
     # UTC, None while nothing waits
@@ -2298,7 +2310,19 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
             _published_status = status
             _published_queued = queued
             async update_oper(_oper)
+        _baseline_soon()
         after _POLL_PERIOD: _check_applied()
+
+    def _baseline_soon():
+        """When the copy of StratoWeave changed since the baseline, read the
+        switch now for a new one, and start the checks anew from there"""
+        running = dev.get_running_conf()
+        if _interval > 0 and running is not None and not _fetching:
+            txid = running.txid
+            if txid is not None and txid != _baseline_txid and txid != _read_for_txid:
+                _read_for_txid = txid
+                _generation += 1
+                _check(_generation)
 
     def _schedule(generation: int):
         if _running and generation == _generation and _interval > 0:
@@ -2311,11 +2335,13 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
         # Nothing to compare with before StratoWeave has read or configured
         # the switch, nor while it is not connected
         if before is not None and len(dev.get_unconnected_adapters()) == 0:
+            _fetching = True
             dev.fetch_config(lambda conf, err: _config_fetched(generation, before, conf, err))
         else:
             _schedule(generation)
 
     def _config_fetched(generation: int, before: gdata.Node, conf: ?gdata.Node, err: ?Exception):
+        _fetching = False
         if not _running or generation != _generation:
             return
         if err is not None:
@@ -2336,11 +2362,14 @@ actor FabricBaseConfigTransformActor(path: ttt.Path, transaction: ttt.TransformT
                         entries = changed_entries(diff)
                         paths = [e.0 for e in entries]
                         changes = ["{p}: {v}" for p, v in entries]
-                        if _drift_paths != [] and _pending(conf, paths) == []:
-                            # Someone undid an earlier change by hand: the switch
-                            # has what dorsi wants there again
+                        if _pending(conf, paths) == []:
+                            # The switch has what dorsi wants at every changed
+                            # path: someone undid an earlier change by hand, or
+                            # one that was in the baseline. Nothing to restore.
                             print("FabricBaseConfigTransform {path}: configuration changed back to dorsi's outside dorsi: {'; '.join(changes)}", err=True)
-                            _set_status("restored")
+                            if _drift_paths != []:
+                                _set_status("restored")
+                            _baseline = conf
                             dev.resync()
                         else:
                             _drift_count += 1
