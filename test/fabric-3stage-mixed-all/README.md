@@ -27,7 +27,10 @@ leaf: 64 checks, and it lists the ones that fail.
 Verified 2026-12-07 with all four vendors on a first deploy: `make check-all`
 passes, 64 of 64, twice in a row. All 12 fabric links are up, with their BGP
 session up and their cabling ok, and web and db are up on all four leaves.
-dorsi reads no state of a VRF on EOS yet, so leaf4 has none in VRF t1/main.
+VRF t1/main is up on leaf4 too, with its EVPN instance up while Vxlan1
+bridges the VRF on its VNI: removing `vxlan vrf t1-main vni` on leaf4 by hand
+turned it down within 8 s, and back up once the mapping was there again
+(verified 2026-12-29).
 
 This lab found one fault of dorsi on EOS, fixed: EOS sent the MAC/IP routes
 of the hosts of a routed network without the layer 3 VNI, so NX-OS and vJunos,

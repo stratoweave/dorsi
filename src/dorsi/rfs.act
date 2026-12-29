@@ -2554,6 +2554,37 @@ def _eos_network_status(root: ?eos436_oper_root) -> (?str, ?str):
     return (None, None)
 
 
+def _eos_vrf_subscriptions(name: str) -> set[gdata.SubscriptionSpec]:
+    """The state of a VRF on EOS and of its layer 3 VNI on Vxlan1"""
+    return {
+        eos436_oper.subs.network_instances.network_instance.entry(name).state.subscribe(period=_POLL_PERIOD),
+        eos436_oper.subs.interfaces.interface.entry(_EOS_VXLAN_INTERFACE).arista_vxlan.vrf_to_vnis.vrf_to_vni.entry(name).state.subscribe(period=_POLL_PERIOD)
+    }
+
+
+def eos_no_vrf_vnis(err: Exception) -> bool:
+    """Whether the VRF poll failed because Vxlan1 has no VRF to VNI mapping
+    at all: EOS then refuses the filter, as it does for VLANs"""
+    return 'unexpected element "vrf-to-vnis"' in str(err)
+
+
+def eos_vrf_status(root: ?eos436_oper_root, name: str, vni: u64) -> (?str, ?str):
+    """The state of a VRF on EOS: up while EOS has it, and its EVPN instance
+    up while Vxlan1 bridges the VRF on its VNI. EOS has no oper-status of a
+    VRF or of Vxlan1 that it reports over NETCONF."""
+    if root is not None:
+        for ni in root.network_instances.network_instance:
+            if ni.name == name:
+                evpn_status = "down"
+                for intf in root.interfaces.interface:
+                    if intf.name == _EOS_VXLAN_INTERFACE:
+                        for m in intf.arista_vxlan.vrf_to_vnis.vrf_to_vni:
+                            if m.vrf == name and m.state.vni == vni:
+                                evpn_status = "up"
+                return ("up", evpn_status)
+    return (None, None)
+
+
 actor _JunosMacVrfPoll(path: ttt.Path, dev: swdev.DeviceMgr, on_state: action(?str, ?str)->None):
     """Polls the state of a MAC-VRF on a vJunos-switch with a Junos RPC, as
     _JunosPortPoll does for a port: its EVPN instance tells both states. After
@@ -2878,14 +2909,31 @@ actor IpVrfTransformActor(path: ttt.Path, transaction: ttt.TransformTransactionB
         oper_status, evpn_status = _srl_network_instance_status(root)
         publish(oper_status, evpn_status)
 
+    var _name: ?str = None
+    var _vni: ?u64 = None
+    var _eos_oper_status: ?str = None
+
     def eos_state_received(root: ?eos436_oper_root, err: ?Exception):
-        # EOS has no OpenConfig state of a VRF that dorsi reads yet
-        pass
+        if err is not None and eos_no_vrf_vnis(err):
+            # Vxlan1 bridges no VRF at all: the VRF is as last seen, its
+            # EVPN instance down
+            publish(_eos_oper_status, "down")
+            return
+        if err is not None:
+            print("IpVrfTransform {path}: subscription error: {err}", err=True)
+        name = _name
+        vni = _vni
+        if name is not None and vni is not None:
+            oper_status, evpn_status = eos_vrf_status(root, name, vni)
+            _eos_oper_status = oper_status
+            publish(oper_status, evpn_status)
 
     _poll = _OverlayPoll(path, dev, provider, srl_state_received, eos_state_received)
 
     def configured(conf: y_1.stratoweave_rfs__rfs__ip_vrf_entry):
-        _poll.declare(_srl_network_instance_subscriptions(conf.name), set())
+        _name = conf.name
+        _vni = conf.vni
+        _poll.declare(_srl_network_instance_subscriptions(conf.name), _eos_vrf_subscriptions(conf.name))
         if _NXOS_MODULE in dev.get_modules().0:
             # On NX-OS the state of the VRF and of its layer 3 VNI on the
             # VTEP
