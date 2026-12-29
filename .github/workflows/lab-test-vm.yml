@@ -41,6 +41,14 @@ jobs:
       CONFIG: ip-fabric-routed.xml
       WEBUI_PORT: "3190"
     steps:
+      # containerlab runs as root and leaves its lab directory (state, node
+      # files) in the workspace owned by root, which the runner's user cannot
+      # delete: the next checkout fails on it. Remove it as root through Docker
+      # (an image the lab uses), before the checkout and again at the end.
+      - name: "Remove what containerlab left in the workspace"
+        run: |
+          [ ! -d "$GITHUB_WORKSPACE/test" ] || docker run --rm -v "$GITHUB_WORKSPACE/test:/w" \
+            --entrypoint rm ghcr.io/srl-labs/network-multitool -rf /w/ci-fabric-3stage-mixed-all
       - name: "Check out repository code"
         uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -113,6 +121,11 @@ jobs:
       - name: "Destroy the lab"
         if: always()
         run: make -C "$LAB_DIR" stop || true
+      - name: "Remove what containerlab left in the workspace (again)"
+        if: always()
+        run: |
+          [ ! -d "$GITHUB_WORKSPACE/test" ] || docker run --rm -v "$GITHUB_WORKSPACE/test:/w" \
+            --entrypoint rm ghcr.io/srl-labs/network-multitool -rf /w/ci-fabric-3stage-mixed-all
       - name: "Remove the job's docker config (and a ghcr.io login left by a failed pull)"
         if: always()
         run: rm -rf "$RUNNER_TEMP/docker"
