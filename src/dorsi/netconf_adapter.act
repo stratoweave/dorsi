@@ -44,6 +44,7 @@ from stratoweave.adapters.adapter import \
     subscription_delay, merge_subscription_tree, \
     SubscriptionStatus, SUBSCRIPTION_YANG_PUSH, SUBSCRIPTION_POLL, SUBSCRIPTION_CONNECTING
 
+import dorsi.eos_read as eos_read  # Changed for dorsi
 from dorsi.netconf_fixups import DORSI_FIXUPS, commit_warnings, eos_replace_policies, nxos_keep_vtep_container, nxos_replace_bgp  # Changed for dorsi
 
 MODULE_YANG_PUSH = "ietf-yang-push"
@@ -910,6 +911,9 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
     # after it. DeviceMgr waits forever after a BusyError, and dorsi's drift
     # restore configures the device besides DeviceMgr.
     var _waiting_configures: list[(action(?Exception, ?ygdata.Node) -> None, ygdata.Node, ygdata.Node, ?ygdata.Node)] = []
+    # Changed for dorsi: the configuration last committed on an EOS switch,
+    # see dorsi.eos_read
+    var _eos_sent: ?ygdata.Node = None
 
     var modset: dict[str, ModCap] = {}
     # Key of the fetched schema in the schema registry
@@ -1398,10 +1402,17 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
         """
         s = _config_schema()
         if s is not None:
+            conf: ?ygdata.Node = None
             try:
-                return yxml.from_xml(s, data_tag, loose=True)
+                conf = yxml.from_xml(s, data_tag, loose=True)
             except Exception as e:
                 raise PermanentError("Cannot decode the device configuration: {e}")
+            # Changed for dorsi: on Arista EOS, what dorsi sent that EOS does
+            # not return and what EOS adds of its own, see dorsi.eos_read
+            sent = _eos_sent
+            if conf is not None and sent is not None and is_eos():
+                return eos_read.align(conf, sent)
+            return conf
         return None
 
     def get_txid(done: action(netconf.Client, str, ?ygdata.Node, ?Exception) -> None):
@@ -1765,6 +1776,9 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
 
         def complete(c: netconf.Client):
             """Successfully complete the selected transaction process."""
+            # Changed for dorsi: what the EOS switch now has, for the reads
+            # that follow, the next one of them right below
+            _eos_sent = new_conf
             if not sync_check:
                 _log.debug("Device.configure: transaction complete without sync check")
                 running_conf = new_conf
@@ -1945,6 +1959,13 @@ actor NetconfAdapter(dev: swdev.DeviceMgr, bundled_schema: DeviceSchema, init_dm
 
     def has_writable_running():
         return _has_capability("urn:ietf:params:netconf:capability:writable-running:1.0")
+
+    def is_eos():
+        """Changed for dorsi: whether the device is an Arista EOS switch"""
+        for m in modset.values():
+            if m.name.startswith("arista-"):
+                return True
+        return False
 
     def is_junos():
         for m in modset.values():

@@ -1,0 +1,248 @@
+"""What dorsi reads of the configuration of an Arista EOS switch, aligned with
+what it last sent the switch.
+
+EOS takes some of the OpenConfig configuration dorsi sends and never returns
+it in <get-config>: leaves at their default (enabled true), the config/index
+of a subinterface, maximum-paths, the address families of BGP, and the
+routing policies, which it keeps as control functions of its own. And it
+returns some configuration of its own that dorsi never sends: the BFD and
+DIRECTLY_CONNECTED protocols, the native VLAN of a port, subinterfaces of
+layer 2 ports, more address families of a peer group, and so on.
+
+StratoWeave compares what it reads with what dorsi wants, so on EOS it always
+found a diff, sent it, read the same again and stopped with "Reconciliation
+loop detected": the configuration stayed queued forever. align() takes, at
+the paths of _FILL, what dorsi sent where the switch returns nothing, and
+leaves out, at the paths of _DROP, what the switch returns where dorsi sent
+nothing. Elsewhere the read stays as it is, so a change made on the switch
+there is seen as before. A change at these paths is not seen: the switch
+does not show it in its configuration.
+"""
+import testing
+
+import yang.gdata as gdata
+
+# Where the switch returns nothing of what dorsi sent: a leaf, a container,
+# or a list whose missing entries are taken whole
+_FILL: set[str] = {
+    "interfaces/interface/config/enabled",
+    "interfaces/interface/subinterfaces/subinterface/config/enabled",
+    "interfaces/interface/subinterfaces/subinterface/config/index",
+    "interfaces/interface/subinterfaces/subinterface/ipv4/config/enabled",
+    "lldp/config/enabled",
+    "lldp/interfaces/interface/config/enabled",
+    "network-instances/network-instance/config/ipv4-routing-enabled",
+    "network-instances/network-instance/protocols/protocol/bgp/global/afi-safis/afi-safi",
+    "network-instances/network-instance/protocols/protocol/bgp/global/afi-safis/afi-safi/config/enabled",
+    "network-instances/network-instance/protocols/protocol/bgp/global/afi-safis/afi-safi/use-multiple-paths/ebgp/config/maximum-paths",
+    "network-instances/network-instance/protocols/protocol/bgp/neighbors/neighbor/config/enabled",
+    "routing-policy/policy-definitions",
+}
+
+# What the switch returns of its own where dorsi sent nothing: a leaf, a
+# container, or a list whose extra entries are left out
+_DROP: set[str] = {
+    "interfaces/interface/ethernet/switched-vlan/config/native-vlan",
+    "interfaces/interface/subinterfaces",
+    "network-instances/network-instance/protocols/protocol/bgp/peer-groups/peer-group/ebgp-multihop",
+    "network-instances/network-instance/protocols/protocol/bgp/peer-groups/peer-group/afi-safis/afi-safi",
+    "lldp/interfaces/interface",
+    "system/mac-address",
+}
+
+# Lists whose extra entries are left out only by the name of the entry
+_DROP_NAMED: dict[str, set[str]] = {
+    "network-instances/network-instance/protocols/protocol": {"BFD", "DIRECTLY_CONNECTED"},
+}
+
+
+def _join(path: str, name: str) -> str:
+    return path + "/" + name if path != "" else name
+
+
+def _below(paths: set[str], path: str) -> bool:
+    """Whether a path of paths is below path"""
+    for p in paths:
+        if p.startswith(path + "/"):
+            return True
+    return False
+
+
+def _entry_name(entry: gdata.Node) -> ?str:
+    for id, child in entry.children.items():
+        if id.name == "name" and isinstance(child, gdata.Leaf):
+            v = child.val
+            if isinstance(v, str):
+                return v
+    return None
+
+
+def align(read: gdata.Node, sent: gdata.Node) -> gdata.Node:
+    """The configuration read from an EOS switch, with what dorsi sent at the
+    paths EOS does not return and without what EOS adds of its own"""
+    aligned = _align(read, sent, "")
+    return aligned if aligned is not None else read
+
+
+def _align(read: gdata.Node, sent: ?gdata.Node, path: str) -> ?gdata.Node:
+    """read aligned at path, None when nothing changed"""
+    if isinstance(read, gdata.Container):
+        return _align_container(read, sent, path)
+    if isinstance(read, gdata.List) and not isinstance(read, gdata.OList):
+        return _align_list(read, sent, path)
+    return None
+
+
+def _align_container(read: gdata.Container, sent: ?gdata.Node, path: str) -> ?gdata.Node:
+    children: dict[gdata.Id, gdata.Node] = {}
+    changed = False
+    for id, child in read.children.items():
+        p = _join(path, id.name)
+        sent_child: ?gdata.Node = sent.children.get(id) if sent is not None else None
+        if sent_child is None and p in _DROP:
+            changed = True
+        elif _below(_FILL, p) or _below(_DROP, p) or p in _DROP_NAMED or p in _FILL or p in _DROP:
+            new_child = _align(child, sent_child, p)
+            if new_child is not None:
+                children[id] = new_child
+                changed = True
+            else:
+                children[id] = child
+        else:
+            children[id] = child
+    if sent is not None:
+        for id, sent_child in sent.children.items():
+            if id not in read.children:
+                p = _join(path, id.name)
+                if p in _FILL:
+                    children[id] = sent_child
+                    changed = True
+                elif isinstance(sent_child, gdata.Container) and _below(_FILL, p):
+                    filled = _align(gdata.Container({}, presence=sent_child.presence, ns=sent_child.ns, module=sent_child.module), sent_child, p)
+                    if filled is not None:
+                        children[id] = filled
+                        changed = True
+    if not changed:
+        return None
+    return gdata.Container(children, presence=read.presence, ns=read.ns, module=read.module)
+
+
+def _align_list(read: gdata.List, sent: ?gdata.Node, path: str) -> ?gdata.Node:
+    sent_elements: dict[str, gdata.Node] = {}
+    if isinstance(sent, gdata.List):
+        sent_elements = sent.elements
+    named: set[str] = set()
+    if path in _DROP_NAMED:
+        named = _DROP_NAMED[path]
+    elements: dict[str, gdata.Node] = {}
+    changed = False
+    for k, entry in read.elements.items():
+        sent_entry: ?gdata.Node = sent_elements.get(k)
+        name = _entry_name(entry)
+        if sent_entry is None and (path in _DROP or (name is not None and name in named)):
+            changed = True
+            continue
+        new_entry = _align(entry, sent_entry, path)
+        if new_entry is not None:
+            elements[k] = new_entry
+            changed = True
+        else:
+            elements[k] = entry
+    if path in _FILL:
+        for k, sent_entry in sent_elements.items():
+            if k not in read.elements:
+                elements[k] = sent_entry
+                changed = True
+    if not changed:
+        return None
+    return gdata.List(read.keys, ns=read.ns, module=read.module, by_key=elements)
+
+
+# Tests, on a small tree of the same names
+
+_NS = "urn:test"
+
+def _id(name: str) -> gdata.Id:
+    return gdata.Id(_NS, name)
+
+def _c(children: list[(str, gdata.Node)]) -> gdata.Node:
+    d: dict[gdata.Id, gdata.Node] = {}
+    for name, node in children:
+        d[_id(name)] = node
+    return gdata.Container(d)
+
+def _leaf(v: value) -> gdata.Node:
+    return gdata.Leaf(v)
+
+def _intf(name: str, config: list[(str, gdata.Node)], more: list[(str, gdata.Node)]) -> gdata.Node:
+    return _c([("name", _leaf(name)), ("config", _c([("name", _leaf(name))] + config))] + more)
+
+def _intfs(entries: list[gdata.Node]) -> gdata.Node:
+    return _c([("interfaces", _c([("interface", gdata.List([_id("name")], entries))]))])
+
+def _proto(name: str) -> gdata.Node:
+    return _c([("identifier", _leaf(name)), ("name", _leaf(name))])
+
+def _protocols(protocols: list[gdata.Node]) -> gdata.Node:
+    ni = _c([("name", _leaf("default")), ("protocols", _c([("protocol", gdata.List([_id("identifier"), _id("name")], protocols))]))])
+    return _c([("network-instances", _c([("network-instance", gdata.List([_id("name")], [ni]))]))])
+
+def _same(a: gdata.Node, b: gdata.Node) -> bool:
+    return gdata.diff(a, b) is None
+
+def _test_fills_the_default_dorsi_sent():
+    sent = _intfs([_intf("Ethernet1", [("description", _leaf("x")), ("enabled", _leaf(True))], [])])
+    read = _intfs([_intf("Ethernet1", [("description", _leaf("x"))], [])])
+    testing.assertEqual(_same(align(read, sent), sent), True)
+
+def _test_keeps_a_value_the_switch_returns():
+    # Someone shut the port: EOS returns enabled false, which stays
+    sent = _intfs([_intf("Ethernet1", [("enabled", _leaf(True))], [])])
+    read = _intfs([_intf("Ethernet1", [("enabled", _leaf(False))], [])])
+    testing.assertEqual(_same(align(read, sent), read), True)
+
+def _test_keeps_a_change_elsewhere():
+    # A description changed on the switch is not at a path of _FILL
+    sent = _intfs([_intf("Ethernet1", [("description", _leaf("x"))], [])])
+    read = _intfs([_intf("Ethernet1", [("description", _leaf("y"))], [])])
+    testing.assertEqual(_same(align(read, sent), read), True)
+
+def _test_no_fill_for_a_missing_interface():
+    # An interface the switch does not have is not made up
+    sent = _intfs([_intf("Ethernet1", [("enabled", _leaf(True))], []), _intf("Ethernet2", [("enabled", _leaf(True))], [])])
+    read = _intfs([_intf("Ethernet1", [("enabled", _leaf(True))], [])])
+    testing.assertEqual(_same(align(read, sent), read), True)
+
+def _test_fills_a_missing_config_container():
+    sub = gdata.List([_id("index")], [_c([("index", _leaf(0)), ("config", _c([("index", _leaf(0)), ("enabled", _leaf(True))]))])])
+    sent = _intfs([_intf("Loopback0", [], [("subinterfaces", _c([("subinterface", sub)]))])])
+    read_sub = gdata.List([_id("index")], [_c([("index", _leaf(0))])])
+    read = _intfs([_intf("Loopback0", [], [("subinterfaces", _c([("subinterface", read_sub)]))])])
+    testing.assertEqual(_same(align(read, sent), sent), True)
+
+def _test_drops_what_eos_adds():
+    sent = _intfs([_intf("Ethernet1", [], [])])
+    read = _intfs([_intf("Ethernet1", [], [("subinterfaces", _c([]))])])
+    testing.assertEqual(_same(align(read, sent), sent), True)
+
+def _test_drops_named_protocols_only():
+    sent = _protocols([_proto("BGP")])
+    read = _protocols([_proto("BGP"), _proto("BFD"), _proto("DIRECTLY_CONNECTED"), _proto("STATIC")])
+    testing.assertEqual(_same(align(read, sent), _protocols([_proto("BGP"), _proto("STATIC")])), True)
+
+def _test_fills_routing_policies():
+    defs = _c([("policy-definition", gdata.List([_id("name")], [_c([("name", _leaf("export-loopbacks"))])]))])
+    sent = _c([("routing-policy", _c([("policy-definitions", defs)]))])
+    read = _c([("routing-policy", _c([]))])
+    testing.assertEqual(_same(align(read, sent), sent), True)
+
+def _test_drops_extra_entries_of_a_list():
+    # EOS returns more address families of a peer group than dorsi sent
+    def pg(families: list[str]) -> gdata.Node:
+        afs = gdata.List([_id("afi-safi-name")], [_c([("afi-safi-name", _leaf(f))]) for f in families])
+        group = _c([("peer-group-name", _leaf("fabric")), ("afi-safis", _c([("afi-safi", afs)]))])
+        bgp = _c([("bgp", _c([("peer-groups", _c([("peer-group", gdata.List([_id("peer-group-name")], [group]))]))])), ("identifier", _leaf("BGP")), ("name", _leaf("BGP"))])
+        return _protocols([bgp])
+    sent = pg(["IPV4_UNICAST", "L2VPN_EVPN"])
+    read = pg(["IPV4_UNICAST", "IPV6_UNICAST", "L2VPN_EVPN", "IPV4_MULTICAST"])
+    testing.assertEqual(_same(align(read, sent), sent), True)
