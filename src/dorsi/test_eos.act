@@ -2,6 +2,7 @@ import testing
 
 import dorsi.overlay_ids as ids
 import dorsi.rfs as rfs
+from dorsi.devices.AristaEOS_4_36_3_2M_oper import root as eos436_oper_root
 
 # Arista EOS: the ethernet segment of a dual-homed server, from the ESI the
 # CFS derives
@@ -23,3 +24,25 @@ def _test_esi_of_the_cfs_fits():
 def _test_dynamic_vlan_interfaces():
     names = ["Ethernet1", "Vlan268", "Vlan4099", "Vxlan1", "Vlan4097", "Vlan4094", "Vlanx"]
     testing.assertEqual(rfs.eos_dynamic_vlan_interfaces(names), ["Vlan4097", "Vlan4099"])
+
+def _eos_vrf_root(vni: ?u64) -> eos436_oper_root:
+    root = eos436_oper_root()
+    root.network_instances.network_instance.create("t1-main")
+    root.network_instances.network_instance.create("MGMT")
+    vxlan = root.interfaces.interface.create("Vxlan1")
+    if vni is not None:
+        vxlan.arista_vxlan.vrf_to_vnis.vrf_to_vni.create("t1-main").state.vni = vni
+    return root
+
+def _test_eos_vrf_status():
+    testing.assertEqual(rfs.eos_vrf_status(_eos_vrf_root(1226145), "t1-main", 1226145), ("up", "up"))
+    # Vxlan1 does not bridge the VRF, or on another VNI
+    testing.assertEqual(rfs.eos_vrf_status(_eos_vrf_root(None), "t1-main", 1226145), ("up", "down"))
+    testing.assertEqual(rfs.eos_vrf_status(_eos_vrf_root(7), "t1-main", 1226145), ("up", "down"))
+    # EOS does not have the VRF, or answers nothing
+    testing.assertEqual(rfs.eos_vrf_status(_eos_vrf_root(1226145), "t2-main", 1226145), (None, None))
+    testing.assertEqual(rfs.eos_vrf_status(None, "t1-main", 1226145), (None, None))
+
+def _test_eos_no_vrf_vnis():
+    testing.assertEqual(rfs.eos_no_vrf_vnis(ValueError('An unexpected element "vrf-to-vnis" is present')), True)
+    testing.assertEqual(rfs.eos_no_vrf_vnis(ValueError('An unexpected element "vlans" is present')), False)
