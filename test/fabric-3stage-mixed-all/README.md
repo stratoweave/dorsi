@@ -52,3 +52,29 @@ This lab found two faults of dorsi on NX-OS, both fixed:
 - NX-OS announces BGP graceful restart by default. vJunos then kept its routes
   through a hung NX-OS spine for over 126 s after the session had gone down. dorsi
   turns it off. On a running switch that takes effect when a session comes up anew.
+
+## Changes over the API
+
+Two files change the running fabric, as in steps 4 and 5 of
+[docs/demo.md](../../docs/demo.md):
+
+- `demo-add-network.xml` adds network `t2/backup` for server1 (leaf1, SR Linux)
+  and server3 (leaf3, vJunos), both on VLAN 50, 10.50.0.11 and 10.50.0.13.
+- `demo-invalid.xml` puts that network on VLAN 30 of server1, which `t1/web`
+  uses: dorsi refuses the change as a whole and `t2/backup` keeps working.
+
+The servers do not have VLAN 50 when the lab starts:
+
+```sh
+N=dorsi-fabric-3stage-mixed-all
+docker exec $N-server1 sh -c 'ip link add link eth1 name eth1.50 type vlan id 50; ip link set eth1.50 up; ip address add 10.50.0.11/24 dev eth1.50'
+docker exec $N-server3 sh -c 'ip link add link eth1 name eth1.50 type vlan id 50; ip link set eth1.50 up; ip address add 10.50.0.13/24 dev eth1.50'
+API=$(make -s api-url)
+curl -u admin:admin -sS -w '%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-add-network.xml $API/restconf/data
+docker exec $N-server1 ping -c 3 10.50.0.13
+curl -u admin:admin -sS -w '%{http_code}\n' -X PATCH -H "Content-Type: application/yang-data+xml" -d @demo-invalid.xml $API/restconf/data
+```
+
+The first PATCH answers 204 and server1 reaches server3 within seconds. The
+second answers 500 with the reason (StratoWeave answers a refused change with
+500, not 400) and the ping still works.
