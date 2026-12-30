@@ -16,13 +16,12 @@ export function listServiceModules(): AnyServiceModule[] {
 }
 
 export function listServiceModuleMeta(): ServiceModuleMeta[] {
-  return listServiceModules().map(({ id, title, collectionLabel, description, navLabel, navIcon }) => ({
+  return listServiceModules().map(({ id, title, collectionLabel, description, navLabel }) => ({
     id,
     title,
     collectionLabel,
     description,
-    navLabel: navLabel ?? title,
-    navIcon: navIcon ?? 'services'
+    navLabel: navLabel ?? title
   }));
 }
 

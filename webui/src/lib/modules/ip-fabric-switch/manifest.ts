@@ -21,7 +21,6 @@ export const module: ServiceModule<FabricSwitchDraft> = {
   title: 'Switch',
   collectionLabel: 'Switches',
   navLabel: 'Switches',
-  navIcon: 'switch',
   description: 'The switches of a fabric, with their role and id.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',

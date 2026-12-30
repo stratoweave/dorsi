@@ -21,7 +21,6 @@ export const module: ServiceModule<FabricLinkDraft> = {
   title: 'Link',
   collectionLabel: 'Links',
   navLabel: 'Links',
-  navIcon: 'link',
   description: 'The cables between the switches of a fabric.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',

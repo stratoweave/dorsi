@@ -21,7 +21,6 @@ export const module: ServiceModule<FabricServerDraft> = {
   title: 'Server',
   collectionLabel: 'Servers',
   navLabel: 'Servers',
-  navIcon: 'server',
   description: 'The servers of a fabric and the leaf ports they connect to.',
   deletable: true,
   collectionRestconfRoot: 'data/ip-fabric:ip-fabric',
