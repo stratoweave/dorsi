@@ -23,7 +23,7 @@
 
   let { children }: { children?: Snippet } = $props();
 
-  // One entry per service in the left menu
+  // One entry per service in the left menu, under Service Modules
   const serviceModules = listServiceModuleMeta();
 
   let totalPendingCount = $derived($queuesPoll.queues.filter(isPendingQueueItem).length);
@@ -174,20 +174,30 @@
       </div>
 
       <div class="nav-section" data-tour="nav-services">
-        <div class="nav-section-label">Fabric</div>
-        {#each serviceModules as serviceModule (serviceModule.id)}
-          {@const active = currentPathname === `/services/${serviceModule.id}` || currentPathname.startsWith(`/services/${serviceModule.id}/`)}
-          <a
-            class="nav-item"
-            class:active
-            aria-current={ariaCurrent(active)}
-            href={appHref(`/services/${serviceModule.id}`)}
-            title={serviceModule.collectionLabel}
-          >
-            <span class="nav-icon"><NavIcon name={serviceModule.navIcon} /></span>
-            {serviceModule.navLabel}
-          </a>
-        {/each}
+        <div class="nav-section-label">Services</div>
+        <a
+          class="nav-item"
+          class:active={currentPathname === '/services'}
+          aria-current={ariaCurrent(currentPathname === '/services')}
+          href={appHref('/services')}
+        >
+          <span class="nav-icon"><NavIcon name="services" /></span>
+          Service Modules
+        </a>
+        <div class="nav-subsection">
+          {#each serviceModules as serviceModule (serviceModule.id)}
+            {@const active = currentPathname === `/services/${serviceModule.id}` || currentPathname.startsWith(`/services/${serviceModule.id}/`)}
+            <a
+              class="nav-item nav-item--sub"
+              class:active
+              aria-current={ariaCurrent(active)}
+              href={appHref(`/services/${serviceModule.id}`)}
+              title={serviceModule.collectionLabel}
+            >
+              {serviceModule.navLabel}
+            </a>
+          {/each}
+        </div>
       </div>
 
       <div class="nav-section">
@@ -306,6 +316,39 @@
     .header-user,
     .action-label {
       display: none;
+    }
+  }
+
+  /* The service modules under Service Modules, as in sorespo */
+  .nav-subsection {
+    display: grid;
+    gap: 2px;
+    margin-top: 4px;
+    padding-left: 12px;
+  }
+
+  .nav-item--sub {
+    font-size: 12px;
+    padding-left: 28px;
+    color: var(--sw-text-muted);
+  }
+
+  .nav-item--sub:hover {
+    color: var(--sw-text-primary);
+  }
+
+  .nav-item--sub.active {
+    color: var(--sw-accent);
+  }
+
+  /* On a narrow screen the menu is one row: the modules sit beside the rest */
+  @media (max-width: 960px) {
+    .nav-subsection {
+      display: contents;
+    }
+
+    .nav-item--sub {
+      padding-left: 12px;
     }
   }
 

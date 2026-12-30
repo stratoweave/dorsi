@@ -7,6 +7,19 @@
                 "dom-items": {
                     "Dom-list": [
                         {
+                            "name": "egress-loadbalance-resolution-",
+                            "af-items": {
+                                "DomAf-list": [
+                                    {
+                                        "type": "ipv4-ucast",
+                                        "maxExtEcmp": 1,
+                                        "advertL2vpnEvpn": "disabled",
+                                        "retainRttAll": "disabled"
+                                    }
+                                ]
+                            }
+                        },
+                        {
                             "name": "default",
                             "rtrId": "10.0.0.11",
                             "peercont-items": {
@@ -41,18 +54,6 @@
                                         "af-items": {
                                             "PeerAf-list": [
                                                 {
-                                                    "type": "l2vpn-evpn",
-                                                    "sendComExt": "enabled",
-                                                    "rtctrl-items": {
-                                                        "RtCtrlP-list": [
-                                                            {
-                                                                "direction": "out",
-                                                                "rtMap": "evpn-next-hop-unchanged"
-                                                            }
-                                                        ]
-                                                    }
-                                                },
-                                                {
                                                     "type": "ipv4-ucast",
                                                     "sendComExt": "disabled",
                                                     "rtctrl-items": {
@@ -67,6 +68,18 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                {
+                                                    "type": "l2vpn-evpn",
+                                                    "sendComExt": "enabled",
+                                                    "rtctrl-items": {
+                                                        "RtCtrlP-list": [
+                                                            {
+                                                                "direction": "out",
+                                                                "rtMap": "evpn-next-hop-unchanged"
+                                                            }
+                                                        ]
+                                                    }
                                                 }
                                             ]
                                         }
@@ -75,12 +88,6 @@
                             },
                             "af-items": {
                                 "DomAf-list": [
-                                    {
-                                        "type": "l2vpn-evpn",
-                                        "maxExtEcmp": 1,
-                                        "advertL2vpnEvpn": "disabled",
-                                        "retainRttAll": "enabled"
-                                    },
                                     {
                                         "type": "ipv4-ucast",
                                         "maxExtEcmp": 64,
@@ -96,6 +103,12 @@
                                                 }
                                             ]
                                         }
+                                    },
+                                    {
+                                        "type": "l2vpn-evpn",
+                                        "maxExtEcmp": 1,
+                                        "advertL2vpnEvpn": "disabled",
+                                        "retainRttAll": "enabled"
                                     }
                                 ]
                             },
@@ -105,9 +118,9 @@
                             "peer-items": {
                                 "Peer-list": [
                                     {
-                                        "addr": "10.100.1.2",
-                                        "name": "Link to leaf2 [eth1/1]",
-                                        "asn": "4200000002",
+                                        "addr": "10.100.1.224",
+                                        "name": "Link to leaf3 [ge-0/0/48]",
+                                        "asn": "4200000003",
                                         "peerImp": "fabric"
                                     },
                                     {
@@ -117,35 +130,22 @@
                                         "peerImp": "fabric"
                                     },
                                     {
-                                        "addr": "10.0.0.3",
-                                        "name": "Overlay to leaf3",
-                                        "asn": "4200000003",
-                                        "peerImp": "overlay"
-                                    },
-                                    {
                                         "addr": "10.100.0.226",
                                         "name": "Link to leaf1 [ethernet-1/49]",
                                         "asn": "4200000001",
                                         "peerImp": "fabric"
                                     },
                                     {
-                                        "addr": "10.100.1.224",
-                                        "name": "Link to leaf3 [ge-0/0/48]",
+                                        "addr": "10.0.0.3",
+                                        "name": "Overlay to leaf3",
                                         "asn": "4200000003",
-                                        "peerImp": "fabric"
-                                    }
-                                ]
-                            }
-                        },
-                        {
-                            "name": "egress-loadbalance-resolution-",
-                            "af-items": {
-                                "DomAf-list": [
+                                        "peerImp": "overlay"
+                                    },
                                     {
-                                        "type": "ipv4-ucast",
-                                        "maxExtEcmp": 1,
-                                        "advertL2vpnEvpn": "disabled",
-                                        "retainRttAll": "disabled"
+                                        "addr": "10.100.1.2",
+                                        "name": "Link to leaf2 [eth1/1]",
+                                        "asn": "4200000002",
+                                        "peerImp": "fabric"
                                     }
                                 ]
                             }
@@ -159,6 +159,14 @@
                 "if-items": {
                     "If-list": [
                         {
+                            "id": "eth1/5",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/34",
+                            "mode": "default"
+                        },
+                        {
                             "id": "eth1/44",
                             "mode": "default"
                         },
@@ -167,15 +175,15 @@
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/42",
+                            "id": "eth1/29",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/41",
+                            "id": "eth1/59",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/43",
+                            "id": "eth1/27",
                             "mode": "default"
                         },
                         {
@@ -191,15 +199,99 @@
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/40",
+                            "id": "eth1/41",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/47",
+                            "id": "eth1/43",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/51",
+                            "id": "eth1/25",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/21",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/24",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/37",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/28",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/31",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/49",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/30",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/19",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/63",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/20",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/62",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/6",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/61",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/9",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/11",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/13",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/54",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/23",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/7",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/22",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/10",
                             "mode": "default"
                         },
                         {
@@ -207,23 +299,31 @@
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/34",
+                            "id": "eth1/12",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/29",
+                            "id": "eth1/38",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/5",
+                            "id": "eth1/51",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/59",
+                            "id": "eth1/8",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/27",
+                            "id": "eth1/45",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/17",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/18",
                             "mode": "default"
                         },
                         {
@@ -239,75 +339,19 @@
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/18",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/17",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/19",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/30",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/63",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/45",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/8",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/38",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/12",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/20",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/31",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/49",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/21",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/25",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/24",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/37",
-                            "mode": "default"
-                        },
-                        {
                             "id": "eth1/39",
                             "mode": "default"
                         },
                         {
-                            "id": "eth1/28",
+                            "id": "eth1/40",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/47",
+                            "mode": "default"
+                        },
+                        {
+                            "id": "eth1/42",
                             "mode": "default"
                         },
                         {
@@ -352,50 +396,6 @@
                         },
                         {
                             "id": "eth1/64",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/61",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/62",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/6",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/54",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/23",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/7",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/9",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/22",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/10",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/11",
-                            "mode": "default"
-                        },
-                        {
-                            "id": "eth1/13",
                             "mode": "default"
                         }
                     ]
@@ -1089,6 +1089,28 @@
                             "if-items": {
                                 "If-list": [
                                     {
+                                        "id": "lo0",
+                                        "forward": "disabled",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.0.0.11/32"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "id": "eth1/1",
+                                        "forward": "disabled",
+                                        "addr-items": {
+                                            "Addr-list": [
+                                                {
+                                                    "addr": "10.100.0.227/31"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
                                         "id": "eth1/4",
                                         "forward": "disabled",
                                         "addr-items": {
@@ -1106,28 +1128,6 @@
                                             "Addr-list": [
                                                 {
                                                     "addr": "10.100.1.225/31"
-                                                }
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "id": "eth1/1",
-                                        "forward": "disabled",
-                                        "addr-items": {
-                                            "Addr-list": [
-                                                {
-                                                    "addr": "10.100.0.227/31"
-                                                }
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "id": "lo0",
-                                        "forward": "disabled",
-                                        "addr-items": {
-                                            "Addr-list": [
-                                                {
-                                                    "addr": "10.0.0.11/32"
                                                 }
                                             ]
                                         }

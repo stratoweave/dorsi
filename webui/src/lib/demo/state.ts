@@ -65,8 +65,12 @@ function shiftTimes<T>(value: T, offsetMs: number): T {
   return value;
 }
 
-/** The captured lab is days old: move its clock so the newest event was a few minutes ago. */
-const NEWEST_EVENT_AGE_MS = 7 * 60 * 1000;
+/**
+ * The captured lab is days old: move its clock so the newest event was a
+ * quarter of an hour ago. Past the 10 minute window of a flapping link: the
+ * captured link went down and up once on purpose, which is 4 changes.
+ */
+const NEWEST_EVENT_AGE_MS = 15 * 60 * 1000;
 
 async function load(): Promise<DemoState> {
   const tree = await labJson<{ 'ip-fabric:ip-fabric': DemoState['ipFabric'] }>('ip-fabric.json');
