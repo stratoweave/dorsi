@@ -9,6 +9,12 @@ ad.System.name = 'spine1'
 # Container: /System/bgp-items/inst-items
 ad.System.bgp_items.inst_items.asn = '4200100101'
 
+# List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
+Dom_list_element = ad.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='egress-loadbalance-resolution-']/af-items/DomAf-list element: 'ipv4-ucast'
+DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast', maxExtEcmp=u64(1), advertL2vpnEvpn='disabled', retainRttAll='disabled')
+
 # List /System/bgp-items/inst-items/dom-items/Dom-list element: 'default'
 Dom_list_element = ad.System.bgp_items.inst_items.dom_items.Dom_list.create('default', rtrId='10.0.0.11')
 
@@ -24,12 +30,6 @@ RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list element: 'fabric'
 PeerCont_list_element = Dom_list_element.peercont_items.PeerCont_list.create('fabric', kaIntvl=u64(3), holdIntvl=u64(9))
 
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list element: 'l2vpn-evpn'
-PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('l2vpn-evpn', sendComExt='enabled')
-
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='l2vpn-evpn']/rtctrl-items/RtCtrlP-list element: 'out'
-RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out', rtMap='evpn-next-hop-unchanged')
-
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list element: 'ipv4-ucast'
 PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('ipv4-ucast', sendComExt='disabled')
 
@@ -39,8 +39,11 @@ RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='ipv4-ucast']/rtctrl-items/RtCtrlP-list element: 'in'
 RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('in', rtMap='accept-all')
 
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list element: 'l2vpn-evpn'
-DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn', maxExtEcmp=u64(1), advertL2vpnEvpn='disabled', retainRttAll='enabled')
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list element: 'l2vpn-evpn'
+PeerAf_list_element = PeerCont_list_element.af_items.PeerAf_list.create('l2vpn-evpn', sendComExt='enabled')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peercont-items/PeerCont-list[name='fabric']/af-items/PeerAf-list[type='l2vpn-evpn']/rtctrl-items/RtCtrlP-list element: 'out'
+RtCtrlP_list_element = PeerAf_list_element.rtctrl_items.RtCtrlP_list.create('out', rtMap='evpn-next-hop-unchanged')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list element: 'ipv4-ucast'
 DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast', maxExtEcmp=u64(64), advertL2vpnEvpn='disabled', retainRttAll='disabled')
@@ -48,29 +51,32 @@ DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast', m
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list[type='ipv4-ucast']/interleak-items/InterLeakP-list element: 'direct', 'none'
 InterLeakP_list_element = DomAf_list_element.interleak_items.InterLeakP_list.create((proto='direct', inst='none'), rtMap='export-loopbacks', asn='none')
 
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/af-items/DomAf-list element: 'l2vpn-evpn'
+DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('l2vpn-evpn', maxExtEcmp=u64(1), advertL2vpnEvpn='disabled', retainRttAll='enabled')
+
 # Container: /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/gr-items
 Dom_list_element.gr_items.ctrl = ''
-
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.2'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', name='Link to leaf2 [eth1/1]', asn='4200000002', peerImp='fabric')
-
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.2.98'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.2.98', name='Link to leaf4 [Ethernet49]', asn='4200000004', peerImp='fabric')
-
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.0.0.3'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.0.0.3', name='Overlay to leaf3', asn='4200000003', peerImp='overlay')
-
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.0.226'
-Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.0.226', name='Link to leaf1 [ethernet-1/49]', asn='4200000001', peerImp='fabric')
 
 # List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.224'
 Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.224', name='Link to leaf3 [ge-0/0/48]', asn='4200000003', peerImp='fabric')
 
-# List /System/bgp-items/inst-items/dom-items/Dom-list element: 'egress-loadbalance-resolution-'
-Dom_list_element = ad.System.bgp_items.inst_items.dom_items.Dom_list.create('egress-loadbalance-resolution-')
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.2.98'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.2.98', name='Link to leaf4 [Ethernet49]', asn='4200000004', peerImp='fabric')
 
-# List /System/bgp-items/inst-items/dom-items/Dom-list[name='egress-loadbalance-resolution-']/af-items/DomAf-list element: 'ipv4-ucast'
-DomAf_list_element = Dom_list_element.af_items.DomAf_list.create('ipv4-ucast', maxExtEcmp=u64(1), advertL2vpnEvpn='disabled', retainRttAll='disabled')
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.0.226'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.0.226', name='Link to leaf1 [ethernet-1/49]', asn='4200000001', peerImp='fabric')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.0.0.3'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.0.0.3', name='Overlay to leaf3', asn='4200000003', peerImp='overlay')
+
+# List /System/bgp-items/inst-items/dom-items/Dom-list[name='default']/peer-items/Peer-list element: '10.100.1.2'
+Peer_list_element = Dom_list_element.peer_items.Peer_list.create('10.100.1.2', name='Link to leaf2 [eth1/1]', asn='4200000002', peerImp='fabric')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/5'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/5', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/34'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/34', mode='default')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/44'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/44', mode='default')
@@ -78,14 +84,14 @@ If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/4
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/56'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/56', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/42'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/42', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/29'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/29', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/41'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/41', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/59'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/59', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/43'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/43', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/27'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/27', mode='default')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/32'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/32', mode='default')
@@ -96,32 +102,101 @@ If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/2
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/35'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/35', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/40'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/40', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/41'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/41', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/47'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/47', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/43'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/43', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/51'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/51', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/25'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/25', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/21'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/21', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/24'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/24', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/37'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/37', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/28'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/28', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/31'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/31', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/49'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/49', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/30'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/30', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/19'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/19', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/63'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/63', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/20'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/20', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/62'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/62', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/6'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/6', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/61'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/61', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/9'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/9', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/11'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/11', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/13'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/13', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/54'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/54', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/23'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/23', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/7'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/7', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/22'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/22', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/10'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/10', mode='default')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/14'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/14', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/34'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/34', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/12'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/12', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/29'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/29', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/38'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/38', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/5'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/5', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/51'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/51', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/59'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/59', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/8'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/8', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/27'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/27', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/45'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/45', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/17'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/17', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/18'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/18', mode='default')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/36'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/36', mode='default')
@@ -132,59 +207,17 @@ If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/4
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/60'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/60', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/18'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/18', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/17'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/17', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/19'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/19', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/30'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/30', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/63'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/63', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/45'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/45', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/8'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/8', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/38'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/38', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/12'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/12', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/20'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/20', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/31'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/31', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/49'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/49', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/21'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/21', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/25'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/25', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/24'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/24', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/37'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/37', mode='default')
-
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/39'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/39', mode='default')
 
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/28'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/28', mode='default')
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/40'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/40', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/47'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/47', mode='default')
+
+# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/42'
+If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/42', mode='default')
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/16'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/16', mode='default')
@@ -218,39 +251,6 @@ If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/5
 
 # List /System/stp-items/inst-items/if-items/If-list element: 'eth1/64'
 If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/64', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/61'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/61', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/62'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/62', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/6'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/6', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/54'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/54', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/23'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/23', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/7'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/7', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/9'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/9', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/22'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/22', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/10'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/10', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/11'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/11', mode='default')
-
-# List /System/stp-items/inst-items/if-items/If-list element: 'eth1/13'
-If_list_element = ad.System.stp_items.inst_items.if_items.If_list.create('eth1/13', mode='default')
 
 # List /System/bd-items/bd-items/BD-list element: 'vlan-1'
 BD_list_element = ad.System.bd_items.bd_items.BD_list.create('vlan-1')
@@ -459,6 +459,18 @@ If_list_element_2.rtvrfMbr_items.tDn = "/System/inst-items/Inst-list[name='defau
 # List /System/ipv4-items/inst-items/dom-items/Dom-list element: 'default'
 Dom_list_element_2 = ad.System.ipv4_items.inst_items.dom_items.Dom_list.create('default')
 
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'lo0'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('lo0', forward='disabled')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='lo0']/addr-items/Addr-list element: '10.0.0.11/32'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.0.0.11/32')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/1'
+If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/1', forward='disabled')
+
+# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/1']/addr-items/Addr-list element: '10.100.0.227/31'
+Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.0.227/31')
+
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/4'
 If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/4', forward='disabled')
 
@@ -470,18 +482,6 @@ If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/3', forward
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/3']/addr-items/Addr-list element: '10.100.1.225/31'
 Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.1.225/31')
-
-# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/1'
-If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/1', forward='disabled')
-
-# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='eth1/1']/addr-items/Addr-list element: '10.100.0.227/31'
-Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.100.0.227/31')
-
-# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'lo0'
-If_list_element_3 = Dom_list_element_2.if_items.If_list.create('lo0', forward='disabled')
-
-# List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list[id='lo0']/addr-items/Addr-list element: '10.0.0.11/32'
-Addr_list_element = If_list_element_3.addr_items.Addr_list.create('10.0.0.11/32')
 
 # List /System/ipv4-items/inst-items/dom-items/Dom-list[name='default']/if-items/If-list element: 'eth1/2'
 If_list_element_3 = Dom_list_element_2.if_items.If_list.create('eth1/2', forward='disabled')
