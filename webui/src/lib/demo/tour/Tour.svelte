@@ -12,8 +12,14 @@
   const PADDING = 8;
   const GAP = 14;
   const MARGIN = 12;
+  // A target counts as placed once it has not moved for this long
+  const SETTLE_MS = 150;
+  // Without its target by then, a step shows its popover centered
+  const GIVE_UP_MS = 2000;
 
   let rect: Rect | null = $state(null);
+  // The spotlight and popover of a step show only once its target has settled
+  let ready = $state(false);
   let popoverWidth = $state(340);
   let popoverHeight = $state(180);
   let viewportWidth = $state(1280);
@@ -32,41 +38,63 @@
     );
   }
 
-  // Follow the target element while the tour is active: wait for it to appear
-  // after navigation, scroll it into view once, then track its rect every
-  // frame so scrolling and window resizes keep the spotlight glued to it.
+  // Follow the target element while the tour is active. On a new step the
+  // spotlight and popover hide until the step's page has loaded and its target
+  // has stopped moving, then appear in place: they never fly across the page
+  // after a target that is still being laid out. From then on they follow it
+  // every frame, so scrolling and window resizes keep them glued to it.
   $effect(() => {
     if (!tour.active) {
       rect = null;
+      ready = false;
       return;
     }
 
     const current = TOUR_STEPS[tour.index];
+    const started = performance.now();
     let frame = 0;
     let scrolled = false;
+    let last: Rect | null = null;
+    let stillSince = 0;
     rect = null;
+    ready = false;
 
     const tick = () => {
-      if (current.target) {
-        const el = document.querySelector(`[data-tour="${current.target}"]`);
-        if (el) {
-          if (!scrolled) {
-            scrolled = true;
-            el.scrollIntoView({ block: 'center', behavior: 'auto' });
-          }
-          const measured = el.getBoundingClientRect();
-          const next = {
-            top: measured.top,
-            left: measured.left,
-            width: measured.width,
-            height: measured.height
-          };
-          if (!closeEnough(rect, next)) {
-            rect = next;
-          }
+      const now = performance.now();
+      if (tour.navigating) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      if (!current.target) {
+        ready = true;
+        return;
+      }
+      const el = document.querySelector(`[data-tour="${current.target}"]`);
+      if (el) {
+        if (!scrolled) {
+          scrolled = true;
+          el.scrollIntoView({ block: 'center', behavior: 'auto' });
         }
-        // If the anchor never appears the popover simply stays centered —
-        // the tour must never wedge on a missing/renamed data-tour anchor.
+        const measured = el.getBoundingClientRect();
+        const next = {
+          top: measured.top,
+          left: measured.left,
+          width: measured.width,
+          height: measured.height
+        };
+        if (ready) {
+          if (!closeEnough(rect, next)) rect = next;
+        } else if (!closeEnough(last, next)) {
+          last = next;
+          stillSince = now;
+        } else if (now - stillSince >= SETTLE_MS) {
+          rect = next;
+          ready = true;
+        }
+      } else if (!ready && now - started >= GIVE_UP_MS) {
+        // The tour must never wedge on a missing or renamed data-tour anchor:
+        // the popover then shows centered.
+        ready = true;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -121,7 +149,7 @@
 />
 
 {#if tour.active && step}
-  {#if rect}
+  {#if ready && rect}
     <div class="tour-spotlight" style={spotlightStyle}></div>
   {:else}
     <div class="tour-dim"></div>
@@ -129,6 +157,7 @@
 
   <div
     class="tour-popover card"
+    class:tour-popover--waiting={!ready}
     style={popoverStyle}
     role="dialog"
     aria-label={step.title}
@@ -168,11 +197,6 @@
     outline-offset: 0;
     box-shadow: 0 0 0 200vmax rgba(5, 9, 18, 0.72);
     pointer-events: none;
-    transition:
-      top 160ms ease-out,
-      left 160ms ease-out,
-      width 160ms ease-out,
-      height 160ms ease-out;
   }
 
   .tour-dim {
@@ -194,9 +218,20 @@
     background: var(--sw-bg-surface);
     box-shadow: var(--sw-shadow-elevated);
     backdrop-filter: blur(6px);
-    transition:
-      top 160ms ease-out,
-      left 160ms ease-out;
+    transition: opacity 120ms ease-out;
+  }
+
+  /* Hidden while the next step's target loads; it then fades in where it belongs */
+  .tour-popover--waiting {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tour-popover {
+      transition: none;
+    }
   }
 
   .tour-popover__header {

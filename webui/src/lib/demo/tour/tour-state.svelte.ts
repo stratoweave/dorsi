@@ -5,7 +5,8 @@ import { TOUR_STEPS } from '$lib/demo/tour/steps';
 
 const DONE_KEY = 'dorsi-demo-tour-done';
 
-export const tour = $state({ active: false, index: 0 });
+// navigating: the page of a step is still loading, its target may not be there yet
+export const tour = $state({ active: false, index: 0, navigating: false });
 
 export function isTourDone(): boolean {
   try {
@@ -26,10 +27,13 @@ function markTourDone(): void {
 async function navigateToStep(index: number): Promise<void> {
   const step = TOUR_STEPS[index];
   if (!step) return;
+  tour.navigating = true;
   try {
     await goto(appHref(step.route));
   } catch {
     // navigation failures must never wedge the tour UI
+  } finally {
+    tour.navigating = false;
   }
 }
 
